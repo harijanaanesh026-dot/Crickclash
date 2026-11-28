@@ -1,319 +1,65 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+* { box-sizing: border-box; }
+body { margin: 0; background: #fffbe6; font-family: Inter, system-ui, sans-serif; }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+.card { 
+  background: #ffffff !important; 
+  color: #111 !important;
+  padding: 14px; 
+  border-radius: 16px; 
+  margin-bottom: 14px; 
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06); 
+  border: 1px solid #f0e9c5;
 }
 
-body {
-  font-family: 'Inter', sans-serif;
-  background: #0a0a0f;
-  color: #fff;
+.card * { color: inherit; }
+
+button { 
+  padding: 8px 14px; 
+  border-radius: 10px; 
+  border: 1px solid #e5e5e5; 
+  cursor: pointer; 
+  background: white; 
+  font-size: 13px;
+  color: #111 !important;
 }
 
-.app {
-  min-height: 100vh;
+button:hover { background: #f5f5f5; }
+
+textarea, input, select { 
+  border-radius: 10px; 
+  border: 1px solid #ddd; 
+  padding: 10px; 
+  font-family: inherit;
+  background: white !important;
+  color: #111 !important;
+  width: 100%;
+}
+
+/* DESKTOP - 3 columns */
+.main-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr 320px;
+  gap: 16px;
   padding: 16px;
-  max-width: 500px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.logo .bolt {
-  font-size: 28px;
-}
-
-.logo h1 {
-  font-size: 24px;
-  font-weight: 900;
-}
-
-.clash {
-  color: #ff3366;
-}
-
-.signout {
-  background: #1a1a2e;
-  border: 1px solid #333;
-  color: #fff;
-  padding: 8px 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-  background: #1a1a2e;
-  padding: 4px;
-  border-radius: 12px;
-}
-
-.tab {
-  flex: 1;
-  padding: 12px;
-  background: transparent;
-  border: none;
-  color: #888;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tab.active {
-  background: #ff3366;
-  color: #fff;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.stat {
-  background: #1a1a2e;
-  padding: 16px 8px;
-  border-radius: 12px;
-  text-align: center;
-}
-
-.stat h2 {
-  font-size: 24px;
-  font-weight: 900;
-  margin-bottom: 4px;
-}
-
-.stat p {
-  font-size: 10px;
-  color: #888;
-  font-weight: 600;
-}
-
-.battle-section {
-  background: #1a1a2e;
-  border-radius: 16px;
-  padding: 24px 16px;
-}
-
-.subtitle {
-  text-align: center;
-  color: #888;
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.battle-title {
-  text-align: center;
-  font-size: 28px;
-  font-weight: 900;
-  margin-bottom: 20px;
-}
-
-.battle-title .num {
-  color: #ff3366;
-}
-
-.mode-toggle {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  margin-bottom: 16px;
-}
-
-.mode-toggle button {
-  padding: 8px 24px;
-  background: #0a0a0f;
-  border: 2px solid #333;
-  color: #888;
-  border-radius: 20px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.mode-toggle button.active {
-  background: #ff3366;
-  border-color: #ff3366;
-  color: #fff;
-}
-
-.role-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  margin-bottom: 20px;
-}
-
-.role-filters button {
-  padding: 6px 12px;
-  background: #0a0a0f;
-  border: 1px solid #333;
-  color: #888;
-  border-radius: 16px;
-  font-weight: 600;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.role-filters button.active {
-  background: #333;
-  border-color: #ff3366;
-  color: #ff3366;
-}
-
-.arena {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.card {
-  flex: 1;
-  background: #0a0a0f;
-  border-radius: 16px;
-  padding: 20px 12px;
-  text-align: center;
-  cursor: pointer;
-  border: 3px solid transparent;
-  position: relative;
-  transition: all 0.2s;
-}
-
-.card:active {
-  transform: scale(0.95);
-}
-
-.card.blue {
-  border-color: #3b82f6;
-}
-
-.card.purple {
-  border-color: #a855f7;
-}
-
-.card .icon {
-  font-size: 48px;
-  margin-bottom: 12px;
-}
-
-.role-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  background: #333;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.captain-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: #ff3366;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.card h3 {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.card .votes {
-  font-size: 12px;
-  color: #888;
-  font-weight: 600;
-}
-
-.vs {
-  font-size: 20px;
-  font-weight: 900;
-  color: #ff3366;
-}
-
-.skip-btn {
-  width: 100%;
-  padding: 14px;
-  background: #333;
-  border: none;
-  color: #fff;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 16px;
-  cursor: pointer;
-  margin-bottom: 16px;
-}
-
-.share-row {
-  text-align: center;
-}
-
-.share-btn {
-  padding: 12px 24px;
-  background: #0a0a0f;
-  border: 1px solid #333;
-  color: #fff;
-  border-radius: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-footer {
-  text-align: center;
-  padding: 24px;
-  color: #555;
-  font-size: 12px;
-}
-
-.loading, .login-screen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  gap: 20px;
-}
-
-.login-screen h1 {
-  font-size: 36px;
-  font-weight: 900;
-}
-
-.login-screen button {
-  padding: 16px 32px;
-  background: #ff3366;
-  border: none;
-  color: #fff;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 16px;
-  cursor: pointer;
+/* MOBILE FIX - 100% stack */
+@media (max-width: 900px) {
+  .main-grid {
+    grid-template-columns: 1fr !important;
+    padding: 10px;
+    gap: 10px;
   }
+  header { flex-direction: column; gap: 8px; }
+  header h2 { font-size: 18px; }
+}
+
+/* Force light mode even if phone is dark mode */
+@media (prefers-color-scheme: dark) {
+  body, .card, input, textarea, select, button { 
+    background: white !important; 
+    color: #111 !important; 
+  }
+}
