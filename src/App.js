@@ -2,110 +2,98 @@ import React, { useState } from 'react';
 import './App.css';
 
 export default function App() {
-  const [tab, setTab] = useState('wall'); // wall, discover, activity, profile
-  const [posts, setPosts] = useState([]);
+  const [tab, setTab] = useState('home');
+  const [posts, setPosts] = useState([
+    { id: 1, type: 'help', text: 'Need blood donor B+ in Kurnool Govt Hospital urgent 🙏', user: 'Ravi', time: '10m', likes: 5, location: 'Kurnool' },
+    { id: 2, type: 'sell', text: 'Selling my cycle - Rs 3000, good condition. Kurnool old city', user: 'You', time: '1h', likes: 2, location: 'Old City' },
+    { id: 3, type: 'event', text: 'Free tuition for 10th students this Sunday at Library', user: 'Sneha', time: '2h', likes: 12, location: 'Library' },
+  ]);
   const [text, setText] = useState('');
-  const [type, setType] = useState('text');
-  const [friends, setFriends] = useState([]);
-  const [requests, setRequests] = useState([{ id: 1, name: 'Aarav' }]);
-  const [notifications, setNotifications] = useState(['Welcome to Padosi Wall 🧱']);
+  const [type, setType] = useState('help');
 
   const addPost = () => {
     if (!text.trim()) return;
-    setPosts([{ id: Date.now(), type, content: text, time: 'now', likes: 0, pinned: false }, ...posts]);
+    setPosts([{ id: Date.now(), type, text, user: 'You', time: 'now', likes: 0, location: 'Kurnool' }, ...posts]);
     setText('');
+    alert('Posted to your Local Wall! 📍');
   };
+
+  const filtered = tab === 'home' ? posts : posts.filter(p => p.type === tab);
 
   return (
     <div className="app">
-      {/* HEADER */}
       <div className="header">
-        <h2>🧱 Padosi Wall</h2>
-        <button onClick={() => { navigator.clipboard.writeText('padosi.app/wall/you'); alert('Link copied!'); }}>🔗</button>
+        <div><b>📍 Padosi</b><br/><small>Kurnool • Your Local Wall</small></div>
+        <div className="header-actions"><span>🔔</span><span>🔗 Share</span></div>
       </div>
 
-      {/* CONTENT */}
-      <div className="content">
-        {tab === 'wall' && (
-          <>
-            <div className="create-card">
-              <select value={type} onChange={e => setType(e.target.value)}>
-                <option value="text">Text</option>
-                <option value="photo">Photo</option>
-                <option value="video">Video</option>
-                <option value="music">Song</option>
-                <option value="question">Question</option>
-                <option value="poll">Poll</option>
-              </select>
-              <textarea placeholder={`What's on your Wall? (${type})`} value={text} onChange={e => setText(e.target.value)} />
-              <button className="primary" onClick={addPost}>Add to Wall</button>
-              <small>✨ Daily Drop - one quick post per day</small>
-            </div>
-
-            <div className="create-card" style={{ border: '1.5px dashed #ff7a7a' }}>
-              <b>🎁 Leave Something</b>
-              <p style={{ fontSize: 12, color: '#666' }}>Friends can leave message, photo, song, memory, question on your Wall</p>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={() => setNotifications([`Aarav left a message on your Wall`, ...notifications])}>Test Drop</button>
-                <button>Test Anonymous Drop</button>
-              </div>
-            </div>
-
-            {posts.length === 0 ? (
-              <div className="empty"><h3>Your Wall is empty</h3><p>Start with your first post 🧱</p></div>
-            ) : posts.map(p => (
-              <div key={p.id} className="post-card">
-                <div className="post-head"><span>{p.type.toUpperCase()}</span><span>{p.time}</span></div>
-                <p>{p.content}</p>
-                <div className="post-actions"><button onClick={() => setPosts(posts.map(x => x.id === p.id ? { ...x, likes: x.likes + 1 } : x))}>❤️ {p.likes}</button><button>💬 Comment</button><button>📌 Pin</button></div>
-              </div>
-            ))}
-          </>
-        )}
-
-        {tab === 'discover' && (
-          <>
-            <input className="search" placeholder="🔎 Find people, Walls, interests..." />
-            <div className="list-card"><b>Sneha</b><small>@sneha.wall • Music</small><button>Connect</button></div>
-            <div className="list-card"><b>Vikram</b><small>@vikram • Trips</small><button>Connect</button></div>
-            <div className="list-card"><b>Goa Trip 2025</b><small>👥 Shared Wall - Multiple people → one Wall</small><button>Join</button></div>
-          </>
-        )}
-
-        {tab === 'activity' && (
-          <>
-            <h4>🔔 Live Activity</h4>
-            {notifications.map((n, i) => <div key={i} className="list-card">{n}</div>)}
-            <h4 style={{ marginTop: 16 }}>📸 Memories</h4>
-            <div className="list-card">On this day - No memories yet</div>
-            <h4>🏆 Weekly Highlights</h4>
-            <div className="list-card">No appearance ranking. Only interesting Walls.</div>
-          </>
-        )}
-
-        {tab === 'profile' && (
-          <>
-            <div className="profile-card">
-              <img src="https://i.pravatar.cc/150?img=68" alt="you" />
-              <h3>You</h3><p>@your_wall</p><p>My life on my Wall 🧱</p>
-              <p><b>Interests:</b> Music, Trips, Memories</p>
-            </div>
-            <div className="list-card"><b>🎨 Customization</b><p>Themes, Backgrounds, Layouts, Music, Pinned memories</p></div>
-            <div className="list-card"><b>🔗 Share My Wall</b><p>padosi.app/wall/your_wall - Visitors can connect</p></div>
-            <div className="list-card"><b>🔒 Privacy</b><p>Public / Friends only / Selected people / Block / Report</p></div>
-            <div className="list-card"><b>🛡️ Safety</b><p>Report content, Block users, Spam protection, Abuse prevention</p></div>
-            <div className="list-card"><b>👥 Friends ({friends.length})</b>{requests.map(r => <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between' }}>{r.name}<button onClick={() => { setFriends([...friends, r]); setRequests(requests.filter(x => x.id !== r.id)); }}>Accept</button></div>)}</div>
-          </>
-        )}
+      {/* CREATE */}
+      <div className="card create">
+        <div className="type-row">
+          <button className={type === 'help' ? 'on' : ''} onClick={() => setType('help')}>🆘 Help</button>
+          <button className={type === 'sell' ? 'on' : ''} onClick={() => setType('sell')}>🛒 Sell/Buy</button>
+          <button className={type === 'event' ? 'on' : ''} onClick={() => setType('event')}>📅 Event</button>
+          <button className={type === 'question' ? 'on' : ''} onClick={() => setType('question')}>❓ Ask</button>
+        </div>
+        <textarea value={text} onChange={e => setText(e.target.value)} placeholder={
+          type === 'help' ? 'Ex: Need plumber, blood donor, lift...' :
+          type === 'sell' ? 'Ex: Selling phone, books, cycle...' :
+          type === 'event' ? 'Ex: Free class, temple event, cricket match...' :
+          'Ask anything locally, anonymous also allowed...'
+        } />
+        <button className="post-btn" onClick={addPost}>Post to Local Wall →</button>
+        <div className="hint">🎁 Others can Leave Something on your post - offer help, message, location</div>
       </div>
 
-      {/* BOTTOM NAV - Real app like */}
-      <div className="bottom-nav">
-        <button className={tab === 'wall' ? 'active' : ''} onClick={() => setTab('wall')}>🧱<br/>Wall</button>
-        <button className={tab === 'discover' ? 'active' : ''} onClick={() => setTab('discover')}>🔎<br/>Discover</button>
-        <button className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}>🔔<br/>Activity</button>
-        <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}>👤<br/>Profile</button>
+      {/* TABS */}
+      <div className="tabs">
+        <button className={tab === 'home' ? 'active' : ''} onClick={() => setTab('home')}>All</button>
+        <button className={tab === 'help' ? 'active' : ''} onClick={() => setTab('help')}>🆘 Help</button>
+        <button className={tab === 'sell' ? 'active' : ''} onClick={() => setTab('sell')}>🛒 Sell</button>
+        <button className={tab === 'event' ? 'active' : ''} onClick={() => setTab('event')}>📅 Events</button>
+        <button className={tab === 'question' ? 'active' : ''} onClick={() => setTab('question')}>❓ Ask</button>
+      </div>
+
+      {/* FEED */}
+      <div className="feed">
+        {filtered.map(p => (
+          <div key={p.id} className="card post">
+            <div className="post-top">
+              <span className={`badge ${p.type}`}>{p.type === 'help' ? '🆘 HELP' : p.type === 'sell' ? '🛒 SELL' : p.type === 'event' ? '📅 EVENT' : '❓ ASK'}</span>
+              <span className="time">{p.time} • {p.location}</span>
+            </div>
+            <p className="post-text">{p.text}</p>
+            <small>by {p.user}</small>
+            <div className="actions">
+              <button onClick={() => setPosts(posts.map(x => x.id === p.id ? { ...x, likes: x.likes + 1 } : x))}>❤️ Helpful ({p.likes})</button>
+              <button onClick={() => alert('Message ' + p.user)}>💬 Offer Help</button>
+              <button onClick={() => alert('Reported, safety team will check')}>🛡️</button>
+            </div>
+            <div className="comment-box">
+              <input placeholder="Leave something... ex: I can help, contact me, location..." onKeyDown={e => { if (e.key === 'Enter') { alert('Your help offered!'); e.target.value = ''; } }} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h4 style={{ margin: 0 }}>✨ Why this app is useful for you in Kurnool?</h4>
+        <ul style={{ fontSize: 13, lineHeight: '22px' }}>
+          <li>🆘 Emergency Help - blood, plumber, electrician in 5 mins</li>
+          <li>🛒 Sell old books, cycle, phone - local people only, no delivery tension</li>
+          <li>📅 Free tuition, temple events, cricket matches - miss avvavu</li>
+          <li>❓ Ask local doubts anonymously - best college? best doctor?</li>
+          <li>🔔 Live Activity - mee area lo em jaruguthundo instant ga</li>
+          <li>🛡️ Safety - Report, Block, Spam protection, no fake news</li>
+        </ul>
+      </div>
+
+      <div className="bottom">
+        <button className={tab === 'home' ? 'active' : ''} onClick={() => setTab('home')}>🧱<br/>Wall</button>
+        <button onClick={() => alert('Kurnool lo 24 people online')}>🔎<br/>Near</button>
+        <button onClick={() => alert('3 new helps in your area')}>🔔<br/>Alerts</button>
+        <button>👤<br/>You</button>
       </div>
     </div>
   );
-                                                   }
+  }
