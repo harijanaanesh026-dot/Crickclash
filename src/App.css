@@ -1,25 +1,18 @@
 * { box-sizing: border-box; }
-body { margin: 0; background: #000; color: white; font-family: system-ui; }
-.app { max-width: 430px; margin: 0 auto; background: #000; min-height: 100vh; padding-bottom: 80px; }
-.header { display: flex; justify-content: space-between; padding: 16px; background: #0a0a0a; border-bottom: 1px solid #222; position: sticky; top: 0; z-index: 10; }
-.top-stats { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; padding: 12px; }
-.stat { background: #111; border: 1px solid #222; border-radius: 14px; padding: 10px; text-align: center; }
-.stat b { display: block; font-size: 18px; }
-.stat small { font-size: 10px; color: #888; }
-.content { padding: 0 12px; }
-h3 { margin: 16px 4px 10px 4px; font-size: 16px; }
-.input-row { display: flex; gap: 8px; margin-bottom: 12px; }
-input, textarea { flex: 1; background: #111 !important; color: white !important; border: 1px solid #333 !important; border-radius: 12px; padding: 12px; }
-textarea { min-height: 70px; width: 100%; }
-button { background: #222; color: white; border: 1px solid #333; border-radius: 10px; padding: 10px 14px; }
-button.main { background: white; color: black; font-weight: 800; width: 100%; margin-top: 8px; border: none; padding: 12px; }
-button.danger { background: #331111; color: #ff8888; border-color: #551111; width: 100%; margin-top: 10px; }
-.item { background: #111; border: 1px solid #222; border-radius: 14px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.item.done { opacity: 0.5; text-decoration: line-through; }
-.item small { color: #888; font-size: 11px; }
-.money-total { background: #1a1a1a; border-radius: 12px; padding: 12px; text-align: center; font-size: 18px; font-weight: 800; margin-bottom: 10px; border: 1px solid #222; }
-.card-dark { background: #111; border: 1px dashed #333; border-radius: 14px; padding: 12px; margin-top: 12px; }
-.empty { text-align: center; color: #666; padding: 20px; font-size: 13px; }
-.bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #0a0a0a; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 8px 0 10px 0; }
-.bottom-nav button { background: none; border: none; color: #666; font-size: 10px; line-height: 14px; }
-.bottom-nav button.on { color: white; font-weight: 800; }
+body { margin:0; background:#000; color:white; font-family: system-ui; }
+.app { max-width:430px; margin:0 auto; background:#000; min-height:100vh; padding-bottom:20px; }
+.header { display:flex; justify-content:space-between; align-items:center; padding:16px; background:#0a0a0a; border-bottom:1px solid #222; position:sticky; top:0; z-index:10; }
+.stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding:12px; }
+.stat { background:#111; border:1px solid #222; border-radius:14px; padding:10px; text-align:center; }
+.stat b { display:block; font-size:18px; } .stat small { color:#888; font-size:10px; }
+.card { background:#111; border:1px solid #222; border-radius:18px; padding:14px; margin:12px; }
+.row { display:flex; gap:6px; }
+input { flex:1; background:#1a1a1a !important; color:white !important; border:1px solid #333 !important; border-radius:10px; padding:10px; }
+button { background:#222; color:white; border:1px solid #333; border-radius:10px; padding:10px 12px; }
+button.main { background:white; color:black; font-weight:800; border:none; }
+button.danger { background:#331111; color:#ff8888; border-color:#551111; width:100%; margin-top:8px; }
+.items { margin-top:10px; max-height:300px; overflow:auto; }
+.item-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #1a1a1a; }
+.item-row small { color:#888; }
+.total { text-align:right; font-size:20px; font-weight:800; margin-top:10px; border-top:1px solid #222; padding-top:10px; }
+.empty { text-align:center; color:#666; padding:15px; font-size:12px; }
