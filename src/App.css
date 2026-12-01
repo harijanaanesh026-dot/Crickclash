@@ -1,73 +1,93 @@
-/* Apple SF Pro Premium - Simple */
-*{box-sizing:border-box}
-body{margin:0;background:#000;color:#fff;-webkit-font-smoothing:antialiased}
-.apple-app{
-  max-width:430px;margin:0 auto;background:#000;min-height:100vh;
-  padding-bottom:90px;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
-  letter-spacing:-0.2px;
-}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+.apple-app{max-width:430px;margin:0 auto;background:#000;min-height:100vh;padding-bottom:90px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",-apple-system,sans-serif;letter-spacing:-0.2px}
 
-/* Auth */
-.apple-auth{padding:80px 28px 20px 28px;text-align:center}
-.apple-logo{font-size:42px;margin-bottom:20px}
-.apple-title{font-size:48px;font-weight:700;letter-spacing:-1.5px;margin:0;line-height:1}
-.apple-subtitle{font-size:17px;font-weight:400;color:#8E8E93;margin:12px 0 28px 0;letter-spacing:-0.3px}
-.apple-segment{display:flex;background:#1C1C1E;border-radius:12px;padding:3px;margin:0 auto 24px auto;max-width:240px}
-.apple-segment button{flex:1;background:transparent;border:none;color:#8E8E93;font-size:15px;font-weight:500;padding:8px;border-radius:9px;transition:0.2s}
-.apple-segment button.on{background:#2C2C2E;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.3)}
-.apple-input{width:100%;background:#1C1C1E!important;border:none!important;border-radius:14px!important;padding:16px!important;font-size:17px!important;font-weight:400;color:#fff!important}
-.apple-input::placeholder{color:#8E8E93}
-.apple-primary{width:100%;background:#fff!important;color:#000!important;border:none!important;border-radius:14px!important;padding:16px!important;font-size:17px!important;font-weight:600!important;letter-spacing:-0.3px;margin-top:16px}
-.apple-foot{font-size:12px;color:#636366;margin-top:24px;font-weight:400}
+/* Auth Pro */
+.apple-auth{padding:90px 28px 20px;text-align:center}
+.apple-logo-wrap{position:relative;width:80px;height:80px;margin:0 auto 20px}
+.apple-logo{width:80px;height:80px;background:#fff;color:#000;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;position:relative;z-index:2}
+.apple-logo-glow{position:absolute;inset:-10px;background:radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);filter:blur(20px);z-index:1}
+.apple-title{font-size:52px;font-weight:800;letter-spacing:-2px;margin:0;line-height:0.9}
+.apple-subtitle{font-size:17px;color:#8E8E93;margin:12px 0 32px;line-height:1.3}
+.apple-segment{display:flex;background:#1C1C1E;border-radius:12px;padding:3px;margin:0 auto 28px;max-width:260px}
+.apple-segment button{flex:1;background:transparent;border:none;color:#8E8E93;font-size:15px;font-weight:600;padding:9px;border-radius:9px;transition:0.2s}
+.apple-segment button.on{background:#2C2C2E;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.5)}
+.apple-input{width:100%;background:#1C1C1E!important;border:none!important;border-radius:14px!important;padding:16px!important;font-size:17px!important;color:#fff!important;transition:0.2s}
+.apple-input:focus{outline:2px solid #fff!important}
+.apple-input.mt{margin-top:12px}
+.apple-primary{width:100%;background:#fff!important;color:#000!important;border:none!important;border-radius:14px!important;padding:17px!important;font-size:17px!important;font-weight:700!important;letter-spacing:-0.3px;margin-top:18px;transition:0.15s}
+.apple-primary:active{transform:scale(0.97)}
+.apple-foot{font-size:12px;color:#48484A;margin-top:28px}
 
-/* Header - Apple Large Title */
-.apple-header{display:flex;justify-content:space-between;align-items:flex-end;padding:20px 20px 12px 20px;position:sticky;top:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:10;border-bottom:0.5px solid #2C2C2E}
-.apple-large-title{font-size:34px;font-weight:700;letter-spacing:-0.8px;margin:0;line-height:1.1}
-.apple-caption{font-size:13px;font-weight:500;color:#8E8E93;letter-spacing:-0.1px}
-.apple-icon-btn{background:#1C1C1E;border:none;width:32px;height:32px;border-radius:50%;color:#fff;font-size:14px}
+/* Header */
+.apple-header{display:flex;justify-content:space-between;align-items:flex-end;padding:22px 20px 14px;position:sticky;top:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);z-index:10;border-bottom:0.5px solid rgba(255,255,255,0.08)}
+.apple-large-title{font-size:34px;font-weight:800;letter-spacing:-0.9px;margin:0;line-height:1}
+.apple-caption{font-size:13px;font-weight:500;color:#8E8E93}
+.apple-icon-btn{background:#1C1C1E;border:none;width:32px;height:32px;border-radius:50%;color:#fff}
 
-/* Search - iOS style */
-.apple-search-wrap{padding:8px 20px}
-.apple-search{width:100%;background:#1C1C1E!important;border:none!important;border-radius:12px!important;padding:10px 14px!important;font-size:17px!important;font-weight:400;color:#fff!important}
-.apple-search::placeholder{color:#8E8E93}
+/* Search */
+.apple-search-wrap{padding:10px 20px}
+.apple-search-box{display:flex;align-items:center;gap:8px;background:#1C1C1E;border-radius:12px;padding:10px 14px;color:#8E8E93}
+.apple-search-box input{background:transparent!important;border:none!important;padding:0!important;font-size:17px!important;color:#fff!important;width:100%}
 
-/* Tabs - iOS Segmented */
-.apple-tabs{display:flex;gap:24px;padding:8px 20px;overflow-x:auto;border-bottom:0.5px solid #1C1C1E}
-.apple-tabs button{background:transparent;border:none;color:#8E8E93;font-size:15px;font-weight:500;padding:0 0 8px 0;letter-spacing:-0.2px;white-space:nowrap;border-bottom:2px solid transparent}
-.apple-tabs button.on{color:#fff;border-bottom-color:#fff;font-weight:600}
+/* Tabs */
+.apple-tabs{display:flex;gap:28px;padding:4px 20px 0;overflow-x:auto}
+.apple-tabs button{background:transparent;border:none;color:#8E8E93;font-size:15px;font-weight:500;padding:0 0 10px;border-bottom:2px solid transparent;transition:0.2s;white-space:nowrap}
+.apple-tabs button.on{color:#fff;border-bottom-color:#fff;font-weight:700}
+.apple-communities{display:flex;gap:8px;padding:14px 20px;overflow-x:auto}
+.apple-communities button{background:#1C1C1E;border:none;color:#fff;border-radius:20px;padding:8px 15px;font-size:13px;font-weight:600;transition:0.15s}
+.apple-communities button:active{transform:scale(0.92)}
 
-.apple-communities{display:flex;gap:8px;padding:12px 20px;overflow-x:auto}
-.apple-communities button{background:#1C1C1E;border:none;color:#fff;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:500;letter-spacing:-0.1px;white-space:nowrap}
+/* Refresh */
+.apple-refresh{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;color:#8E8E93;font-size:14px}
+.apple-spinner{width:14px;height:14px;border:2px solid #333;border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-/* Sheet - iOS Modal */
-.apple-sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#1C1C1E;border-radius:32px 32px 0 0;padding:12px 20px 28px 20px;z-index:50;box-shadow:0 -10px 40px rgba(0,0,0,0.5)}
-.apple-sheet-handle{width:36px;height:5px;background:#48484A;border-radius:10px;margin:0 auto 16px auto}
-.apple-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:17px;font-weight:600;letter-spacing:-0.3px}
-.apple-sheet-head button{background:transparent;border:none;color:#0A84FF;font-size:17px;font-weight:400}
-.apple-select{width:100%;background:#2C2C2E!important;border:none!important;border-radius:12px!important;padding:12px!important;font-size:15px!important;color:#fff!important;margin-bottom:12px}
-.apple-textarea{width:100%;background:transparent!important;border:none!important;padding:0!important;font-size:20px!important;line-height:26px;letter-spacing:-0.3px;color:#fff!important;min-height:80px;resize:none}
-.apple-textarea::placeholder{color:#8E8E93}
+/* Sheet */
+.apple-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(20px);z-index:50;display:flex;align-items:flex-end;animation:fadeIn 0.2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.apple-sheet{width:100%;max-width:430px;margin:0 auto;background:#1C1C1E;border-radius:32px 32px 0 0;padding:14px 20px 32px;animation:slideUp 0.35s cubic-bezier(0.16,1,0.3,1)}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.apple-sheet-handle{width:36px;height:5px;background:#48484A;border-radius:10px;margin:0 auto 18px}
+.apple-sheet-head{display:flex;justify-content:space-between;margin-bottom:16px;font-size:17px;font-weight:700}
+.apple-sheet-head button{background:transparent;border:none;color:#0A84FF;font-size:17px}
+.apple-select{width:100%;background:#2C2C2E!important;border:none!important;border-radius:12px!important;padding:12px!important;color:#fff!important;margin-bottom:14px}
+.apple-textarea{width:100%;background:transparent!important;border:none!important;padding:0!important;font-size:22px!important;line-height:28px;color:#fff!important;min-height:90px;resize:none;letter-spacing:-0.3px}
 
-/* Cards - Apple minimal */
-.apple-feed{padding:8px 0}
-.apple-card{background:transparent;border-bottom:0.5px solid #1C1C1E;padding:16px 20px}
-.apple-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.apple-username{font-size:15px;font-weight:600;letter-spacing:-0.2px}
-.apple-dot{color:#8E8E93;margin:0 6px;font-size:13px}
-.apple-time{font-size:13px;color:#8E8E93;font-weight:400;letter-spacing:-0.1px}
-.apple-more{color:#8E8E93;font-size:14px}
-.apple-text{font-size:17px;line-height:22px;letter-spacing:-0.3px;font-weight:400;margin:8px 0 12px 0;color:#fff}
-.apple-join{display:flex;justify-content:space-between;align-items:center;background:#1C1C1E;border-radius:12px;padding:10px 14px;margin-bottom:12px}
-.apple-join span{font-size:14px;color:#8E8E93}
-.apple-join button{background:#fff;color:#000;border:none;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:600}
-.apple-actions{display:flex;gap:20px}
-.apple-actions button{background:transparent;border:none;color:#8E8E93;font-size:14px;font-weight:500;letter-spacing:-0.1px;padding:0}
-.apple-actions button.liked{color:#FF3B30}
+/* Feed */
+.apple-feed{padding:4px 0}
+.apple-card{padding:18px 20px;border-bottom:0.5px solid rgba(255,255,255,0.06);transition:0.15s}
+.apple-card:active{transform:scale(0.99);background:rgba(255,255,255,0.02)}
+.apple-card-head{display:flex;justify-content:space-between;margin-bottom:10px}
+.apple-username{font-size:15px;font-weight:700;letter-spacing:-0.2px}
+.apple-dot{color:#48484A;margin:0 6px}
+.apple-time{font-size:13px;color:#8E8E93}
+.apple-badge{margin-left:8px;background:#2C2C2E;color:#8E8E93;border-radius:6px;padding:2px 6px;font-size:11px;font-weight:600}
+.apple-more{color:#48484A}
+.apple-text{font-size:17px;line-height:23px;letter-spacing:-0.3px;margin:0 0 14px;font-weight:400}
+.apple-join{display:flex;align-items:center;gap:10px;background:#1C1C1E;border-radius:14px;padding:10px 14px;margin-bottom:14px}
+.apple-avatars{display:flex;gap:-4px}
+.apple-avatars span{width:22px;height:22px;background:#2C2C2E;border-radius:50%;border:2px solid #1C1C1E;display:inline-flex;align-items:center;justify-content:center;font-size:10px;margin-left:-6px}
+.apple-avatars span:first-child{margin-left:0}
+.apple-join button{margin-left:auto;background:#fff;color:#000;border:none;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:700;transition:0.15s}
+.apple-join button.joined{background:#2C2C2E;color:#8E8E93}
+.apple-join button:active{transform:scale(0.92)}
+.apple-actions{display:flex;gap:22px}
+.apple-actions button{background:transparent;border:none;color:#8E8E93;font-size:14px;font-weight:500;display:flex;align-items:center;gap:5px;transition:0.15s}
+.apple-actions button:active{transform:scale(0.88)}
+.apple-actions button.liked{color:#FF2D55}
+.apple-actions button.right{margin-left:auto}
+.apple-end{text-align:center;color:#48484A;font-size:13px;padding:28px 20px}
 
-/* Bottom - iOS Tab Bar */
-.apple-bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:flex;justify-content:space-around;align-items:center;background:rgba(28,28,30,0.85);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-top:0.5px solid #2C2C2E;padding:8px 0 24px 0;z-index:20}
-.apple-bottom button{background:transparent;border:none;color:#8E8E93;font-size:22px;line-height:1}
-.apple-bottom button span{font-size:10px;display:block;margin-top:2px;font-weight:500;letter-spacing:0.2px}
+/* Bottom */
+.apple-bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:flex;justify-content:space-around;align-items:center;background:rgba(28,28,30,0.82);backdrop-filter:blur(40px) saturate(180%);border-top:0.5px solid rgba(255,255,255,0.08);padding:8px 0 28px;z-index:20}
+.apple-bottom button{background:transparent;border:none;color:#8E8E93;font-size:22px;transition:0.15s}
+.apple-bottom button:active{transform:scale(0.85)}
+.apple-bottom button i{font-style:normal;font-size:26px}
+.apple-bottom button span{font-size:10px;display:block;margin-top:2px;font-weight:600;letter-spacing:0.3px}
 .apple-bottom button.on{color:#fff}
-.apple-fab{background:#fff!important;color:#000!important;width:56px!important;height:56px!important;border-radius:28px!important;font-size:28px!important;font-weight:300!important;margin-top:-20px;box-shadow:0 4px 12px rgba(255,255,255,0.15)}
+.apple-fab{background:#fff!important;color:#000!important;width:58px!important;height:58px!important;border-radius:29px!important;font-size:32px!important;font-weight:300!important;margin-top:-22px!important;box-shadow:0 8px 24px rgba(255,255,255,0.15)!important}
+.apple-fab:active{transform:scale(0.9)!important}
+
+/* Toast - Dynamic Island style */
+.apple-toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1C1C1E;border:0.5px solid rgba(255,255,255,0.1);color:#fff;padding:10px 18px;border-radius:30px;font-size:14px;font-weight:600;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,0.5);animation:toastIn 0.4s cubic-bezier(0.16,1,0.3,1)}
+@keyframes toastIn{from{transform:translateX(-50%) translateY(-20px) scale(0.9);opacity:0}to{transform:translateX(-50%) translateY(0) scale(1);opacity:1}}
