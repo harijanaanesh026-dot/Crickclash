@@ -13,7 +13,7 @@ const RESULTS = {
 const STR = {
   en:{
     title:"FLAMES", subtitle:"Friends · Love · Affection · Marriage · Enemies · Siblings",
-    your:"His Name", their:"Her Name", ph1:"e.g. Rama", ph2:"e.g. Sita",
+    your:"Your name", their:"Their name", ph1:"e.g. Rama", ph2:"e.g. Sita",
     check:"Check FLAMES", remain:"Remaining letters", eliminated:"Eliminated in order",
     share:"Share result", tryAgain:"Try another pair", history:"History", clear:"Clear",
     err:"Please enter both names.", identicalNote:"Identical names → Siblings!", langBtn:"తెలుగు"
@@ -212,6 +212,12 @@ export default function App(){
       )}
 
       {toast && <div className="fl-toast">{toast}</div>}
+
+      <div className="fl-footer">
+        <div className="fl-footer-line"></div>
+        <p className="fl-footer-text">A Production By <span>ANESH</span></p>
+        <p className="fl-footer-sub">www.crickclash.in • FLAMES • 2026</p>
+      </div>
     </div>
   );
-                                                                                           }
+            }
