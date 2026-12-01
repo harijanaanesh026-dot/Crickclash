@@ -13,7 +13,7 @@ const RESULTS = {
 const STR = {
   en:{
     title:"FLAMES", subtitle:"Friends · Love · Affection · Marriage · Enemies · Siblings",
-    your:"Your name", their:"Their name", ph1:"e.g. Rama", ph2:"e.g. Sita",
+    your:"His Name", their:"Her Name", ph1:"e.g. Rama", ph2:"e.g. Sita",
     check:"Check FLAMES", remain:"Remaining letters", eliminated:"Eliminated in order",
     share:"Share result", tryAgain:"Try another pair", history:"History", clear:"Clear",
     err:"Please enter both names.", identicalNote:"Identical names → Siblings!", langBtn:"తెలుగు"
