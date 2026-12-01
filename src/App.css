@@ -1,39 +1,22 @@
 *{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:system-ui}
 .app{max-width:430px;margin:0 auto;background:#000;min-height:100vh;padding-bottom:80px}
-.header{display:flex;justify-content:space-between;padding:14px;background:#0a0a0a;border-bottom:1px solid #222;position:sticky;top:0;z-index:30}
-.controls{display:flex;gap:6px;padding:8px 12px;background:#0f0f0f;border-bottom:1px solid #1a1a1a;position:sticky;top:58px;z-index:29}
-.controls input{background:#1a1a1a!important;color:#fff!important;border:1px solid #333!important;border-radius:10px;padding:8px}
-.tabs{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:#0a0a0a;border-bottom:1px solid #222}
-.tabs button{padding:7px 12px;border-radius:20px;border:1px solid #333;background:#111;color:#fff;font-size:11px;white-space:nowrap}
-.tabs button.on{background:#fff;color:#000;font-weight:700}
-.community-filter{display:flex;gap:6px;padding:6px 12px;overflow-x:auto;background:#0f0f0f;border-bottom:1px solid #1a1a1a}
-.community-filter button{padding:6px 10px;border-radius:20px;border:1px solid #333;background:#111;color:#fff;font-size:11px}
-.community-filter button.on{background:#4ade80;color:#000;font-weight:700}
+.header{display:flex;justify-content:space-between;padding:14px;background:#0a0a0a;border-bottom:1px solid #222;position:sticky;top:0;z-index:20}
+.controls{display:flex;gap:6px;padding:8px 12px;background:#0f0f0f;position:sticky;top:50px;z-index:19}
+.tabs,.filter{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:#0a0a0a;border-bottom:1px solid #222}
+.tabs button,.filter button{padding:6px 12px;border-radius:20px;border:1px solid #333;background:#111;color:#fff;font-size:11px;white-space:nowrap}
+.tabs button.on,.filter button.on{background:#fff;color:#000;font-weight:700}
 .card{background:#111;border:1px solid #222;border-radius:16px;padding:12px;margin:10px 12px}
-.auth-card{background:#111;border:1px solid #222;border-radius:20px;padding:20px;margin:20px 12px}
-.modal{position:fixed;top:5%;left:2%;right:2%;max-width:430px;margin:auto;z-index:60;background:#0f0f0f;border:2px solid #fff;border-radius:18px;padding:12px;max-height:85vh;overflow:auto}
+.auth-card{background:#111;border:1px solid #222;border-radius:20px;padding:20px;margin:40px 12px}
+.modal{position:fixed;top:5%;left:2%;right:2%;max-width:430px;margin:auto;z-index:50;background:#0f0f0f;border:2px solid #fff;border-radius:18px;padding:12px;max-height:85vh;overflow:auto}
 .modal-head{display:flex;justify-content:space-between;margin-bottom:8px}
-.post .post-head{display:flex;justify-content:space-between;align-items:flex-start}
-.user{display:flex;gap:8px;align-items:center}
-.avatar{width:36px;height:36px;background:#222;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
-.post-text{margin:8px 0;font-size:14px;line-height:20px;white-space:pre-wrap}
-.poll{background:#0a0a0a;border:1px solid #222;border-radius:12px;padding:8px;margin-top:8px}
-.poll-opt{display:flex;justify-content:space-between;padding:8px;border:1px solid #222;border-radius:10px;margin:6px 0;cursor:pointer;background:#111}
-.poll-opt:hover{background:#1a1a1a}
-.question{background:#0a1a2a;border:1px solid #223344;border-radius:12px;padding:10px;margin-top:8px}
-.activity{background:#0a1a0a;border:1px dashed #4ade80;border-radius:12px;padding:10px;margin-top:8px}
-.actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.comments{margin-top:10px;background:#0a0a0a;border-radius:12px;padding:8px}
-.comment{font-size:12px;padding:4px 0;border-bottom:1px solid #1a1a1a;color:#aaa}
-.notif{padding:6px 0;border-bottom:1px solid #1a1a1a;font-size:12px}
-.empty{text-align:center;color:#666;padding:20px}
-.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:flex;justify-content:space-around;background:#0a0a0a;border-top:1px solid #222;padding:8px 0;z-index:40}
-.bottom button{background:transparent;border:none;color:#fff;font-size:18px}
-.bottom button.fab{background:#fff;color:#000;width:50px;height:50px;border-radius:50%;font-size:22px;font-weight:800;margin-top:-20px;border:3px solid #000}
-.bottom button.on{color:#4ade80}
-button{background:#222;color:#fff;border:1px solid #333;border-radius:10px;padding:7px 10px;font-size:11px}
+.av{width:36px;height:36px;background:#222;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.poll{background:#0a0a0a;border:1px solid #222;border-radius:10px;padding:8px;margin:4px 0;cursor:pointer}
+.act{background:#0a1a0a;border:1px dashed #4ade80;border-radius:10px;padding:8px;margin-top:8px}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:flex;justify-content:space-around;background:#0a0a0a;border-top:1px solid #222;padding:10px 0;z-index:30}
+button{background:#222;color:#fff;border:1px solid #333;border-radius:10px;padding:6px 10px;font-size:11px}
 button.on{background:#fff;color:#000;font-weight:700}
-button.main{background:#fff;color:#000;font-weight:800;border:none;width:100%;padding:12px;border-radius:12px}
+button.main{background:#fff;color:#000;font-weight:800;border:none;width:100%;padding:12px;margin-top:10px;border-radius:12px}
 input,textarea,select{background:#1a1a1a!important;color:#fff!important;border:1px solid #333!important;border-radius:10px;padding:10px;width:100%}
-textarea{resize:none}
-.section{padding-bottom:10px}
+.tabs2{display:flex;gap:8px;margin:12px 0}
+.tabs2 button{flex:1;padding:10px;border-radius:10px;border:1px solid #333;background:#111;color:#fff}
+.tabs2 button.on{background:#fff;color:#000}
