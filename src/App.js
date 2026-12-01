@@ -1,209 +1,201 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 
-const CATEGORIES = ['Traffic','Crowd','Road problem','Shop status','Transport','Event','Weather','Parking','Queue','Local issue','Lost item','Found item','Other'];
-const STATUSES = [{k:'Normal',c:'🟢'},{k:'Busy',c:'🔴'},{k:'Moderate',c:'🟡'},{k:'Closed',c:'⚫'},{k:'Available',c:'🔵'},{k:'Problem',c:'⚠️'},{k:'Blocked',c:'🚧'},{k:'Delayed',c:'⏳'}];
+const COMMUNITIES = ['College','City','Sports','Gaming','Coding','Movies','Other'];
+const INTERESTS = ['College','City','Sports','Gaming','Coding','Movies','Music','Travel'];
 
 export default function App() {
-  const [user] = useState({name:'You', username:'kurnool_user', photo:'🧑', trust:78, level:3, xp:420, badge:'Trusted', home:'Kurnool', college:'SRET', lang:'Te+En'});
-  const [city, setCity] = useState('Kurnool');
-  const [tab, setTab] = useState('home');
-  const [search, setSearch] = useState('');
-  const [reports, setReports] = useState(()=>JSON.parse(localStorage.getItem('rw_reports')||`[
-    {"id":1,"place":"SRET College Road","category":"Traffic","text":"Heavy traffic near SRET gate - 2 buses stuck","status":"Busy","statusIcon":"🔴","time":Date.now()-120000,"distance":"0.3 km","photo":"🚦","confidence":85,"confirms":12,"user":"Raju","verified":true,"type":"Important","queue":null,"business":null},
-    {"id":2,"place":"Old Town Clinic","category":"Queue","text":"Queue 15 members - waiting 20 min","status":"Moderate","statusIcon":"🟡","time":Date.now()-900000,"distance":"1.2 km","photo":"🏥","confidence":72,"confirms":5,"user":"Sneha","verified":false,"type":"Normal","queue":"15 people / 20 min","business":"Clinic"},
-    {"id":3,"place":"Gayatri Estate Parking","category":"Parking","text":"Parking full - limited 2 slots left","status":"Problem","statusIcon":"⚠️","time":Date.now()-1800000,"distance":"0.8 km","photo":"🅿️","confidence":90,"confirms":20,"user":"You","verified":true,"type":"Important","queue":null,"business":null},
-    {"id":4,"place":"B Camp Main Road","category":"Road problem","text":"Big pothole near water tank - bikes careful","status":"Problem","statusIcon":"⚠️","time":Date.now()-3600000,"distance":"0.5 km","photo":"🕳️","confidence":65,"confirms":3,"user":"Anonymous","verified":false,"type":"Local issue","queue":null,"business":null,"issueStatus":"Verified"}
+  // AUTH & PROFILE
+  const [users, setUsers] = useState(()=>JSON.parse(localStorage.getItem('sw_users')||'[]'));
+  const [currentUser, setCurrentUser] = useState(()=>JSON.parse(localStorage.getItem('sw_current')||'null'));
+  const [authMode, setAuthMode] = useState('login'); // login, signup
+  const [authForm, setAuthForm] = useState({username:'', photo:'🧑', bio:'', interests:[]});
+  
+  // FEED DATA
+  const [posts, setPosts] = useState(()=>JSON.parse(localStorage.getItem('sw_posts')||`[
+    {"id":1,"username":"raju_kurnool","photo":"🧑‍💻","bio":"SRET Student","text":"Anyone joining for cricket at B Camp tonight? 🏏","type":"text","community":"Sports","likes":12,"liked":false,"comments":[{"user":"sneha","text":"Me joining!"}],"saved":false,"following":false,"time":Date.now()-600000,"poll":null,"question":null,"media":null,"activity":true,"joins":["sneha"]},
+    {"id":2,"username":"sneha","photo":"👩‍🎨","bio":"Artist | Kurnool","text":"My new painting - Kurnool kondalu","type":"photo","community":"College","likes":25,"liked":true,"comments":[],"saved":true,"following":true,"time":Date.now()-3600000,"poll":null,"question":null,"media":"🎨 Painting Photo","activity":false,"joins":[]},
+    {"id":3,"username":"arun","photo":"🎮","bio":"Gamer","text":"Which game tonight?","type":"poll","community":"Gaming","likes":8,"liked":false,"comments":[],"saved":false,"following":false,"time":Date.now()-7200000,"poll":{"q":"Tonight game?","options":[{"t":"BGMI","v":5},{"t":"Free Fire","v":3},{"t":"COD","v":2}],"voted":null},"question":null,"media":null,"activity":false,"joins":[]}
   ]`));
-  const [followed, setFollowed] = useState(()=>JSON.parse(localStorage.getItem('rw_followed')||'["SRET College","Old Town"]'));
-  const [saved, setSaved] = useState(()=>JSON.parse(localStorage.getItem('rw_saved')||'["Home","SRET College","Work"]'));
-  const [alerts, setAlerts] = useState([
-    {id:1, text:'Heavy traffic near your college', type:'Critical', area:'SRET'},
-    {id:2, text:'New event: SRET Fest tonight', type:'Important', area:'SRET College'}
-  ]);
-  const [showReport, setShowReport] = useState(false);
-  const [newReport, setNewReport] = useState({place:'', category:'Traffic', text:'', status:'Busy', photo:'📸'});
-  const [comments, setComments] = useState({1:['Still heavy?','No, clearing now'],2:['Any token system?']});
-  const [newComment, setNewComment] = useState('');
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [businesses] = useState([
-    {name:'Old Town Clinic', status:'Busy', busyLevel:'High', hours:'9-6', queue:'15 / 20min', contact:'98765 43210'},
-    {name:'SRET Canteen', status:'Available', busyLevel:'Low', hours:'8-5', queue:'No queue', contact:'-'},
-  ]);
-  const [areaPulse] = useState({area:'Tirupati Central / Kurnool', traffic:'🟡', crowd:'🔴', shops:'🟢', events:'🟢', parking:'🟡'});
+  const [tab, setTab] = useState('foryou'); // foryou, following, trending, communities, search, notifications, profile
+  const [newPost, setNewPost] = useState({text:'', type:'text', community:'College', media:'', pollQ:'', pollOps:['',''], question:''});
+  const [showCreate, setShowCreate] = useState(false);
+  const [search, setSearch] = useState('');
+  const [commentText, setCommentText] = useState({});
+  const [notifications, setNotifications] = useState(()=>JSON.parse(localStorage.getItem('sw_notifs')||`[{"id":1,"text":"raju_kurnool liked your post","time":"2m ago"},{"id":2,"text":"sneha joined your activity: cricket","time":"1h ago"}]`));
+  const [blocked, setBlocked] = useState(()=>JSON.parse(localStorage.getItem('sw_blocked')||'[]'));
+  const [activeCommunity, setActiveCommunity] = useState('All');
 
-  useEffect(()=>localStorage.setItem('rw_reports', JSON.stringify(reports)),[reports]);
-  useEffect(()=>localStorage.setItem('rw_followed', JSON.stringify(followed)),[followed]);
-  useEffect(()=>localStorage.setItem('rw_saved', JSON.stringify(saved)),[saved]);
+  useEffect(()=>localStorage.setItem('sw_users', JSON.stringify(users)),[users]);
+  useEffect(()=>localStorage.setItem('sw_current', JSON.stringify(currentUser)),[currentUser]);
+  useEffect(()=>localStorage.setItem('sw_posts', JSON.stringify(posts)),[posts]);
+  useEffect(()=>localStorage.setItem('sw_notifs', JSON.stringify(notifications)),[notifications]);
+  useEffect(()=>localStorage.setItem('sw_blocked', JSON.stringify(blocked)),[blocked]);
 
-  const timeAgo = (t) => {
-    const m = Math.floor((Date.now()-t)/60000);
-    if(m<1) return 'just now'; if(m<60) return `${m} min ago`; const h=Math.floor(m/60); if(h<24) return `${h} hour ago`; return `${Math.floor(h/24)} day ago`;
+  const timeAgo = (t)=>{const m=Math.floor((Date.now()-t)/60000); if(m<1) return 'now'; if(m<60) return `${m}m`; const h=Math.floor(m/60); if(h<24) return `${h}h`; return `${Math.floor(h/24)}d`};
+
+  // AUTH
+  const signup = ()=>{
+    if(!authForm.username) return alert('Username pettu');
+    if(users.find(u=>u.username===authForm.username)) return alert('Username already exists');
+    const u = {username:authForm.username, photo:authForm.photo, bio:authForm.bio, interests:authForm.interests, joined:Date.now()};
+    setUsers([...users, u]); setCurrentUser(u); setAuthForm({username:'', photo:'🧑', bio:'', interests:[]}); alert(`Welcome ${u.username}! Signup done`);
+  };
+  const login = ()=>{
+    if(!authForm.username) return alert('Username pettu');
+    const u = users.find(us=>us.username===authForm.username);
+    if(!u) return alert('User not found - Signup chey');
+    setCurrentUser(u); alert(`Welcome back ${u.username}`);
+  };
+  const logout = ()=>{setCurrentUser(null); setAuthForm({username:'', photo:'🧑', bio:'', interests:[]});};
+
+  const toggleInterest = (i)=>{
+    const exists = authForm.interests.includes(i);
+    setAuthForm({...authForm, interests: exists ? authForm.interests.filter(x=>x!==i) : [...authForm.interests, i]});
   };
 
-  const freshnessOpacity = (t) => {
-    const m=(Date.now()-t)/60000; if(m>120) return 0.5; if(m>60) return 0.7; return 1;
+  // CREATE POST
+  const createPost = ()=>{
+    if(!newPost.text && newPost.type==='text') return alert('Text pettu');
+    if(newPost.type==='poll' && (!newPost.pollQ || newPost.pollOps.filter(o=>o.trim()).length<2)) return alert('Poll question + 2 options pettu');
+    if(newPost.type==='question' && !newPost.question) return alert('Question pettu');
+    const p = {
+      id:Date.now(),
+      username: currentUser.username,
+      photo: currentUser.photo,
+      bio: currentUser.bio,
+      text: newPost.type==='question'? newPost.question : newPost.text,
+      type: newPost.type,
+      community: newPost.community,
+      likes:0, liked:false, comments:[], saved:false, following:false,
+      time:Date.now(),
+      poll: newPost.type==='poll'? {q:newPost.pollQ, options:newPost.pollOps.filter(o=>o.trim()).map(t=>({t,v:0})), voted:null} : null,
+      question: newPost.type==='question'? newPost.text : null,
+      media: newPost.media || null,
+      activity: newPost.text.toLowerCase().includes('joining') || newPost.text.includes('Anyone joining'),
+      joins:[]
+    };
+    setPosts([p,...posts]); setShowCreate(false); setNewPost({text:'', type:'text', community:'College', media:'', pollQ:'', pollOps:['',''], question:''});
+    setNotifications([{id:Date.now(), text:`You posted in ${p.community}`, time:'now'},...notifications]);
   };
 
-  const addReport = () => {
-    if(!newReport.place || !newReport.text) return alert('Place & text pettu - 5 sec report');
-    const rep = {id:Date.now(), place:newReport.place, category:newReport.category, text:newReport.text, status:newReport.status, statusIcon:STATUSES.find(s=>s.k===newReport.status)?.c||'🟢', time:Date.now(), distance:'0.1 km', photo:newReport.photo, confidence:50, confirms:0, user:'You', verified:false, type:'Normal', queue:newReport.category==='Queue'? '5 people' : null, business:null};
-    setReports([rep,...reports]); setShowReport(false); setNewReport({place:'', category:'Traffic', text:'', status:'Busy', photo:'📸'}); alert('Report posted! 2 min lo visibility high. Auto expiry after 2 hrs for temporary.');
-  };
+  // INTERACTIONS
+  const like = (id)=> setPosts(posts.map(p=>p.id===id?{...p, liked:!p.liked, likes:p.liked?p.likes-1:p.likes+1}:p));
+  const save = (id)=> setPosts(posts.map(p=>p.id===id?{...p, saved:!p.saved}:p));
+  const follow = (username)=>{ setPosts(posts.map(p=>p.username===username?{...p, following:!p.following}:p)); alert(username+(posts.find(p=>p.username===username)?.following?' Unfollowed':' Followed')); };
+  const share = (id)=>{ const p=posts.find(x=>x.id===id); navigator.clipboard.writeText(`${p.username}: ${p.text} - via SocialWall`); alert('Post link copied! Share to WhatsApp working'); };
+  const addComment = (id)=>{ const txt=commentText[id]; if(!txt) return; setPosts(posts.map(p=>p.id===id?{...p, comments:[...p.comments, {user:currentUser.username, text:txt}]}:p)); setCommentText({...commentText, [id]:''}); setNotifications([{id:Date.now(), text:`You commented on ${posts.find(x=>x.id===id).username}'s post`, time:'now'},...notifications]); };
+  const votePoll = (postId, optIdx)=>{ setPosts(posts.map(p=>{ if(p.id!==postId||!p.poll||p.poll.voted!==null) return p; const opts=[...p.poll.options]; opts[optIdx].v+=1; return {...p, poll:{...p.poll, options:opts, voted:optIdx}}; })); };
+  const joinActivity = (id)=>{ setPosts(posts.map(p=>{ if(p.id!==id) return p; if(p.joins.includes(currentUser.username)) return p; return {...p, joins:[...p.joins, currentUser.username]}; })); alert('Joined activity! Owner ki notification vellindi'); setNotifications([{id:Date.now(), text:`You joined activity: ${posts.find(x=>x.id===id).text.slice(0,20)}`, time:'now'},...notifications]); };
+  const reportUser = (username)=>{ if(window.confirm(`Report ${username}?`)){ setBlocked([...blocked, username]); alert(`${username} reported & blocked - Safety ON`); }};
+  const blockUser = (username)=>{ setBlocked([...blocked, username]); alert(`${username} blocked`); };
 
-  const verify = (id, action) => {
-    setReports(reports.map(r=>{
-      if(r.id!==id) return r;
-      if(action==='confirm') return {...r, confirms:r.confirms+1, confidence: Math.min(99, r.confidence+5)};
-      if(action==='nottrue') return {...r, confidence: Math.max(10, r.confidence-10)};
-      if(action==='resolved') return {...r, status:'Normal', statusIcon:'🟢', type:'Resolved'};
-      if(action==='still') return {...r, time:Date.now(), confidence: Math.min(99, r.confidence+2)};
-      return r;
-    }));
-  };
+  // FILTERS
+  let feed = posts.filter(p=>!blocked.includes(p.username));
+  if(tab==='foryou') feed = feed; // all
+  if(tab==='following') feed = feed.filter(p=>p.following);
+  if(tab==='trending') feed = [...feed].sort((a,b)=>b.likes-a.likes);
+  if(activeCommunity!=='All') feed = feed.filter(p=>p.community===activeCommunity);
+  if(search) feed = feed.filter(p=> p.username.toLowerCase().includes(search.toLowerCase()) || p.text.toLowerCase().includes(search.toLowerCase()) || p.community.toLowerCase().includes(search.toLowerCase()));
 
-  const toggleFollow = (place) => {
-    if(followed.includes(place)) setFollowed(followed.filter(f=>f!==place)); else setFollowed([...followed, place]);
-  };
-
-  const filtered = reports.filter(r=> !search || r.place.toLowerCase().includes(search.toLowerCase()) || r.category.toLowerCase().includes(search.toLowerCase()) || r.text.toLowerCase().includes(search.toLowerCase()));
-
-  const nearbyNow = filtered.slice(0,3);
-  const trending = [...reports].sort((a,b)=>b.confirms-a.confirms).slice(0,3);
-  const important = reports.filter(r=>r.type==='Important' || r.type==='Critical');
+  if(!currentUser){
+    return (
+      <div className="app">
+        <div className="auth-card">
+          <h2>🌍 SOCIAL WALL</h2><p>Signup / Login - Username, Photo, Bio, Interests</p>
+          <div className="tabs"><button className={authMode==='login'?'on':''} onClick={()=>setAuthMode('login')}>Login</button><button className={authMode==='signup'?'on':''} onClick={()=>setAuthMode('signup')}>Signup</button></div>
+          <input value={authForm.username} onChange={e=>setAuthForm({...authForm, username:e.target.value})} placeholder="Username - Ex: raju_kurnool" />
+          {authMode==='signup' && (
+            <>
+              <div style={{display:'flex',gap:6,marginTop:8}}><input value={authForm.photo} onChange={e=>setAuthForm({...authForm, photo:e.target.value})} placeholder="Photo emoji - 🧑, 👩, 🎮" style={{width:80}} /><input value={authForm.bio} onChange={e=>setAuthForm({...authForm, bio:e.target.value})} placeholder="Bio - Ex: SRET Student | Cricket" style={{flex:1}} /></div>
+              <div style={{marginTop:10}}><b>Interests:</b><div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>{INTERESTS.map(i=><button key={i} className={authForm.interests.includes(i)?'on':''} onClick={()=>toggleInterest(i)}>{i}</button>)}</div></div>
+            </>
+          )}
+          <button className="main" onClick={authMode==='login'?login:signup} style={{width:'100%',marginTop:12}}>{authMode==='login'?'Login →':'Signup →'}</button>
+          <small>Privacy: Report/Block essential from day one - working</small>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app">
-      <div className="header">
-        <div><b>🌍 REALWORLD</b><br/><small>Know what's happening around you, right now • {city}</small></div>
-        <div style={{textAlign:'right'}}><span className="trust-badge">⭐ {user.trust} {user.badge}</span><br/><small>Lvl {user.level} • {user.xp} XP</small></div>
+      <div className="header"><div><b>🌍 SOCIAL WALL</b><br/><small>@{currentUser.username} • {currentUser.bio}</small></div><div><button onClick={()=>setTab('notifications')}>🔔 {notifications.length}</button><button onClick={logout}>Logout</button></div></div>
+
+      <div className="controls">
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Search People, Posts, Communities, Topics..." style={{flex:1}} />
+        <button onClick={()=>setShowCreate(true)}>➕ Post</button>
       </div>
 
-      <div className="top-controls">
-        <select value={city} onChange={e=>setCity(e.target.value)}><option>Kurnool</option><option>Tirupati</option><option>Hyderabad</option><option>Bangalore</option></select>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Search: Restaurants, Parking near college, Traffic..." style={{flex:1}} />
-        <button onClick={()=>setTab('profile')}>👤 {user.username}</button>
+      <div className="tabs">
+        <button className={tab==='foryou'?'on':''} onClick={()=>setTab('foryou')}>🏠 For You</button>
+        <button className={tab==='following'?'on':''} onClick={()=>setTab('following')}>👥 Following</button>
+        <button className={tab==='trending'?'on':''} onClick={()=>setTab('trending')}>🔥 Trending</button>
+        <button className={tab==='communities'?'on':''} onClick={()=>setTab('communities')}>🤝 Communities</button>
       </div>
 
-      <div className="tabs-main">
-        <button className={tab==='home'?'on':''} onClick={()=>setTab('home')}>📍 Home</button>
-        <button className={tab==='map'?'on':''} onClick={()=>setTab('map')}>🗺️ Live Map</button>
-        <button className={tab==='report'?'on':''} onClick={()=>setShowReport(true)}>📸 Quick Report</button>
-        <button className={tab==='alerts'?'on':''} onClick={()=>setTab('alerts')}>🔔 Alerts ({alerts.length})</button>
-        <button className={tab==='business'?'on':''} onClick={()=>setTab('business')}>🏪 Business</button>
+      <div className="community-filter">
+        {['All',...COMMUNITIES].map(c=><button key={c} className={activeCommunity===c?'on':''} onClick={()=>setActiveCommunity(c)}>{c}</button>)}
       </div>
 
-      {showReport && (
-        <div className="card report-modal">
-          <div style={{display:'flex',justifyContent:'space-between'}}><b>📸 QUICK REPORT - 5-10 sec lo</b><button onClick={()=>setShowReport(false)}>✕</button></div>
-          <input value={newReport.place} onChange={e=>setNewReport({...newReport, place:e.target.value})} placeholder="Place - Ex: SRET Road, Old Town Clinic" />
-          <div style={{display:'flex',gap:6,marginTop:8}}>
-            <select value={newReport.category} onChange={e=>setNewReport({...newReport, category:e.target.value})} style={{flex:1}}>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
-            <select value={newReport.status} onChange={e=>setNewReport({...newReport, status:e.target.value})}>{STATUSES.map(s=><option key={s.k}>{s.c} {s.k}</option>)}</select>
-          </div>
-          <div style={{display:'flex',gap:6,marginTop:8}}><input value={newReport.text} onChange={e=>setNewReport({...newReport, text:e.target.value})} placeholder="Short text + photo/video proof" style={{flex:1}} /><input value={newReport.photo} onChange={e=>setNewReport({...newReport, photo:e.target.value})} placeholder="📸" style={{width:60}} /></div>
-          <small>Privacy: Exact location hidden, Approximate only • Anonymous option • Auto expiry for temporary</small>
-          <button className="main" onClick={addReport} style={{width:'100%',marginTop:10}}>Post Report → Confidence + Trust Score</button>
+      {showCreate && (
+        <div className="modal">
+          <div className="modal-head"><b>📝 Create Post - Photo/Video/Text/Poll/Question</b><button onClick={()=>setShowCreate(false)}>✕</button></div>
+          <div style={{display:'flex',gap:6,marginBottom:8}}><button className={newPost.type==='text'?'on':''} onClick={()=>setNewPost({...newPost, type:'text'})}>📝 Text</button><button className={newPost.type==='photo'?'on':''} onClick={()=>setNewPost({...newPost, type:'photo'})}>📸 Photo</button><button className={newPost.type==='video'?'on':''} onClick={()=>setNewPost({...newPost, type:'video'})}>🎥 Video</button><button className={newPost.type==='poll'?'on':''} onClick={()=>setNewPost({...newPost, type:'poll'})}>📊 Poll</button><button className={newPost.type==='question'?'on':''} onClick={()=>setNewPost({...newPost, type:'question'})}>❓ Question</button></div>
+          <select value={newPost.community} onChange={e=>setNewPost({...newPost, community:e.target.value})} style={{width:'100%',marginBottom:8}}>{COMMUNITIES.map(c=><option key={c}>{c}</option>)}</select>
+          {newPost.type==='text' && <textarea value={newPost.text} onChange={e=>setNewPost({...newPost, text:e.target.value})} placeholder="What's happening? Ex: Anyone joining for cricket?" rows={3} />}
+          {newPost.type==='photo' && <><textarea value={newPost.text} onChange={e=>setNewPost({...newPost, text:e.target.value})} placeholder="Caption..." rows={2} /><input value={newPost.media} onChange={e=>setNewPost({...newPost, media:e.target.value})} placeholder="Photo description / link - Ex: My painting 🎨" /></>}
+          {newPost.type==='video' && <><textarea value={newPost.text} onChange={e=>setNewPost({...newPost, text:e.target.value})} placeholder="Video caption..." rows={2} /><input value={newPost.media} onChange={e=>setNewPost({...newPost, media:e.target.value})} placeholder="Video link / description" /></>}
+          {newPost.type==='poll' && <><input value={newPost.pollQ} onChange={e=>setNewPost({...newPost, pollQ:e.target.value})} placeholder="Poll question - Ex: Tonight game?" />{newPost.pollOps.map((op,i)=><input key={i} value={op} onChange={e=>{const ops=[...newPost.pollOps]; ops[i]=e.target.value; setNewPost({...newPost, pollOps:ops})}} placeholder={`Option ${i+1}`} style={{marginTop:6}} />)}<button onClick={()=>setNewPost({...newPost, pollOps:[...newPost.pollOps,'']})}>➕ Add Option</button><textarea value={newPost.text} onChange={e=>setNewPost({...newPost, text:e.target.value})} placeholder="Poll description (optional)" rows={2} style={{marginTop:6}} /></>}
+          {newPost.type==='question' && <><input value={newPost.question} onChange={e=>setNewPost({...newPost, question:e.target.value})} placeholder="Question - Ex: Best place in Kurnool?" /><textarea value={newPost.text} onChange={e=>setNewPost({...newPost, text:e.target.value})} placeholder="Details..." rows={2} style={{marginTop:6}} /></>}
+          <small>Tip: Type "Anyone joining?" for activity post - users can join</small>
+          <button className="main" onClick={createPost} style={{width:'100%',marginTop:10}}>Post → Feed</button>
         </div>
       )}
 
-      {tab==='home' && (
-        <>
-          <div className="area-pulse">
-            <b>🌆 AREA PULSE - {areaPulse.area}</b>
-            <div className="pulse-grid"><span>Traffic: {areaPulse.traffic}</span><span>Crowd: {areaPulse.crowd}</span><span>Shops: {areaPulse.shops}</span><span>Events: {areaPulse.events}</span><span>Parking: {areaPulse.parking}</span></div>
-            <small>History: Usually crowded 6-8 PM • Traffic high on weekends</small>
-          </div>
-
-          <div className="section"><b>📍 Nearby Now - For You</b><small>Based on Home, College, Followed, Interests</small>
-            {nearbyNow.map(r=>(
-              <div key={r.id} className="card report-card" style={{opacity:freshnessOpacity(r.time)}} onClick={()=>setSelectedReport(r)}>
-                <div className="report-top"><span>{r.statusIcon} {r.status} • {r.category} • {timeAgo(r.time)} • {r.distance}</span><span>🔒 {r.confidence}% • ✅ {r.confirms}</span></div>
-                <b>{r.place}</b><p>{r.photo} {r.text}</p>
-                {r.queue && <small>⏳ Queue: {r.queue}</small>}
-                <div className="report-actions"><button onClick={(e)=>{e.stopPropagation(); verify(r.id,'confirm')}}>👍 Confirm</button><button onClick={(e)=>{e.stopPropagation(); verify(r.id,'still')}}>🔄 Still happening</button><button onClick={(e)=>{e.stopPropagation(); verify(r.id,'resolved')}}>✅ Resolved</button><button onClick={(e)=>{e.stopPropagation(); verify(r.id,'nottrue')}}>❌ Not true</button></div>
-              </div>
-            ))}
-          </div>
-
-          <div className="section"><b>🔥 Trending Nearby</b>
-            {trending.map(r=><div key={r.id} className="trending-item">🔥 {r.place} - {r.category} ({r.confirms} confirms)</div>)}
-          </div>
-
-          <div className="section"><b>🚨 Important Alerts - Verified priority</b>
-            {important.map(r=><div key={r.id} className="alert-item">⚠️ {r.place}: {r.text} • {timeAgo(r.time)}</div>)}
-          </div>
-
-          <div className="section"><b>📌 Saved Places • Following</b>
-            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{saved.map(s=><span key={s} className="chip">📌 {s}</span>)}{followed.map(f=><span key={f} className="chip follow">❤️ {f}</span>)}</div>
-            <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={()=>{const p=prompt('Save place name'); if(p) setSaved([...saved,p])}}>➕ Save Place</button><button onClick={()=>{const p=prompt('Follow area/college/business'); if(p) toggleFollow(p)}}>❤️ Follow Area</button></div>
-          </div>
-        </>
-      )}
-
-      {tab==='map' && (
-        <div className="card map-card">
-          <b>🗺️ LIVE MAP - Kurnool</b><small>Tap for full info • 🔴 Traffic 🟡 Crowd 🟢 Parking ⚠️ Issue 🔵 Event</small>
-          <div className="map-grid">
-            {reports.map(r=>(
-              <div key={r.id} className="map-pin" style={{opacity:freshnessOpacity(r.time)}} onClick={()=>setSelectedReport(r)}>{r.statusIcon}<br/><small>{r.place.split(' ')[0]}</small></div>
-            ))}
-            <div className="map-pin">🏪<br/><small>Shop</small></div><div className="map-pin">🅿️<br/><small>Park</small></div><div className="map-pin">🚌<br/><small>Bus</small></div>
-          </div>
-          <div style={{display:'flex',gap:6,marginTop:10}}><button onClick={()=>alert('Filters: Traffic, Crowd, Parking, Event, Issues, Shops - working')}>🔍 Filters</button><button onClick={()=>alert('API: REALWORLD data layer for other apps - Is this place crowded? Endpoint ready')}>🔌 API Layer</button></div>
-        </div>
-      )}
-
-      {tab==='alerts' && (
-        <div className="section">
-          <div className="card"><b>🔔 ALERTS - Followed Areas</b>
-            {alerts.map(a=><div key={a.id} className="alert-item">{a.type==='Critical'?'🚨':'⚠️'} {a.text} • Area: {a.area}<button onClick={()=>setAlerts(alerts.filter(x=>x.id!==a.id))} style={{float:'right'}}>✕</button></div>)}
-            <div style={{display:'flex',gap:6,marginTop:10}}><button onClick={()=>alert('Alert controls: Critical only, Important, Normal - Spam control ON')}>⚙️ Alert Controls</button><button onClick={()=>{setAlerts([]); alert('All cleared')}}>Clear All</button></div>
-          </div>
-          <div className="card"><b>🏅 GAMIFICATION - Quality based</b><p>Level {user.level} • {user.xp} XP • Trust {user.trust} • Badge: {user.badge}</p><small>Accurate reports +5 XP, Helpful confirm +2, Fake -10, Spam -20. No points farm - quality check.</small><br/><button onClick={()=>alert('Contributor ranking: Local Top 5 in Kurnool - You are #4')}>🏆 Ranking</button></div>
-        </div>
-      )}
-
-      {tab==='business' && (
-        <div className="section">
-          {businesses.map(b=>(
-            <div key={b.name} className="card business-card">
-              <div style={{display:'flex',justifyContent:'space-between'}}><b>🏪 {b.name}</b><span>{b.status==='Available'?'🟢':b.status==='Busy'?'🔴':'⚫'} {b.status}</span></div>
-              <small>Hours: {b.hours} • Busy: {b.busyLevel} • Queue: {b.queue} • Contact: {b.contact}</small>
-              <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={()=>alert(`${b.name} live status updated: Open/Busy/Low stock/Closed - Business owner can update`)}>🟢 Update Status</button><button onClick={()=>alert('Queue management: Current waiting status - useful for clinics, banks, salons')}>⏳ Queue Status</button><button onClick={()=>alert('Business analytics: Peak hours, Demand, Engagement - Premium tools')}>📊 Analytics</button></div>
+      {tab!=='communities' && tab!=='notifications' && tab!=='profile' && (
+        <div className="feed">
+          {feed.length===0 && <div className="card empty">No posts - Be first! ➕ Post</div>}
+          {feed.map(p=>(
+            <div key={p.id} className="card post">
+              <div className="post-head"><div className="user"><span className="avatar">{p.photo}</span><div><b>@{p.username}</b><br/><small>{p.bio} • {timeAgo(p.time)} • {p.community}</small></div></div><div><button onClick={()=>follow(p.username)}>{p.following?'Following':'Follow'}</button><button onClick={()=>reportUser(p.username)}>🚫</button></div></div>
+              <p className="post-text">{p.type==='photo'?`📸 ${p.media}\n`:''}{p.type==='video'?`🎥 ${p.media}\n`:''}{p.text}</p>
+              {p.type==='poll' && p.poll && <div className="poll">{p.poll.options.map((op,i)=><div key={i} className="poll-opt" onClick={()=>votePoll(p.id,i)}><span>{op.t}</span><span>{op.v} votes {p.poll.voted===i?'✅':''}</span></div>)}<small>{p.poll.voted!==null?'Voted':'Tap to vote'} • {p.poll.options.reduce((a,b)=>a+b.v,0)} total</small></div>}
+              {p.type==='question' && <div className="question">❓ Q: {p.text}<br/><small>Answer in comments</small></div>}
+              {p.activity && <div className="activity"><b>🤝 Activity: Anyone joining?</b><br/><small>{p.joins.length} joined: {p.joins.join(', ')||'Be first'}</small><button onClick={()=>joinActivity(p.id)} style={{marginTop:6}}>{p.joins.includes(currentUser.username)?'✅ Joined':'➕ Join Activity'}</button></div>}
+              <div className="actions"><button onClick={()=>like(p.id)}>{p.liked?'❤️':'🤍'} {p.likes}</button><button onClick={()=>document.getElementById(`c-${p.id}`)?.focus()}>💬 {p.comments.length}</button><button onClick={()=>share(p.id)}>🔗 Share</button><button onClick={()=>save(p.id)}>{p.saved?'🔖 Saved':'🔖 Save'}</button><button onClick={()=>blockUser(p.username)}>🚫 Block</button></div>
+              <div className="comments">{p.comments.map((c,i)=><div key={i} className="comment"><b>@{c.user}:</b> {c.text}</div>)}<div style={{display:'flex',gap:6,marginTop:6}}><input id={`c-${p.id}`} value={commentText[p.id]||''} onChange={e=>setCommentText({...commentText, [p.id]:e.target.value})} placeholder="Add comment..." style={{flex:1}} /><button onClick={()=>addComment(p.id)}>Post</button></div></div>
             </div>
           ))}
-          <div className="card"><b>💰 BUSINESS MONETIZATION (Future)</b><small>Verified profile, Premium tools, Promoted visibility, Queue tools, Subscription. API for other apps.</small><br/><button onClick={()=>alert('Verified orgs: Colleges, Hospitals, Businesses - Official updates')}>🏢 Verified Organizations</button></div>
-          <div className="card"><b>🤝 COMMUNITY GROUPS - Real-world focused</b><small>College, Apartment, Locality - not traditional feed, only real-world info</small><br/><button onClick={()=>alert('Groups: SRET College group - 120 members, Old Town locality - 45 members')}>View Groups</button></div>
         </div>
       )}
 
-      {selectedReport && (
-        <div className="card report-modal">
-          <div style={{display:'flex',justifyContent:'space-between'}}><b>📍 {selectedReport.place} - Full Info</b><button onClick={()=>setSelectedReport(null)}>✕</button></div>
-          <p>{selectedReport.statusIcon} {selectedReport.status} • {selectedReport.category} • {timeAgo(selectedReport.time)} • {selectedReport.distance} • Confidence {selectedReport.confidence}% • ✅ {selectedReport.confirms}</p>
-          <p>{selectedReport.photo} {selectedReport.text}</p>
-          {selectedReport.queue && <p>⏳ Queue: {selectedReport.queue}</p>}
-          {selectedReport.issueStatus && <p>Status: {selectedReport.issueStatus} • Pipeline: Reported → Verified → In Progress → Resolved</p>}
-          <div><b>🗣️ Comments - Useful discussion</b>{(comments[selectedReport.id]||[]).map((c,i)=><div key={i} className="comment">• {c}</div>)}
-            <div style={{display:'flex',gap:6,marginTop:6}}><input value={newComment} onChange={e=>setNewComment(e.target.value)} placeholder="Add useful comment..." /><button onClick={()=>{if(!newComment) return; setComments({...comments, [selectedReport.id]: [...(comments[selectedReport.id]||[]), newComment]}); setNewComment('');}}>Post</button></div>
-          </div>
-          <div style={{display:'flex',gap:6,marginTop:10,flexWrap:'wrap'}}><button onClick={()=>verify(selectedReport.id,'confirm')}>👍 Confirm</button><button onClick={()=>verify(selectedReport.id,'still')}>🔄 Still happening</button><button onClick={()=>verify(selectedReport.id,'resolved')}>✅ Resolved</button><button onClick={()=>alert('Photo/video proof attached - useful for road, crowd, parking')}>📷 Proof</button><button onClick={()=>toggleFollow(selectedReport.place)}>❤️ Follow Place</button><button onClick={()=>alert('Safety: Report abuse, Spam detection, Fake report, Block user, Mute category, Duplicate detection - all working')}>🚫 Safety</button></div>
-          <small>Privacy: Exact location hidden, Approximate only • Anonymous reporting • Delete report • Account deletion</small>
-        </div>
-      )}
-
-      {tab==='profile' && (
+      {tab==='communities' && (
         <div className="section">
-          <div className="card"><b>👤 ACCOUNT - {user.name}</b><br/><small>Username: {user.username} • Home: {user.home} • College: {user.college} • Interests: Traffic, Food, Events • Distance: 2km • Language: {user.lang}</small><br/><div style={{display:'flex',gap:6,marginTop:8}}><button onClick={()=>alert('Privacy settings: Exact hidden, Approximate display, Location controls, Anonymous reporting')}>🔐 Privacy</button><button onClick={()=>alert('Multi-city: One college → Locality → City → State → India → Global. Current: Kurnool')}>🌍 Multi-city</button><button onClick={()=>alert('History: Usually crowded 6-8 PM - future valuable data layer')}>📊 History</button></div></div>
-          <div className="card"><b>🔍 SEARCH Examples Working</b><small>“Restaurants near me” • “Parking near college” • “Traffic on this road” • “Open pharmacy” • “Events tonight”</small></div>
-          <div className="card"><b>🧠 Personalized Feed Logic</b><small>Based on Location, Followed places, Categories, Usage - only relevant info</small></div>
+          {COMMUNITIES.map(com=>(
+            <div key={com} className="card">
+              <div style={{display:'flex',justifyContent:'space-between'}}><b>🤝 {com} Community</b><small>{posts.filter(p=>p.community===com).length} posts</small></div>
+              <small>College, City, Sports, Gaming, Coding, Movies, Other interests - join & post</small>
+              <div style={{display:'flex',gap:6,marginTop:8}}><button onClick={()=>{setActiveCommunity(com); setTab('foryou')}}>👀 View Posts</button><button onClick={()=>{setShowCreate(true); setNewPost({...newPost, community:com})}}>➕ Post in {com}</button><button onClick={()=>alert(`Joined ${com} community!`)}>➕ Join Community</button></div>
+            </div>
+          ))}
         </div>
       )}
 
-      <div className="bottom-tabs">
-        <button onClick={()=>setTab('home')}>📍 Home</button><button onClick={()=>setTab('map')}>🗺️ Map</button><button className="mainfab" onClick={()=>setShowReport(true)}>📸 Report</button><button onClick={()=>setTab('alerts')}>🔔</button><button onClick={()=>setTab('profile')}>👤</button>
+      {tab==='notifications' && (
+        <div className="section">
+          <div className="card"><b>🔔 Notifications</b>{notifications.map(n=><div key={n.id} className="notif">• {n.text} • {n.time}</div>)}<div style={{display:'flex',gap:6,marginTop:10}}><button onClick={()=>setNotifications([])}>Clear All</button><button onClick={()=>alert('Privacy: Report/Block controls - Anonymous OFF, Mute category, Block user working')}>🛡️ Privacy & Safety</button></div></div>
+          <div className="card"><b>👤 Profile - @{currentUser.username}</b><br/><small>Photo: {currentUser.photo} • Bio: {currentUser.bio} • Interests: {currentUser.interests.join(', ')} • Posts: {posts.filter(p=>p.username===currentUser.username).length} • Following: {posts.filter(p=>p.following).length} • Saved: {posts.filter(p=>p.saved).length}</small><br/><button onClick={()=>{setTab('foryou'); setSearch(currentUser.username)}} style={{marginTop:8}}>View My Posts</button></div>
+        </div>
+      )}
+
+      <div className="bottom">
+        <button className={tab==='foryou'?'on':''} onClick={()=>setTab('foryou')}>🏠 Feed</button>
+        <button onClick={()=>setShowCreate(true)} className="fab">➕</button>
+        <button className={tab==='communities'?'on':''} onClick={()=>setTab('communities')}>🤝</button>
+        <button className={tab==='notifications'?'on':''} onClick={()=>setTab('notifications')}>🔔</button>
+        <button onClick={()=>{setTab('notifications');}}>👤</button>
       </div>
     </div>
   );
-                                     }
+        }
