@@ -28,6 +28,7 @@ export default function App(){
   const [newCommCat, setNewCommCat] = useState('Coding');
   const [profile, setProfile] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_profile')||'null') || {name:"Anesh", username:"anesh.builds", bio:"Building meaningful social. Code + Cricket. Kurnool.", interests:["Coding","Cricket"], loc:"Kurnool", followers:0, following:0}}catch{return {name:"Anesh", username:"anesh.builds", bio:"Building meaningful social.", interests:["Coding"], loc:"Kurnool", followers:0, following:0}} });
 
+  
   useEffect(()=>{ try{localStorage.setItem('theme', dark?'dark':'light')}catch{} },[dark]);
   useEffect(()=>{ try{localStorage.setItem('real_posts', JSON.stringify(posts))}catch{} },[posts]);
   useEffect(()=>{ try{localStorage.setItem('real_communities', JSON.stringify(communities))}catch{} },[communities]);
@@ -69,7 +70,7 @@ export default function App(){
   const handleCreateCommunity = ()=>{
     if(!newCommName.trim()) return;
     const colors = ["#ff6b35","#2979ff","#00c853","#7c4dff","#ff1744","#ffab00"];
-    const newC = {id:Date.now(), name:newCommName.trim(), cat:newCommCat, members:1, posts:0, color:colors[communities.length%colors.length], desc:`Real community created by ${profile.name}`, createdBy:profile.name};
+    const newC = {id:Date.now(), name:newCommName.trim(), cat:newCommCat, members:1, posts:0, color:colors[communities.length%colors.length], desc:"Real community created by "+profile.name, createdBy:profile.name};
     setCommunities([newC, ...communities]);
     setMyCommunities(m=> [...m, newC.id]);
     setNewCommName('');
@@ -95,7 +96,7 @@ export default function App(){
           <div className="card activity-card">
             <div className="card-head"><b>Activity - Real</b><button onClick={()=>setShowActivity(false)} className="ghost">✕</button></div>
             {posts.length===0 ? <div className="empty">No activity yet. Create your first post.</div> : posts.slice(0,3).map(p=><div key={p.id} className="act"><span>📝</span> You posted in {p.community} • {p.time}</div>)}
-            <div style={{marginTop:10, fontSize:10, opacity:.6}}>Real data only • Saved in your browser • No fake • Privacy: City-level only • Report/Block/Mute available</div>
+            <div style={{marginTop:10, fontSize:10, opacity:.6}}>Real data only • No fake • City-level location • Privacy controls</div>
           </div>
         )}
 
@@ -125,7 +126,7 @@ export default function App(){
               <div className="card empty-card">
                 <div style={{fontSize:40, textAlign:'center'}}>🌱</div>
                 <div style={{textAlign:'center', fontWeight:800, marginTop:8}}>No posts yet - This is real</div>
-                <div style={{textAlign:'center', fontSize:12, color:'var(--muted)', marginTop:4}}>No fake data. Tap + to create your first real post. It will be saved in your browser.</div>
+                <div style={{textAlign:'center', fontSize:12, color:'var(--muted)', marginTop:4}}>No fake data. Tap + to create your first real post.</div>
                 <button className="btn-main" style={{marginTop:12}} onClick={()=>setShowCreate(true)}>Create First Post →</button>
               </div>
             ) : filteredPosts.map(p=>(
@@ -133,7 +134,7 @@ export default function App(){
                 <div className="post-head">
                   <div className="avatar">{p.user.name[0]}</div>
                   <div><div className="post-name">{p.user.name} • <span className="post-comm">{p.community}</span></div><div className="post-time">{p.time} • {p.type} • REAL</div></div>
-                  <button className="more" onClick={()=>{ if(confirm('Delete this real post?')) setPosts(posts.filter(x=>x.id!==p.id)) }}>⋯</button>
+                  <button className="more" onClick={()=>{ if(window.confirm('Delete this real post?')) setPosts(posts.filter(x=>x.id!==p.id)) }}>⋯</button>
                 </div>
                 <div className="post-text">{p.text}</div>
                 {p.poll && (
@@ -149,7 +150,7 @@ export default function App(){
                 <div className="post-actions">
                   <button onClick={()=>toggleLike(p.id)} className={p.liked?'liked':''}>{p.liked?'❤️':'🤍'} {p.likes}</button>
                   <button>💬 {p.comments}</button>
-                  <button onClick={()=>{ navigator.clipboard.writeText(p.text); alert('Copied!') }}>↗️ Share</button>
+                  <button onClick={()=>{ try{navigator.clipboard.writeText(p.text);}catch{} }}>↗️ Share</button>
                   <button className="act-btn">Real ✓</button>
                 </div>
               </div>
@@ -225,7 +226,7 @@ export default function App(){
                 <div className="profile-name">{profile.name}</div>
                 <div className="profile-user">@{profile.username} • REAL PROFILE</div>
                 <div className="profile-bio">{profile.bio}</div>
-                <div className="profile-stats"><b>{profile.followers}</b> Followers • <b>{myCommunities.length}</b> Communities • <b>{posts.length}</b> Posts • 📍 {profile.loc} (city only, real)</div>
+                <div className="profile-stats"><b>{myCommunities.length}</b> Communities • <b>{posts.length}</b> Posts • 📍 {profile.loc}</div>
               </div>
             </div>
             
@@ -241,7 +242,7 @@ export default function App(){
               <div key={p.id} className="post-card">
                 <div className="post-head"><div className="avatar">{p.user.name[0]}</div><div><div className="post-name">You in {p.community}</div><div className="post-time">{p.time} • REAL</div></div></div>
                 <div className="post-text">{p.text}</div>
-                <div className="post-actions"><span>❤️ {p.likes}</span><button className="ghost" onClick={()=>{ if(confirm('Delete?')) setPosts(posts.filter(x=>x.id!==p.id)) }}>Delete</button></div>
+                <div className="post-actions"><span>❤️ {p.likes}</span><button className="ghost" onClick={()=>{ if(window.confirm('Delete this post?')) setPosts(posts.filter(x=>x.id!==p.id)) }}>Delete</button></div>
               </div>
             ))}
 
@@ -264,9 +265,9 @@ export default function App(){
                   <button key={o.id} className={newPostType===o.id?'c-opt active':'c-opt'} onClick={()=>setNewPostType(o.id)}><span>{o.icon}</span>{o.label}</button>
                 ))}
               </div>
-              <textarea className="create-input" value={newPostText} onChange={e=>setNewPostText(e.target.value)} placeholder="Write something real... This will be saved locally, not fake." />
+              <textarea className="create-input" value={newPostText} onChange={e=>setNewPostText(e.target.value)} placeholder="Write something real... This will be saved locally." />
               <button className="btn-main" onClick={handleCreate}>Post Real → Saved</button>
-              <div className="sheet-foot">REAL ONLY • Saved in localStorage • No fake data • City-level location • Privacy respected</div>
+              <div className="sheet-foot">REAL ONLY • Saved in localStorage • No fake data • City-level location</div>
             </div>
           </div>
         )}
