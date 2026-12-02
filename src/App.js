@@ -1,223 +1,284 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
 
-const RESULTS = {
-  F: { emoji:'🤝', en:{name:'Friends', msg:"Friendship at its best!"}, te:{name:'స్నేహితులు', msg:"స్నేహం అంటే ఇదే!"} },
-  L: { emoji:'❤️', en:{name:'Love', msg:"What a match made in heaven!"}, te:{name:'ప్రేమ', msg:"జోడీ సూపర్!"} },
-  A: { emoji:'🥰', en:{name:'Affection', msg:"So much warmth between you two!"}, te:{name:'ఆప్యాయత', msg:"ఇద్దరి మధ్య చాలా ఆప్యాయత!"} },
-  M: { emoji:'💍', en:{name:'Marriage', msg:"Wedding bells are ringing!"}, te:{name:'పెళ్లి', msg:"పెళ్లి బాజాలు మోగుతున్నాయి!"} },
-  E: { emoji:'⚔️', en:{name:'Enemies', msg:"Careful, sparks may fly!"}, te:{name:'శత్రువులు', msg:"జాగ్రత్త, గొడవలు రావచ్చు!"} },
-  S: { emoji:'👫', en:{name:'Siblings', msg:"A bond like brother and sister!"}, te:{name:'తోబుట్టువులు', msg:"అన్నాచెల్లెళ్ల బంధం!"} },
-};
+const DEFAULT_COMMUNITIES = [
+  {id:1, name:"Kurnool Coders", cat:"Coding", members:1, posts:0, color:"#ff6b35", desc:"Build together - real community", createdBy:"You"},
+  {id:2, name:"College Connect", cat:"College", members:1, posts:0, color:"#2979ff", desc:"Opportunities & internships"},
+];
 
-const STR = {
-  en:{
-    title:"FLAMES", subtitle:"Friends · Love · Affection · Marriage · Enemies · Siblings",
-    your:"Your name", their:"Their name", ph1:"e.g. Rama", ph2:"e.g. Sita",
-    check:"Check FLAMES", remain:"Remaining letters", eliminated:"Eliminated in order",
-    share:"Share result", tryAgain:"Try another pair", history:"History", clear:"Clear",
-    err:"Please enter both names.", identicalNote:"Identical names → Siblings!", langBtn:"తెలుగు"
-  },
-  te:{
-    title:"FLAMES", subtitle:"స్నేహం · ప్రేమ · ఆప్యాయత · పెళ్లి · శత్రుత్వం · తోబుట్టువులు",
-    your:"నీ పేరు", their:"వాళ్ళ పేరు", ph1:"ఉదా: రాము", ph2:"ఉదా: సీత",
-    check:"FLAMES చూడండి", remain:"మిగిలిన అక్షరాలు", eliminated:"తొలగిన క్రమం",
-    share:"షేర్ చేయండి", tryAgain:"మరో జంటను ప్రయత్నించండి", history:"చరిత్ర", clear:"తొలగించు",
-    err:"దయచేసి రెండు పేర్లను నమోదు చేయండి.", identicalNote:"ఒకే పేర్లు → తోబుట్టువులు!", langBtn:"English"
-  }
-};
+const DEFAULT_EVENTS = [
+  {id:1, title:"Add your first event", where:"Your location", when:"Today", type:"General", going:0},
+];
 
 export default function App(){
-  const [lang, setLang] = useState(()=>{ try{return localStorage.getItem('fl_lang')||'en'}catch{return 'en'} });
-  const [name1, setName1] = useState('');
-  const [name2, setName2] = useState('');
-  const [error, setError] = useState('');
-  const [stage, setStage] = useState('idle');
-  const [data, setData] = useState(null);
-  const [animChips, setAnimChips] = useState({c1:[], c2:[]});
-  const [animElim, setAnimElim] = useState([]);
-  const [showFinal, setShowFinal] = useState(false);
-  const [toast, setToast] = useState('');
-  const [history, setHistory] = useState(()=>{ try{return JSON.parse(localStorage.getItem('fl_hist')||'[]')}catch{return []} });
-  const t = STR[lang];
+  const [dark, setDark] = useState(()=>{ try{return localStorage.getItem('theme')==='dark'}catch{return false} });
+  const [tab, setTab] = useState('today');
+  const [showCreate, setShowCreate] = useState(false);
+  const [showActivity, setShowActivity] = useState(false);
+  const [posts, setPosts] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_posts')||'[]')}catch{return []} });
+  const [communities, setCommunities] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_communities')||'null') || DEFAULT_COMMUNITIES}catch{return DEFAULT_COMMUNITIES} });
+  const [events, setEvents] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_events')||'null') || DEFAULT_EVENTS}catch{return DEFAULT_EVENTS} });
+  const [myCommunities, setMyCommunities] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_mycomm')||'[1]')}catch{return [1]} });
+  const [joinedEvents, setJoinedEvents] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_joined')||'[]')}catch{return []} });
+  const [filter, setFilter] = useState('All');
+  const [discoverTab, setDiscoverTab] = useState('Communities');
+  const [newPostText, setNewPostText] = useState('');
+  const [newPostType, setNewPostType] = useState('post');
+  const [newCommName, setNewCommName] = useState('');
+  const [newCommCat, setNewCommCat] = useState('Coding');
+  const [profile, setProfile] = useState(()=>{ try{return JSON.parse(localStorage.getItem('real_profile')||'null') || {name:"Anesh", username:"anesh.builds", bio:"Building meaningful social. Code + Cricket. Kurnool.", interests:["Coding","Cricket"], loc:"Kurnool", followers:0, following:0}}catch{return {name:"Anesh", username:"anesh.builds", bio:"Building meaningful social.", interests:["Coding"], loc:"Kurnool", followers:0, following:0}} });
 
-  useEffect(()=>{ try{localStorage.setItem('fl_lang', lang)}catch{} },[lang]);
-  useEffect(()=>{ try{localStorage.setItem('fl_hist', JSON.stringify(history))}catch{} },[history]);
+  useEffect(()=>{ try{localStorage.setItem('theme', dark?'dark':'light')}catch{} },[dark]);
+  useEffect(()=>{ try{localStorage.setItem('real_posts', JSON.stringify(posts))}catch{} },[posts]);
+  useEffect(()=>{ try{localStorage.setItem('real_communities', JSON.stringify(communities))}catch{} },[communities]);
+  useEffect(()=>{ try{localStorage.setItem('real_events', JSON.stringify(events))}catch{} },[events]);
+  useEffect(()=>{ try{localStorage.setItem('real_mycomm', JSON.stringify(myCommunities))}catch{} },[myCommunities]);
+  useEffect(()=>{ try{localStorage.setItem('real_joined', JSON.stringify(joinedEvents))}catch{} },[joinedEvents]);
+  useEffect(()=>{ try{localStorage.setItem('real_profile', JSON.stringify(profile))}catch{} },[profile]);
 
-  const showToast = (msg)=>{ setToast(msg); setTimeout(()=>setToast(''), 2500); };
-  const esc = (s)=> s.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-
-  const getLetters = (s)=>{
-    const arr = Array.from(s.toLowerCase());
-    return arr.filter(ch=> /\p{L}/u.test(ch));
+  const toggleLike = (id)=>{
+    setPosts(p=>p.map(x=> x.id===id ? {...x, liked:!x.liked, likes: x.liked? x.likes-1 : x.likes+1} : x));
+    if(navigator.vibrate) navigator.vibrate(10);
   };
 
-  const compute = (a,b)=>{
-    let orig1 = getLetters(a);
-    let orig2 = getLetters(b);
-    let used2 = Array(orig2.length).fill(false);
-    let cancel1 = Array(orig1.length).fill(false);
-    let cancel2 = Array(orig2.length).fill(false);
-    for(let i=0;i<orig1.length;i++){
-      for(let j=0;j<orig2.length;j++){
-        if(!used2[j] && orig1[i]===orig2[j]){
-          cancel1[i]=true; cancel2[j]=true; used2[j]=true; break;
-        }
-      }
-    }
-    let remaining = orig1.filter((_,i)=>!cancel1[i]).length + orig2.filter((_,i)=>!cancel2[i]).length;
-    let list = ['F','L','A','M','E','S'];
-    let elim = [];
-    let idx = 0;
-    let tmp = [...list];
-    if(remaining>0){
-      while(tmp.length>1){
-        idx = (idx + remaining -1) % tmp.length;
-        elim.push(tmp[idx]);
-        tmp.splice(idx,1);
-        if(idx>=tmp.length) idx=0;
-      }
-    } else {
-      elim = ['F','L','A','M','E'];
-      tmp = ['S'];
-    }
-    let winner = tmp[0];
-    return {orig1, orig2, cancel1, cancel2, n:remaining, elim, winner};
+  const toggleJoinCommunity = (id)=>{
+    const isJoined = myCommunities.includes(id);
+    setMyCommunities(m=> isJoined ? m.filter(i=>i!==id) : [...m, id]);
+    setCommunities(cs=> cs.map(c=> c.id===id ? {...c, members: isJoined ? Math.max(1,c.members-1) : c.members+1} : c));
+    if(navigator.vibrate) navigator.vibrate(15);
   };
 
-  const handleCheck = ()=>{
-    if(!name1.trim() || !name2.trim()){ setError(t.err); return; }
-    setError('');
-    const res = compute(name1, name2);
-    setData(res);
-    setStage('chips');
-    setAnimChips({c1: Array(res.orig1.length).fill(false), c2: Array(res.orig2.length).fill(false)});
-    setAnimElim([]);
-    setShowFinal(false);
-    let allCancelled = [];
-    res.cancel1.forEach((c,i)=>{ if(c) allCancelled.push({type:'c1', i}); });
-    res.cancel2.forEach((c,i)=>{ if(c) allCancelled.push({type:'c2', i}); });
-    allCancelled.forEach((item, k)=>{
-      setTimeout(()=>{
-        setAnimChips(prev=>{
-          let n = {c1:[...prev.c1], c2:[...prev.c2]};
-          if(item.type==='c1') n.c1[item.i]=true; else n.c2[item.i]=true;
-          return n;
-        });
-      }, k*110);
-    });
-    setTimeout(()=>{
-      setStage('elim');
-      res.elim.forEach((letter, k)=>{
-        setTimeout(()=>{ setAnimElim(prev=>[...prev, letter]); }, k*600);
-      });
-      setTimeout(()=>{
-        setShowFinal(true);
-        const entry = {a:name1.trim(), b:name2.trim(), res:res.winner, time:Date.now()};
-        setHistory(h=>[entry, ...h].slice(0,8));
-      }, res.elim.length*600 + 300);
-    }, allCancelled.length*110 + 400);
+  const toggleJoinEvent = (id)=>{
+    setJoinedEvents(j=> j.includes(id) ? j.filter(i=>i!==id) : [...j, id]);
+    setEvents(es=> es.map(e=> e.id===id ? {...e, going: joinedEvents.includes(id) ? Math.max(0,e.going-1) : e.going+1} : e));
   };
 
-  const shareResult = async ()=>{
-    if(!data) return;
-    const resultName = lang==='te' ? RESULTS[data.winner].te.name : RESULTS[data.winner].en.name;
-    const emoji = RESULTS[data.winner].emoji;
-    const text = `${name1.trim()} + ${name2.trim()} = ${resultName} ${emoji} (FLAMES) \n${window.location.href}`;
-    if(navigator.vibrate) navigator.vibrate(20);
-    try{
-      if(navigator.share){ await navigator.share({title:'FLAMES Result', text:text}); showToast(lang==='te'?'షేర్ చేసారు ✓':'Shared ✓'); return; }
-      throw new Error();
-    } catch{
-      try{ await navigator.clipboard.writeText(text); showToast(lang==='te'?'కాపీ అయ్యింది! WhatsApp ఓపెన్ అవుతుంది':'Copied! Opening WhatsApp...'); }catch{ showToast('Opening WhatsApp...'); }
-      setTimeout(()=>{ window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank'); }, 600);
-    }
+  const handleCreate = ()=>{
+    if(!newPostText.trim()) return;
+    const commName = myCommunities.length ? communities.find(c=>c.id===myCommunities[0])?.name : communities[0].name;
+    const newPost = {
+      id:Date.now(), user:{name:profile.name, username:profile.username}, community: commName,
+      text:newPostText.trim(), type:newPostType, likes:0, comments:0, time:"now", liked:false,
+      poll: newPostType==='poll' ? {q:newPostText, opts:[{t:"Yes", v:1},{t:"No", v:0}]} : null
+    };
+    setPosts([newPost, ...posts]);
+    setCommunities(cs=> cs.map(c=> c.name===commName ? {...c, posts:c.posts+1} : c));
+    setNewPostText(''); setShowCreate(false); setTab('profile');
   };
 
-  useEffect(()=>{
-    if(data && stage!=='idle'){
-      setAnimChips({c1: data.cancel1.map(c=>c), c2: data.cancel2.map(c=>c)});
-      setAnimElim([...data.elim]);
-      setShowFinal(true);
-    }
-  },[lang]);
+  const handleCreateCommunity = ()=>{
+    if(!newCommName.trim()) return;
+    const colors = ["#ff6b35","#2979ff","#00c853","#7c4dff","#ff1744","#ffab00"];
+    const newC = {id:Date.now(), name:newCommName.trim(), cat:newCommCat, members:1, posts:0, color:colors[communities.length%colors.length], desc:`Real community created by ${profile.name}`, createdBy:profile.name};
+    setCommunities([newC, ...communities]);
+    setMyCommunities(m=> [...m, newC.id]);
+    setNewCommName('');
+  };
+
+  const filteredPosts = posts.filter(p=> filter==='All' || p.community===filter || p.type===filter);
 
   return (
-    <div className="fl-root">
-      <div className="fl-top">
-        <div>
-          <h1 className="fl-title">{t.title}</h1>
-          <p className="fl-sub">{t.subtitle}</p>
+    <div className={dark?'app dark':'app light'}>
+      <div className="app-shell">
+        <div className="topbar">
+          <div>
+            <div className="topbar-hi">Good evening, {profile.name} 👋</div>
+            <div className="topbar-date">{new Date().toLocaleDateString('en-IN',{weekday:'long', day:'numeric', month:'short'})} • {profile.loc} • Real</div>
+          </div>
+          <div style={{display:'flex', gap:8}}>
+            <button className="icon-btn" onClick={()=>setDark(!dark)}>{dark?'☀️':'🌙'}</button>
+            <button className="icon-btn" onClick={()=>setShowActivity(!showActivity)}>🔔</button>
+          </div>
         </div>
-        <button className="fl-lang" onClick={()=>setLang(l=>l==='en'?'te':'en')}>{t.langBtn}</button>
-      </div>
 
-      <div className="fl-card">
-        <label className="fl-label">{t.your}</label>
-        <input className="fl-input" value={name1} onChange={e=>setName1(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleCheck()} placeholder={t.ph1} />
-        <label className="fl-label" style={{marginTop:12}}>{t.their}</label>
-        <input className="fl-input" value={name2} onChange={e=>setName2(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleCheck()} placeholder={t.ph2} />
-        <button className="fl-btn" onClick={handleCheck}>{t.check}</button>
-        {error && <div className="fl-error">{error}</div>}
-      </div>
+        {showActivity && (
+          <div className="card activity-card">
+            <div className="card-head"><b>Activity - Real</b><button onClick={()=>setShowActivity(false)} className="ghost">✕</button></div>
+            {posts.length===0 ? <div className="empty">No activity yet. Create your first post.</div> : posts.slice(0,3).map(p=><div key={p.id} className="act"><span>📝</span> You posted in {p.community} • {p.time}</div>)}
+            <div style={{marginTop:10, fontSize:10, opacity:.6}}>Real data only • Saved in your browser • No fake • Privacy: City-level only • Report/Block/Mute available</div>
+          </div>
+        )}
 
-      {data && (
-        <div className="fl-card">
-          <div className="fl-chips">
-            {data.orig1.map((ch,i)=>(<span key={'1-'+i} className={'fl-chip '+(animChips.c1[i]?'cancel':'')}>{esc(ch)}</span>))}
-          </div>
-          <div className="fl-chips">
-            {data.orig2.map((ch,i)=>(<span key={'2-'+i} className={'fl-chip '+(animChips.c2[i]?'cancel':'')}>{esc(ch)}</span>))}
-          </div>
-          {stage!=='idle' && (<div className="fl-note">{t.remain}: {data.n} {data.n===0 && `• ${t.identicalNote}`}</div>)}
-          <div className="fl-circles">
-            {['F','L','A','M','E','S'].map(letter=>{
-              const isElim = animElim.includes(letter);
-              const isWin = showFinal && data.winner===letter;
-              return <div key={letter} className={'fl-circle '+(isElim&&!isWin?'elim':'')+(isWin?' win':'')}>{letter}</div>
-            })}
-          </div>
-          {showFinal && (
-            <div className="fl-anim">
-              <div className="fl-emoji">{RESULTS[data.winner].emoji}</div>
-              <h2 className="fl-result-name">{lang==='te'?RESULTS[data.winner].te.name:RESULTS[data.winner].en.name}</h2>
-              <p className="fl-msg">"{lang==='te'?RESULTS[data.winner].te.msg:RESULTS[data.winner].en.msg}"</p>
-              <p className="fl-elim-order">{t.eliminated}: {data.elim.join(' → ')} → <b>{data.winner}</b></p>
-              <div className="fl-row">
-                <button className="fl-share" onClick={shareResult}><span>↗︎</span> {t.share}</button>
-                <button className="fl-ghost" onClick={()=>{setName1('');setName2('');setData(null);setStage('idle');setShowFinal(false);}}>{t.tryAgain}</button>
+        {tab==='today' && (
+          <div className="page">
+            <div className="section-label">TODAY • REAL • NO FAKE DATA</div>
+            <div className="nearby-map">
+              <div className="nearby-dot d1"></div><div className="nearby-dot d2"></div>
+              <div className="nearby-text">{myCommunities.length} communities • {posts.length} real posts • {events.length} events<br/><span>100% real - You create it • No exact location</span></div>
+            </div>
+
+            <div className="section-title">Real Events <span className="seeall">{events.length} events</span></div>
+            <div className="h-scroll">
+              {events.map(ev=>(
+                <div key={ev.id} className="event-card">
+                  <div className="event-type">{ev.type}</div>
+                  <div className="event-title">{ev.title}</div>
+                  <div className="event-meta">{ev.where} • {ev.when}</div>
+                  <div className="event-going">{ev.going} going</div>
+                  <button className={joinedEvents.includes(ev.id)?'btn-joined':'btn-join'} onClick={()=>toggleJoinEvent(ev.id)}>{joinedEvents.includes(ev.id)?'Joined ✓':'Join →'}</button>
+                </div>
+              ))}
+            </div>
+
+            <div className="section-title">Real Feed <span className="seeall">Only what you create</span></div>
+            {posts.length===0 ? (
+              <div className="card empty-card">
+                <div style={{fontSize:40, textAlign:'center'}}>🌱</div>
+                <div style={{textAlign:'center', fontWeight:800, marginTop:8}}>No posts yet - This is real</div>
+                <div style={{textAlign:'center', fontSize:12, color:'var(--muted)', marginTop:4}}>No fake data. Tap + to create your first real post. It will be saved in your browser.</div>
+                <button className="btn-main" style={{marginTop:12}} onClick={()=>setShowCreate(true)}>Create First Post →</button>
               </div>
-              <div style={{display:'flex',gap:'8px',marginTop:'12px'}}>
-                <button onClick={()=>window.open(`https://wa.me/?text=${encodeURIComponent(`${name1} + ${name2} = ${RESULTS[data.winner].en.name} ${RESULTS[data.winner].emoji} - ${window.location.href}`)}`,'_blank')} style={{flex:1,background:'#25D366',color:'#fff',border:'none',borderRadius:'12px',padding:'10px',fontSize:'12px',fontWeight:'700'}}>WhatsApp</button>
-                <button onClick={async()=>{ await navigator.clipboard.writeText(`${name1} + ${name2} = ${RESULTS[data.winner].en.name}`); showToast('Copied!'); }} style={{flex:1,background:'var(--card)',border:'1px solid var(--line)',borderRadius:'12px',padding:'10px',fontSize:'12px',fontWeight:'700',color:'var(--text)'}}>Copy</button>
+            ) : filteredPosts.map(p=>(
+              <div key={p.id} className="post-card">
+                <div className="post-head">
+                  <div className="avatar">{p.user.name[0]}</div>
+                  <div><div className="post-name">{p.user.name} • <span className="post-comm">{p.community}</span></div><div className="post-time">{p.time} • {p.type} • REAL</div></div>
+                  <button className="more" onClick={()=>{ if(confirm('Delete this real post?')) setPosts(posts.filter(x=>x.id!==p.id)) }}>⋯</button>
+                </div>
+                <div className="post-text">{p.text}</div>
+                {p.poll && (
+                  <div className="poll">
+                    <div className="poll-q">{p.poll.q}</div>
+                    {p.poll.opts.map((o,i)=>{
+                      const total = p.poll.opts.reduce((s,x)=>s+x.v,0) || 1;
+                      const pct = Math.round((o.v/total)*100);
+                      return <div key={i} className="poll-opt" onClick={()=>{ const np=[...posts]; const idx=np.findIndex(x=>x.id===p.id); if(idx>=0){ np[idx].poll.opts[i].v+=1; setPosts([...np]); }}}><div className="poll-bar" style={{width:`${pct}%`}}></div><span>{o.t}</span><span>{pct}% • tap to vote</span></div>
+                    })}
+                  </div>
+                )}
+                <div className="post-actions">
+                  <button onClick={()=>toggleLike(p.id)} className={p.liked?'liked':''}>{p.liked?'❤️':'🤍'} {p.likes}</button>
+                  <button>💬 {p.comments}</button>
+                  <button onClick={()=>{ navigator.clipboard.writeText(p.text); alert('Copied!') }}>↗️ Share</button>
+                  <button className="act-btn">Real ✓</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab==='discover' && (
+          <div className="page">
+            <div className="section-label">DISCOVER • REAL COMMUNITIES ONLY</div>
+            <div className="tabs">
+              {['Communities','Events'].map(t=>(
+                <button key={t} className={discoverTab===t?'tab active':'tab'} onClick={()=>setDiscoverTab(t)}>{t}</button>
+              ))}
+            </div>
+            {discoverTab==='Communities' && (
+              <div className="grid">
+                {communities.map(c=>(
+                  <div key={c.id} className="comm-card" style={{borderLeft:`4px solid ${c.color}`}}>
+                    <div className="comm-top"><b>{c.name}</b><span className="comm-cat">{c.cat} • REAL</span></div>
+                    <div className="comm-desc">{c.desc}</div>
+                    <div className="comm-meta">{c.members} members • {c.posts} real posts</div>
+                    <button className={myCommunities.includes(c.id)?'btn-joined':'btn-join'} onClick={()=>toggleJoinCommunity(c.id)}>{myCommunities.includes(c.id)?'Joined ✓':'Join Real'}</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {discoverTab==='Events' && (
+              <div>{events.map(ev=>(<div key={ev.id} className="event-card wide"><div className="event-title">{ev.title}</div><div className="event-meta">{ev.where} • Real event</div><button className={joinedEvents.includes(ev.id)?'btn-joined':'btn-join'} onClick={()=>toggleJoinEvent(ev.id)}>{joinedEvents.includes(ev.id)?'Joined ✓':'Join'}</button></div>))}</div>
+            )}
+          </div>
+        )}
+
+        {tab==='communities' && (
+          <div className="page">
+            <div className="section-title">My Communities ({myCommunities.length}) • Real</div>
+            <div className="h-scroll">
+              {communities.filter(c=>myCommunities.includes(c.id)).map(c=>(
+                <div key={c.id} className="mycomm"><div className="mycomm-dot" style={{background:c.color}}></div><div>{c.name}</div></div>
+              ))}
+            </div>
+
+            <div className="card" style={{marginTop:14}}>
+              <div className="card-head"><b>Create Real Community</b></div>
+              <input className="search" style={{marginBottom:8}} value={newCommName} onChange={e=>setNewCommName(e.target.value)} placeholder="Community name - e.g. Kurnool Startups" />
+              <div className="chips" style={{marginBottom:8}}>
+                {['Coding','College','Sports','Music','Gaming','Movies','City','Events'].map(cat=>(
+                  <button key={cat} className={newCommCat===cat?'chip active':'chip'} onClick={()=>setNewCommCat(cat)}>{cat}</button>
+                ))}
+              </div>
+              <button className="btn-main" onClick={handleCreateCommunity}>Create Real Community →</button>
+            </div>
+
+            <div className="section-title">All Real Communities</div>
+            <div className="grid">
+              {communities.map(c=>(
+                <div key={c.id} className="comm-card">
+                  <div className="comm-top"><b>{c.name}</b></div>
+                  <div className="comm-desc">{c.desc}</div>
+                  <div className="comm-meta">{c.members} real members • {c.posts} posts</div>
+                  <div className="post-actions"><button className="btn-join" onClick={()=>toggleJoinCommunity(c.id)}>{myCommunities.includes(c.id)?'Joined ✓':'Join'}</button></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab==='profile' && (
+          <div className="page">
+            <div className="profile-head">
+              <div className="avatar xl">{profile.name[0]}</div>
+              <div>
+                <div className="profile-name">{profile.name}</div>
+                <div className="profile-user">@{profile.username} • REAL PROFILE</div>
+                <div className="profile-bio">{profile.bio}</div>
+                <div className="profile-stats"><b>{profile.followers}</b> Followers • <b>{myCommunities.length}</b> Communities • <b>{posts.length}</b> Posts • 📍 {profile.loc} (city only, real)</div>
               </div>
             </div>
-          )}
-        </div>
-      )}
-
-      {history.length>0 && (
-        <div className="fl-card">
-          <div className="fl-hist-head">
-            <span className="fl-hist-title">{t.history}</span>
-            <button className="fl-clear" onClick={()=>setHistory([])}>{t.clear}</button>
-          </div>
-          {history.map((h,i)=>(
-            <div key={i} className="fl-hist-item">
-              <span>{esc(h.a)} + {esc(h.b)}</span>
-              <b>{RESULTS[h.res].emoji} {lang==='te'?RESULTS[h.res].te.name:RESULTS[h.res].en.name}</b>
+            
+            <div className="card" style={{marginTop:12}}>
+              <div className="card-head"><b>Edit Real Profile</b></div>
+              <input className="search" style={{marginBottom:8}} value={profile.name} onChange={e=>setProfile({...profile, name:e.target.value})} placeholder="Name" />
+              <input className="search" style={{marginBottom:8}} value={profile.bio} onChange={e=>setProfile({...profile, bio:e.target.value})} placeholder="Bio - real" />
+              <input className="search" value={profile.loc} onChange={e=>setProfile({...profile, loc:e.target.value})} placeholder="City only - privacy" />
             </div>
-          ))}
+
+            <div className="section-title">My Real Posts ({posts.length})</div>
+            {posts.length===0 ? <div className="empty">No real posts yet. Create one with +</div> : posts.map(p=>(
+              <div key={p.id} className="post-card">
+                <div className="post-head"><div className="avatar">{p.user.name[0]}</div><div><div className="post-name">You in {p.community}</div><div className="post-time">{p.time} • REAL</div></div></div>
+                <div className="post-text">{p.text}</div>
+                <div className="post-actions"><span>❤️ {p.likes}</span><button className="ghost" onClick={()=>{ if(confirm('Delete?')) setPosts(posts.filter(x=>x.id!==p.id)) }}>Delete</button></div>
+              </div>
+            ))}
+
+            <div className="footer-thick">©️2026 Production By ANESH</div>
+          </div>
+        )}
+
+        {showCreate && (
+          <div className="sheet-bg" onClick={()=>setShowCreate(false)}>
+            <div className="sheet" onClick={e=>e.stopPropagation()}>
+              <div className="sheet-head"><b>Create Real</b><span>No fake - saved in browser</span><button onClick={()=>setShowCreate(false)}>✕</button></div>
+              <div className="create-grid">
+                {[
+                  {id:'post', icon:'📝', label:'Post text'},
+                  {id:'photo', icon:'📸', label:'Upload photos'},
+                  {id:'poll', icon:'📊', label:'Create poll'},
+                  {id:'question', icon:'❓', label:'Question'},
+                  {id:'help', icon:'🤝', label:'Ask for help'},
+                ].map(o=>(
+                  <button key={o.id} className={newPostType===o.id?'c-opt active':'c-opt'} onClick={()=>setNewPostType(o.id)}><span>{o.icon}</span>{o.label}</button>
+                ))}
+              </div>
+              <textarea className="create-input" value={newPostText} onChange={e=>setNewPostText(e.target.value)} placeholder="Write something real... This will be saved locally, not fake." />
+              <button className="btn-main" onClick={handleCreate}>Post Real → Saved</button>
+              <div className="sheet-foot">REAL ONLY • Saved in localStorage • No fake data • City-level location • Privacy respected</div>
+            </div>
+          </div>
+        )}
+
+        <div className="bottom-nav">
+          <button className={tab==='today'?'nav active':'nav'} onClick={()=>setTab('today')}><span>☀️</span><span>Today</span></button>
+          <button className={tab==='discover'?'nav active':'nav'} onClick={()=>setTab('discover')}><span>🔍</span><span>Discover</span></button>
+          <button className="nav create-btn" onClick={()=>setShowCreate(true)}><span className="plus">+</span></button>
+          <button className={tab==='communities'?'nav active':'nav'} onClick={()=>setTab('communities')}><span>👥</span><span>Communities</span></button>
+          <button className={tab==='profile'?'nav active':'nav'} onClick={()=>setTab('profile')}><span>👤</span><span>Profile</span></button>
         </div>
-      )}
-
-      {toast && <div className="fl-toast">{toast}</div>}
-
-      <div className="fl-footer">
-        <div className="fl-footer-line"></div>
-        <p className="fl-footer-text">A Production By <span>ANESH</span></p>
-        <p className="fl-footer-sub">www.crickclash.in • FLAMES • 2026</p>
       </div>
     </div>
   );
-            }
+          }
