@@ -24,17 +24,21 @@ function compressImage(file) {
     r.readAsDataURL(file);
   });
 }
+
 function buildCommentTree(comments) {
-  const map = {}; const roots = [];
+  const map = {};
+  const roots = [];
   Object.values(comments || {}).forEach((c) => { map[c.id] = { ...c, children: [] }; });
-  Object.values(comments || {}).forEach((c) => { if (c.parentId && map[c.parentId]) map[c.parentId].children.push(map[c.id]); else roots.push(map[c.id]); });
+  Object.values(comments || {}).forEach((c) => {
+    if (c.parentId && map[c.parentId]) map[c.parentId].children.push(map[c.id]);
+    else roots.push(map[c.id]);
+  });
   return roots;
 }
 
-// Simple browser notification - no FCM
-function showBrowserNotification(title, body) {
+function showBrowserNotif(title, body) {
   if (Notification.permission === 'granted') {
-    new Notification(title, { body, icon: 'https://cdn-icons-png.flaticon.com/512/2111/2111463.png' });
+    try { new Notification(title, { body, icon: 'https://cdn-icons-png.flaticon.com/512/2111/2111463.png' }); } catch {}
   }
 }
 
@@ -72,26 +76,33 @@ export default function App() {
   const [installPrompt, setInstallPrompt] = useState(null);
   const [showInstall, setShowInstall] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [notifPermission, setNotifPermission] = useState(Notification.permission);
+  const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'default');
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
-  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2800); };
+  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
 
-  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem('gather_theme', theme); }, [theme]);
-  useEffect(() => { window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); setInstallPrompt(e); setShowInstall(true); }); }, []);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('gather_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); setInstallPrompt(e); setShowInstall(true); });
+  }, []);
 
   const handleInstall = async () => {
     if (!installPrompt) { showToast('Chrome menu - Add to Home Screen'); return; }
-    installPrompt.prompt(); const { outcome } = await installPrompt.userChoice;
-    if (outcome === 'accepted') { showToast('Installed'); setShowInstall(false); }
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === 'accepted') { showToast('Installed'); setShowInstall(false); }
   };
 
-  const enableNotifications = async () => {
-    const perm = await Notification.requestPermission();
-    setNotifPermission(perm);
-    if (perm === 'granted') { showToast('Notifications enabled'); showBrowserNotification('Gather', 'Notifications enabled - You will get updates'); }
-    else showToast('Permission denied - Enable in browser settings');
+  const enableNotif = async () => {
+    const p = await Notification.requestPermission();
+    setNotifPerm(p);
+    if (p === 'granted') { showToast('Notifications enabled'); showBrowserNotif('Gather', 'You will get like and comment updates'); }
+    else showToast('Permission denied');
   };
 
   useEffect(() => {
@@ -99,13 +110,16 @@ export default function App() {
       if (user) {
         setFirebaseUser(user);
         const snap = await get(ref(db, `users/${user.uid}`));
-        if (snap.exists()) { setProfile(snap.val()); setShowWelcome(false); } else setShowWelcome(true);
-      } else { setFirebaseUser(null); setProfile(null); setShowWelcome(true); signInAnonymously(auth).catch(() => {}); }
+        if (snap.exists()) { setProfile(snap.val()); setShowWelcome(false); }
+        else setShowWelcome(true);
+      } else {
+        setFirebaseUser(null); setProfile(null); setShowWelcome(true);
+        signInAnonymously(auth).catch(() => {});
+      }
     });
     return () => unsub();
   }, []);
 
-  // Realtime posts + communities + notifications
   useEffect(() => {
     const unsubPosts = onValue(ref(db, 'posts'), (snap) => {
       const val = snap.val() || {};
@@ -126,19 +140,12 @@ export default function App() {
     return () => { unsubPosts(); unsubComms(); };
   }, []);
 
-  // Notifications listener - when profile loaded
   useEffect(() => {
     if (!firebaseUser) return;
     const unsubNotif = onValue(ref(db, `notifications/${firebaseUser.uid}`), (snap) => {
       const val = snap.val() || {};
       const arr = Object.entries(val).map(([key, data]) => ({ key, ...data })).sort((a, b) => b.created - a.created);
       setNotifications(arr);
-      // Show browser notification for newest unread
-      const unread = arr.filter(n => !n.read);
-      if (unread.length > 0 && document.hidden) {
-        const latest = unread[0];
-        showBrowserNotification(latest.title || 'Gather', latest.body || `${latest.from} ${latest.type} your post`);
-      }
     });
     return () => unsubNotif();
   }, [firebaseUser]);
@@ -152,25 +159,30 @@ export default function App() {
     const likes = snap.val() || {};
     const hasLiked = Object.values(likes).some(l => l.uid === firebaseUser.uid);
     if (hasLiked) {
-      for (const [key, l] of Object.entries(likes)) { if (l.uid === firebaseUser.uid) await remove(ref(db, `posts/${post.id}/likes/${key}`)); }
+      for (const [key, l] of Object.entries(likes)) {
+        if (l.uid === firebaseUser.uid) await remove(ref(db, `posts/${post.id}/likes/${key}`));
+      }
     } else {
       await push(likesRef, { uid: firebaseUser.uid, handle: profile.handle, created: Date.now() });
       if (post.authorId !== firebaseUser.uid) {
-        await push(ref(db, `notifications/${post.authorId}`), { type: 'like', title: 'New like', body: `${profile.name} liked "${post.title.slice(0,30)}"`, from: profile.name, handle: profile.handle, postId: post.id, created: Date.now(), read: false });
+        await push(ref(db, `notifications/${post.authorId}`), {
+          type: 'like', title: 'New like', body: profile.name + ' liked your post',
+          from: profile.name, handle: profile.handle, postId: post.id, created: Date.now(), read: false
+        });
       }
     }
   };
 
   const sharePost = async (post) => {
-    const url = `https://crickclash.in/join/${profile?.handle || ''}`;
-    const text = `${post.title} - ${url}`;
+    const url = 'https://crickclash.in/join/' + (profile?.handle || '');
+    const text = post.title + ' - ' + url;
     if (navigator.share) { try { await navigator.share({ title: post.title, text, url }); } catch {} }
     else { await navigator.clipboard.writeText(text); showToast('Link copied'); }
   };
 
   const shareProfile = async () => {
-    const url = `https://crickclash.in/join/${profile.handle}`;
-    if (navigator.share) { try { await navigator.share({ title: `Join @${profile.handle}`, text: `${profile.name} - ${profile.area}`, url }); } catch {} }
+    const url = 'https://crickclash.in/join/' + profile.handle;
+    if (navigator.share) { try { await navigator.share({ title: 'Join @' + profile.handle, text: profile.name + ' - ' + profile.area, url }); } catch {} }
     else { await navigator.clipboard.writeText(url); showToast('Profile link copied'); }
   };
 
@@ -178,24 +190,53 @@ export default function App() {
     const { name, handle, password, igHandle, area, bio } = signupForm;
     if (!name.trim() || !handle.trim() || !password.trim()) { showToast('Fill required'); return; }
     if (!firebaseUser) { showToast('Wait...'); return; }
-    const userData = { uid: firebaseUser.uid, name: name.trim(), handle: handle.trim().toLowerCase(), password: password.trim(), igHandle: igHandle.trim(), area: area.trim(), bio: bio.trim(), photo: null, verified: !!igHandle.trim(), referral: `crickclash.in/join/${handle.trim().toLowerCase()}`, created: Date.now() };
-    await set(ref(db, `users/${firebaseUser.uid}`), userData); setProfile(userData); setShowWelcome(false); showToast(`Welcome @${userData.handle}`);
+    const userData = {
+      uid: firebaseUser.uid, name: name.trim(), handle: handle.trim().toLowerCase(),
+      password: password.trim(), igHandle: igHandle.trim(), area: area.trim(),
+      bio: bio.trim(), photo: null, verified: !!igHandle.trim(),
+      referral: 'crickclash.in/join/' + handle.trim().toLowerCase(), created: Date.now()
+    };
+    await set(ref(db, `users/${firebaseUser.uid}`), userData);
+    setProfile(userData); setShowWelcome(false); showToast('Welcome @' + userData.handle);
   };
+
   const handleLogin = async () => {
     const snap = await get(ref(db, 'users')); const users = snap.val() || {};
     const found = Object.values(users).find(u => u.handle === loginForm.handle.toLowerCase() && u.password === loginForm.password);
     if (!found) { showToast('Wrong credentials'); return; }
-    setProfile(found); setShowWelcome(false); showToast(`Welcome back @${found.handle}`);
+    setProfile(found); setShowWelcome(false); showToast('Welcome back @' + found.handle);
   };
-  const handleLogout = async () => { if (!window.confirm('Logout?')) return; await signOut(auth); setProfile(null); setShowWelcome(true); await signInAnonymously(auth); };
-  const handleAvatar = async (e) => { const f = e.target.files?.[0]; if (!f || !firebaseUser) return; const c = await compressImage(f); await update(ref(db, `users/${firebaseUser.uid}`), { photo: c }); setProfile({ ...profile, photo: c }); showToast('Photo updated'); };
-  const handlePhoto = async (e) => { const f = e.target.files?.[0]; if (!f) return; const c = await compressImage(f); setPhotoPrev(c); };
+
+  const handleLogout = async () => {
+    if (!window.confirm('Logout?')) return;
+    await signOut(auth); setProfile(null); setShowWelcome(true); await signInAnonymously(auth);
+  };
+
+  const handleAvatar = async (e) => {
+    const f = e.target.files?.[0]; if (!f || !firebaseUser) return;
+    const c = await compressImage(f);
+    await update(ref(db, `users/${firebaseUser.uid}`), { photo: c });
+    setProfile({ ...profile, photo: c }); showToast('Photo updated');
+  };
+
+  const handlePhoto = async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const c = await compressImage(f); setPhotoPrev(c);
+  };
+
   const publish = async () => {
     if (!createText.trim() && !photoPrev) { showToast('Add something'); return; }
-    const post = { title: createText.slice(0, 80), text: createText.slice(0, 500), photo: photoPrev, author: profile.name, handle: profile.handle, authorId: firebaseUser.uid, area: profile.area, verified: profile.verified, created: Date.now() };
-    await push(ref(db, 'posts'), post); setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published');
+    const post = {
+      title: createText.slice(0, 80), text: createText.slice(0, 500), photo: photoPrev,
+      author: profile.name, handle: profile.handle, authorId: firebaseUser.uid,
+      area: profile.area, verified: profile.verified, created: Date.now()
+    };
+    await push(ref(db, 'posts'), post);
+    setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published');
   };
+
   const deletePost = async (id) => { if (!window.confirm('Delete?')) return; await remove(ref(db, `posts/${id}`)); showToast('Deleted'); };
+
   const addComment = async (postId) => {
     const txt = (commentInputs[postId] || '').trim(); if (!txt) return;
     const parentId = replyTo?.postId === postId ? replyTo.commentId : null;
@@ -203,47 +244,90 @@ export default function App() {
     await push(ref(db, `posts/${postId}/comments`), comment);
     const post = todayItems.find(p => p.id === postId);
     if (post && post.authorId !== firebaseUser.uid) {
-      await push(ref(db, `notifications/${post.authorId}`), { type: 'comment', title: 'New comment', body: `${profile.name}: ${txt.slice(0,50)}`, from: profile.name, handle: profile.handle, text: txt.slice(0,50), postId, created: Date.now(), read: false });
+      await push(ref(db, `notifications/${post.authorId}`), {
+        type: 'comment', title: 'New comment', body: profile.name + ': ' + txt.slice(0, 50),
+        from: profile.name, handle: profile.handle, text: txt.slice(0, 50), postId, created: Date.now(), read: false
+      });
     }
     setCommentInputs((p) => ({ ...p, [postId]: '' })); setReplyTo(null);
   };
+
   const deleteComment = async (postId, commentId) => {
     if (!window.confirm('Delete?')) return;
     const snap = await get(ref(db, `posts/${postId}/comments`)); const val = snap.val() || {};
-    for (const [key, c] of Object.entries(val)) { if (c.id === commentId || c.parentId === commentId) await remove(ref(db, `posts/${postId}/comments/${key}`)); }
+    for (const [key, c] of Object.entries(val)) {
+      if (c.id === commentId || c.parentId === commentId) await remove(ref(db, `posts/${postId}/comments/${key}`));
+    }
   };
+
   const markAllRead = async () => {
     for (const n of notifications) { await update(ref(db, `notifications/${firebaseUser.uid}/${n.key}`), { read: true }); }
     showToast('All marked read');
   };
-  const clearNotifications = async () => {
-    if (!window.confirm('Clear all notifications?')) return;
+
+  const clearNotif = async () => {
+    if (!window.confirm('Clear all?')) return;
     await remove(ref(db, `notifications/${firebaseUser.uid}`)); showToast('Cleared');
   };
+
   const startReply = (postId, comment) => setReplyTo({ postId, commentId: comment.id, author: comment.author });
   const toggleJoinToday = (id) => { const s = new Set(joinedToday); if (s.has(id)) s.delete(id); else s.add(id); setJoinedToday(s); };
   const toggleJoinComm = (id) => { const s = new Set(joinedComms); if (s.has(id)) s.delete(id); else s.add(id); setJoinedComms(s); };
+
   const createCommunity = async () => {
     if (!newCommName.trim()) { showToast('Enter name'); return; }
     const grads = ['linear-gradient(135deg,#3d3dff,#7a5cff)', 'linear-gradient(135deg,#0fa968,#16c4b5)', 'linear-gradient(135deg,#e0457b,#ff7a59)'];
-    const c = { name: newCommName.trim(), cat: newCommCat, members: 1, gradient: grads[communities.length % grads.length], area: profile?.area || 'Kurnool', trending: false, created: Date.now() };
+    const c = {
+      name: newCommName.trim(), cat: newCommCat, members: 1,
+      gradient: grads[communities.length % grads.length], area: profile?.area || 'Kurnool',
+      trending: false, created: Date.now()
+    };
     await push(ref(db, 'communities'), c); setNewCommName(''); setShowNewComm(false); showToast('Community created');
   };
+
   const openEdit = () => { setEditForm({ name: profile.name || '', handle: profile.handle || '', area: profile.area || '', bio: profile.bio || '', igHandle: profile.igHandle || '' }); setShowEditProfile(true); };
+
   const saveEdit = async () => {
     if (!editForm.name.trim()) { showToast('Add name'); return; }
-    const updated = { ...profile, name: editForm.name.trim(), handle: editForm.handle.trim().toLowerCase(), area: editForm.area.trim(), bio: editForm.bio.trim(), igHandle: editForm.igHandle.trim(), verified: !!editForm.igHandle.trim() };
-    await update(ref(db, `users/${firebaseUser.uid}`), updated); setProfile(updated); setShowEditProfile(false); showToast('Profile updated');
+    const updated = {
+      ...profile, name: editForm.name.trim(), handle: editForm.handle.trim().toLowerCase(),
+      area: editForm.area.trim(), bio: editForm.bio.trim(), igHandle: editForm.igHandle.trim(),
+      verified: !!editForm.igHandle.trim()
+    };
+    await update(ref(db, `users/${firebaseUser.uid}`), updated);
+    setProfile(updated); setShowEditProfile(false); showToast('Profile updated');
   };
 
-  const filteredComms = communities.filter(c => { const byCat = filter === 'All' || c.cat === filter; const bySearch = !search || c.name.toLowerCase().includes(search.toLowerCase()); return byCat && bySearch; });
-  const discoverFiltered = communities.filter(c => { const byCat = discoverCat === 'All' || c.cat === discoverCat; const bySearch = !discoverSearch || c.name.toLowerCase().includes(discoverSearch.toLowerCase()); return byCat && bySearch; });
+  const filteredComms = communities.filter(c => {
+    const byCat = filter === 'All' || c.cat === filter;
+    const bySearch = !search || c.name.toLowerCase().includes(search.toLowerCase());
+    return byCat && bySearch;
+  });
+
+  const discoverFiltered = communities.filter(c => {
+    const byCat = discoverCat === 'All' || c.cat === discoverCat;
+    const bySearch = !discoverSearch || c.name.toLowerCase().includes(discoverSearch.toLowerCase());
+    return byCat && bySearch;
+  });
+
   const trendingComms = communities.filter(c => c.trending);
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const renderComments = (comments, postId, level = 0) => comments.map((c) => (
     <div key={c.id} style={{ marginLeft: level * 12, borderLeft: level > 0 ? '2px solid var(--border)' : 'none', paddingLeft: level > 0 ? 8 : 0, marginTop: 8 }}>
-      <div style={{ display: 'flex', gap: 6 }}><div style={{ width: 22, height: 22, borderRadius: 8, background: 'var(--chip)', display: 'grid', placeItems: 'center', fontSize: 11 }}>{c.author[0]}</div><div style={{ flex: 1 }}><div style={{ fontSize: 12 }}><b>{c.author}</b></div><div style={{ fontSize: 13 }}>{c.text}</div><div style={{ display: 'flex', gap: 8, marginTop: 4 }}><button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => startReply(postId, c)}>Reply</button>{c.authorId === firebaseUser?.uid && <button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => deleteComment(postId, c.id)}>Delete</button>}</div></div></div>{c.children?.length > 0 && <div>{renderComments(c.children, postId, level + 1)}</div>}</div>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ width: 22, height: 22, borderRadius: 8, background: 'var(--chip)', display: 'grid', placeItems: 'center', fontSize: 11 }}>{c.author[0]}</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 12 }}><b>{c.author}</b></div>
+          <div style={{ fontSize: 13 }}>{c.text}</div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+            <button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => startReply(postId, c)}>Reply</button>
+            {c.authorId === firebaseUser?.uid && <button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => deleteComment(postId, c.id)}>Delete</button>}
+          </div>
+        </div>
+      </div>
+      {c.children?.length > 0 && <div>{renderComments(c.children, postId, level + 1)}</div>}
+    </div>
   ));
 
   return (
@@ -284,9 +368,9 @@ export default function App() {
         </div>
       )}
 
-      {notifPermission !== 'granted' && !showWelcome && (
+      {notifPerm !== 'granted' && !showWelcome && (
         <div style={{ padding: '12px 16px 0' }}>
-          <div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>🔔 Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Get notified for likes & comments</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotifications}>Enable</button></div>
+          <div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes and comments</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div>
         </div>
       )}
 
@@ -317,12 +401,12 @@ export default function App() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area}</div></div></div><button className="chip" onClick={() => deletePost(item.id)}>⋯</button></div>
                 <div style={{ marginTop: 10 }}>{item.text}</div>{item.photo && <img src={item.photo} className="photo" alt="" />}
                 <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? '✓ Joined' : 'Join'}</button>
+                  <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? 'Joined' : 'Join'}</button>
                   <button className={hasLiked ? 'chip active' : 'chip'} onClick={() => toggleLike(item)}>❤️ {likeCount > 0 ? likeCount : 'Like'}</button>
                   <button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {Object.keys(comms).length}</button>
-                  <button className="chip" onClick={() => sharePost(item)}>↗ Share</button>
+                  <button className="chip" onClick={() => sharePost(item)}>Share</button>
                 </div>
-                {showComments === item.id && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment…" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
+                {showComments === item.id && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
               </div>
             );
           })}
@@ -332,7 +416,7 @@ export default function App() {
       {tab === 'discover' && (
         <div className="page">
           <div style={{ fontWeight: 800, fontSize: 22, fontFamily: 'Bricolage Grotesque' }}>Discover</div>
-          <input className="input" placeholder="Search communities…" value={discoverSearch} onChange={(e) => setDiscoverSearch(e.target.value)} style={{ marginTop: 12 }} />
+          <input className="input" placeholder="Search communities" value={discoverSearch} onChange={(e) => setDiscoverSearch(e.target.value)} style={{ marginTop: 12 }} />
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12 }}>{CATS.map((c) => (<button key={c} className={discoverCat === c ? 'chip active' : 'chip'} onClick={() => setDiscoverCat(c)}>{c}</button>))}</div>
           {trendingComms.length > 0 && <><div style={{ fontWeight: 700, marginTop: 16 }}>Trending</div><div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{trendingComms.map((c) => (<div key={c.id} className="tile" style={{ background: c.gradient }}><div style={{ fontWeight: 700, marginTop: 28 }}>{c.name}</div><div style={{ fontSize: 11 }}>{c.area}</div></div>))}</div></>}
           <div style={{ fontWeight: 700, marginTop: 16 }}>Explore • {discoverFiltered.length}</div>
@@ -358,12 +442,12 @@ export default function App() {
             <div style={{ opacity: .85, fontSize: 12, marginTop: 6 }}>{profile.bio || 'No bio yet.'}</div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
               <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={openEdit}>Edit</button>
-              <button className="btn ghost" style={{ background: '#fff', color: '#3d3dff' }} onClick={shareProfile}>↗ Share</button>
-              <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={toggleTheme}>{theme === 'light' ? '🌙' : '☀️'}</button>
+              <button className="btn ghost" style={{ background: '#fff', color: '#3d3dff' }} onClick={shareProfile}>Share</button>
+              <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={toggleTheme}>{theme === 'light' ? 'Moon' : 'Sun'}</button>
             </div>
             <div style={{ marginTop: 12, fontSize: 11, background: 'rgba(255,255,255,.2)', padding: '8px 12px', borderRadius: 12, display: 'inline-block' }}>crickclash.in/join/{profile.handle}</div>
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><button className="btn ghost" style={{ flex: 1 }} onClick={handleLogout}>Logout</button><button className="btn ghost" style={{ flex: 1 }} onClick={handleInstall}>📲 Install</button></div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><button className="btn ghost" style={{ flex: 1 }} onClick={handleLogout}>Logout</button><button className="btn ghost" style={{ flex: 1 }} onClick={handleInstall}>Install app</button></div>
         </div>
       )}
 
@@ -378,8 +462,8 @@ export default function App() {
       {showCreate && (
         <div className="sheet-bg" onClick={() => setShowCreate(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>New post</span><button className="chip" onClick={() => setShowCreate(false)}>✕</button></div>
-            <textarea className="input" placeholder="What's happening today?" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 12, minHeight: 90 }} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>New post</span><button className="chip" onClick={() => setShowCreate(false)}>X</button></div>
+            <textarea className="input" placeholder="What is happening today?" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 12, minHeight: 90 }} />
             <button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current?.click()}>Add photo</button>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />
             {photoPrev && <img src={photoPrev} className="photo" alt="" />}
@@ -416,8 +500,8 @@ export default function App() {
       {showDM && (
         <div className="sheet-bg" onClick={() => setShowDM(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Messages</span><button className="chip" onClick={() => setShowDM(false)}>✕</button></div>
-            <div style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Direct messages coming soon.<br />Use notifications for updates.</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Messages</span><button className="chip" onClick={() => setShowDM(false)}>X</button></div>
+            <div style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Direct messages coming soon.</div>
           </div>
         </div>
       )}
@@ -425,23 +509,36 @@ export default function App() {
       {showActivity && (
         <div className="sheet-bg" onClick={() => setShowActivity(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, alignItems: 'center' }}><span>Notifications {unreadCount > 0 && `• ${unreadCount} new`}</span><button className="chip" onClick={() => setShowActivity(false)}>✕</button></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, alignItems: 'center' }}><span>Notifications {unreadCount > 0 ? '• ' + unreadCount + ' new' : ''}</span><button className="chip" onClick={() => setShowActivity(false)}>X</button></div>
             {notifications.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}><div style={{ fontSize: 32 }}>🔔</div><div style={{ marginTop: 8 }}>No notifications yet</div><div style={{ fontSize: 11, marginTop: 4 }}>When someone likes or comments your post, you will see here. Enable browser notifications for pop-up.</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotifications}>🔔 Enable browser push</button></div>
+              <div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}>
+                <div style={{ fontSize: 32 }}>🔔</div>
+                <div style={{ marginTop: 8 }}>No notifications yet</div>
+                <div style={{ fontSize: 11, marginTop: 4 }}>When someone likes or comments your post, you will see here.</div>
+                <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotif}>Enable browser push</button>
+              </div>
             ) : (
               <div style={{ marginTop: 12 }}>
-                <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><button className="chip" style={{ flex: 1 }} onClick={markAllRead}>✓ Mark all read</button><button className="chip" style={{ flex: 1 }} onClick={clearNotifications}>Clear</button></div>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                  <button className="chip" style={{ flex: 1 }} onClick={markAllRead}>Mark all read</button>
+                  <button className="chip" style={{ flex: 1 }} onClick={clearNotif}>Clear</button>
+                </div>
                 {notifications.map((n) => (
                   <div key={n.key} className="card" style={{ background: n.read ? 'var(--card)' : 'var(--chip)', borderColor: n.read ? 'var(--border)' : 'var(--accent)', padding: 12 }}>
-                    <div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 10, background: n.type === 'like' ? '#ff6a4d' : '#3d3dff', display: 'grid', placeItems: 'center', color: '#fff' }}>{n.type === 'like' ? '❤️' : '💬'}</div><div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{n.title}</div><div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{n.body}</div><div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>{new Date(n.created).toLocaleTimeString()} • @{n.handle}</div></div>{!n.read && <div style={{ width: 8, height: 8, borderRadius: 10, background: 'var(--accent)' }} />}</div>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, background: n.type === 'like' ? '#ff6a4d' : '#3d3dff', display: 'grid', placeItems: 'center', color: '#fff' }}>{n.type === 'like' ? '❤️' : '💬'}</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13 }}>{n.title}</div>
+                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{n.body}</div>
+                        <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>{new Date(n.created).toLocaleTimeString()} • @{n.handle}</div>
+                      </div>
+                      {!n.read && <div style={{ width: 8, height: 8, borderRadius: 10, background: 'var(--accent)' }} />}
+                    </div>
                   </div>
                 ))}
               </div>
             )}
-            <div style={{ marginTop: 16, fontSize: 11, color: 'var(--muted)', background: 'var(--chip)', padding: 10, borderRadius: 12 }}>
-              <b>Phase 2 features:</b><br />• Like → Notification saved in /notifications/{firebaseUser?.uid?.slice(0, 6)}...<br />• Comment → Notification + Browser pop-up if enabled<br />• Bell badge shows unread count<br />• OG Preview - WhatsApp lo crickclash.in share cheste image + title<br />• Firebase Rules: add "notifications": { "$uid": { ".read": "auth.uid == $uid", ".write": "auth != null" } }
-            </div>
-            <button className="chip" style={{ width: '100%', marginTop: 12 }} onClick={toggleTheme}>Toggle {theme} mode</button>
+            <button className="chip" style={{ width: '100%', marginTop: 12 }} onClick={toggleTheme}>Toggle theme</button>
           </div>
         </div>
       )}
@@ -449,4 +546,4 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                          }
+            }
