@@ -1,15 +1,22 @@
 {
-  "name": "CrickClash - Gather Real ABCDE",
-  "short_name": "CrickClash",
+  "name": "Gather - CrickClash",
+  "short_name": "Gather",
+  "description": "People near you. Things happening today.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#f4f5fa",
   "theme_color": "#3d3dff",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64",
-      "type": "image/x-icon"
+      "src": "https://cdn-icons-png.flaticon.com/512/2111/2111463.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2111/2111463.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
