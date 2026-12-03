@@ -1,22 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
-import { initializeApp } from 'firebase/app';
-import { getDatabase, ref, push, set, onValue, remove, update, get } from 'firebase/database';
-import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from 'firebase/auth';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
-  authDomain: "crickclash-d30fe.firebaseapp.com",
-  databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.firebasestorage.app",
-  messagingSenderId: "595133866613",
-  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-const auth = getAuth(app);
+import { db, auth } from './firebase';
+import { ref, push, set, onValue, remove, update, get } from 'firebase/database';
+import { signInAnonymously, onAuthStateChanged, signOut } from 'firebase/auth';
 
 const CATS = ["All", "College", "City", "Locality", "Coding", "Cricket", "Sports", "Music"];
 
@@ -58,7 +44,6 @@ export default function App() {
   const [authMode, setAuthMode] = useState('signup');
   const [loginForm, setLoginForm] = useState({ handle: '', password: '' });
   const [signupForm, setSignupForm] = useState({ name: '', handle: '', password: '', igHandle: '', area: '', bio: '' });
-
   const [todayItems, setTodayItems] = useState([]);
   const [communities, setCommunities] = useState([]);
   const [joinedComms, setJoinedComms] = useState(new Set());
@@ -77,12 +62,21 @@ export default function App() {
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', handle: '', area: '', bio: '', igHandle: '' });
   const [showActivity, setShowActivity] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [showInstall, setShowInstall] = useState(false);
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
   const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
 
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem('gather_theme', theme); }, [theme]);
+  useEffect(() => { window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); setInstallPrompt(e); setShowInstall(true); }); }, []);
+
+  const handleInstall = async () => {
+    if (!installPrompt) { showToast('Open Chrome menu - Add to Home Screen'); return; }
+    installPrompt.prompt(); const { outcome } = await installPrompt.userChoice;
+    if (outcome === 'accepted') { showToast('Installed'); setShowInstall(false); }
+  };
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -90,10 +84,7 @@ export default function App() {
         setFirebaseUser(user);
         const snap = await get(ref(db, `users/${user.uid}`));
         if (snap.exists()) { setProfile(snap.val()); setShowWelcome(false); } else setShowWelcome(true);
-      } else {
-        setFirebaseUser(null); setProfile(null); setShowWelcome(true);
-        signInAnonymously(auth).catch(() => {});
-      }
+      } else { setFirebaseUser(null); setProfile(null); setShowWelcome(true); signInAnonymously(auth).catch(() => {}); }
     });
     return () => unsub();
   }, []);
@@ -120,31 +111,52 @@ export default function App() {
 
   const toggleTheme = () => setTheme(t => t === 'light' ? 'dark' : 'light');
 
+  const toggleLike = async (post) => {
+    if (!firebaseUser) { showToast('Login first'); return; }
+    const likesRef = ref(db, `posts/${post.id}/likes`);
+    const snap = await get(likesRef);
+    const likes = snap.val() || {};
+    const hasLiked = Object.values(likes).some(l => l.uid === firebaseUser.uid);
+    if (hasLiked) {
+      for (const [key, l] of Object.entries(likes)) { if (l.uid === firebaseUser.uid) await remove(ref(db, `posts/${post.id}/likes/${key}`)); }
+      showToast('Unliked');
+    } else {
+      await push(likesRef, { uid: firebaseUser.uid, handle: profile.handle, created: Date.now() });
+      showToast('Liked');
+    }
+  };
+
+  const sharePost = async (post) => {
+    const url = `https://crickclash.in/join/${profile?.handle || ''}`;
+    const text = `${post.title} - ${url}`;
+    if (navigator.share) { try { await navigator.share({ title: post.title, text, url }); } catch {} }
+    else { await navigator.clipboard.writeText(text); showToast('Link copied'); }
+  };
+
+  const shareProfile = async () => {
+    const url = `https://crickclash.in/join/${profile.handle}`;
+    if (navigator.share) { try { await navigator.share({ title: `Join @${profile.handle}`, text: `${profile.name} - ${profile.area}`, url }); } catch {} }
+    else { await navigator.clipboard.writeText(url); showToast('Profile link copied'); }
+  };
+
   const handleSignup = async () => {
     const { name, handle, password, igHandle, area, bio } = signupForm;
-    if (!name.trim() || !handle.trim() || !password.trim()) { showToast('Fill name, username, password'); return; }
-    if (!firebaseUser) { showToast('Please wait...'); return; }
-    try {
-      const userData = { uid: firebaseUser.uid, name: name.trim(), handle: handle.trim().toLowerCase(), password: password.trim(), igHandle: igHandle.trim(), area: area.trim(), bio: bio.trim(), photo: null, verified: !!igHandle.trim(), referral: `crickclash.in/join/${handle.trim().toLowerCase()}`, created: Date.now() };
-      await set(ref(db, `users/${firebaseUser.uid}`), userData);
-      setProfile(userData); setShowWelcome(false); showToast(`Welcome @${userData.handle}`);
-    } catch (e) { showToast(e.message); }
+    if (!name.trim() || !handle.trim() || !password.trim()) { showToast('Fill required'); return; }
+    if (!firebaseUser) { showToast('Wait...'); return; }
+    const userData = { uid: firebaseUser.uid, name: name.trim(), handle: handle.trim().toLowerCase(), password: password.trim(), igHandle: igHandle.trim(), area: area.trim(), bio: bio.trim(), photo: null, verified: !!igHandle.trim(), referral: `crickclash.in/join/${handle.trim().toLowerCase()}`, created: Date.now() };
+    await set(ref(db, `users/${firebaseUser.uid}`), userData); setProfile(userData); setShowWelcome(false); showToast(`Welcome @${userData.handle}`);
   };
   const handleLogin = async () => {
-    const { handle, password } = loginForm;
-    if (!handle.trim() || !password.trim()) { showToast('Enter username & password'); return; }
     const snap = await get(ref(db, 'users')); const users = snap.val() || {};
-    const found = Object.values(users).find(u => u.handle === handle.toLowerCase() && u.password === password);
-    if (!found) { showToast('Wrong username or password'); return; }
+    const found = Object.values(users).find(u => u.handle === loginForm.handle.toLowerCase() && u.password === loginForm.password);
+    if (!found) { showToast('Wrong credentials'); return; }
     setProfile(found); setShowWelcome(false); showToast(`Welcome back @${found.handle}`);
   };
   const handleLogout = async () => { if (!window.confirm('Logout?')) return; await signOut(auth); setProfile(null); setShowWelcome(true); await signInAnonymously(auth); };
-
   const handleAvatar = async (e) => { const f = e.target.files?.[0]; if (!f || !firebaseUser) return; const c = await compressImage(f); await update(ref(db, `users/${firebaseUser.uid}`), { photo: c }); setProfile({ ...profile, photo: c }); showToast('Photo updated'); };
   const handlePhoto = async (e) => { const f = e.target.files?.[0]; if (!f) return; const c = await compressImage(f); setPhotoPrev(c); };
   const publish = async () => {
     if (!createText.trim() && !photoPrev) { showToast('Add something'); return; }
-    if (!firebaseUser || !profile) { showToast('Login first'); return; }
     const post = { title: createText.slice(0, 80), text: createText.slice(0, 500), photo: photoPrev, author: profile.name, handle: profile.handle, authorId: firebaseUser.uid, area: profile.area, verified: profile.verified, created: Date.now() };
     await push(ref(db, 'posts'), post); setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published');
   };
@@ -156,7 +168,7 @@ export default function App() {
     await push(ref(db, `posts/${postId}/comments`), comment); setCommentInputs((p) => ({ ...p, [postId]: '' })); setReplyTo(null);
   };
   const deleteComment = async (postId, commentId) => {
-    if (!window.confirm('Delete comment?')) return;
+    if (!window.confirm('Delete?')) return;
     const snap = await get(ref(db, `posts/${postId}/comments`)); const val = snap.val() || {};
     for (const [key, c] of Object.entries(val)) { if (c.id === commentId || c.parentId === commentId) await remove(ref(db, `posts/${postId}/comments/${key}`)); }
   };
@@ -182,7 +194,7 @@ export default function App() {
 
   const renderComments = (comments, postId, level = 0) => comments.map((c) => (
     <div key={c.id} style={{ marginLeft: level * 12, borderLeft: level > 0 ? '2px solid var(--border)' : 'none', paddingLeft: level > 0 ? 8 : 0, marginTop: 8 }}>
-      <div style={{ display: 'flex', gap: 6 }}><div style={{ width: 22, height: 22, borderRadius: 8, background: 'var(--chip)', display: 'grid', placeItems: 'center', fontSize: 11 }}>{c.author[0]}</div><div style={{ flex: 1 }}><div style={{ fontSize: 12 }}><b>{c.author}</b> {c.parentId && <span style={{ color: 'var(--accent)' }}>↳ reply</span>}</div><div style={{ fontSize: 13 }}>{c.text}</div><div style={{ display: 'flex', gap: 8, marginTop: 4 }}><button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => startReply(postId, c)}>Reply</button>{c.authorId === firebaseUser?.uid && <button className="chip" style={{ padding: '2px 8px', fontSize: 11, background: 'rgba(255,0,0,.08)' }} onClick={() => deleteComment(postId, c.id)}>Delete</button>}</div></div></div>{c.children?.length > 0 && <div>{renderComments(c.children, postId, level + 1)}</div>}</div>
+      <div style={{ display: 'flex', gap: 6 }}><div style={{ width: 22, height: 22, borderRadius: 8, background: 'var(--chip)', display: 'grid', placeItems: 'center', fontSize: 11 }}>{c.author[0]}</div><div style={{ flex: 1 }}><div style={{ fontSize: 12 }}><b>{c.author}</b></div><div style={{ fontSize: 13 }}>{c.text}</div><div style={{ display: 'flex', gap: 8, marginTop: 4 }}><button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => startReply(postId, c)}>Reply</button>{c.authorId === firebaseUser?.uid && <button className="chip" style={{ padding: '2px 8px', fontSize: 11 }} onClick={() => deleteComment(postId, c.id)}>Delete</button>}</div></div></div>{c.children?.length > 0 && <div>{renderComments(c.children, postId, level + 1)}</div>}</div>
   ));
 
   return (
@@ -190,11 +202,11 @@ export default function App() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap');
         :root{ --bg:#f4f5fa; --card:#ffffff; --text:#0f1230; --muted:#656a8a; --accent:#3d3dff; --on-accent:#ffffff; --border:#e3e5f0; --chip:#e9eaf6; --header:rgba(244,245,250,.92); --success:#14a05a; }
-        [data-theme="dark"]{ --bg:#0d0f20; --card:#171a34; --text:#eef0ff; --muted:#9a9fc4; --accent:#8c8cff; --on-accent:#0d0f20; --border:#262a4d; --chip:#20244a; --header:rgba(13,15,32,.92); --success:#4ade80; }
-        *{box-sizing:border-box} .gather-app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui;padding-bottom:90px;transition:background .3s,color .3s}
+        [data-theme="dark"]{ --bg:#0d0f20; --card:#171a34; --text:#eef0ff; --muted:#9a9fc4; --accent:#8c8cff; --on-accent:#0d0f20; --border:#262a4d; --chip:#20244a; --header:rgba(13,15,32,.92); }
+        *{box-sizing:border-box} .gather-app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui;padding-bottom:90px}
         .header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--header);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
         .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-family:'Bricolage Grotesque'} .logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);display:grid;place-items:center;color:#fff}
-        .page{padding:16px} .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:12px;transition:background .3s}
+        .page{padding:16px} .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:12px}
         .btn{border:0;border-radius:14px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px} .btn.primary{background:var(--accent);color:var(--on-accent)} .btn.ghost{background:var(--chip);color:var(--text)} .btn.done{background:var(--success);color:#fff}
         .chip{border:1px solid var(--border);background:var(--chip);border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;min-height:36px;color:var(--text)} .chip.active{background:var(--text);color:var(--bg)}
         .tile{width:150px;min-width:150px;border-radius:18px;padding:14px;color:#fff} .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;justify-content:space-around;align-items:center;background:var(--header);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:8px;z-index:30}
@@ -204,40 +216,33 @@ export default function App() {
         .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:13px;z-index:50}
         .input{width:100%;border:1px solid var(--border);background:var(--card);border-radius:14px;padding:12px;color:var(--text)} .photo{width:100%;border-radius:14px;margin-top:10px;max-height:320px;object-fit:cover}
         .welcome{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px}
+        .banner{background:linear-gradient(135deg,#3d3dff,#7a5cff);color:#fff;border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
       `}</style>
 
       <div className="header">
         <div className="logo"><div className="logo-mark">G</div>Gather.<span style={{ fontSize: 11, color: 'var(--muted)', marginLeft: 6 }}>@{profile?.handle || '...'}</span></div>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button className="chip" onClick={toggleTheme} title="Dark/Light">{theme === 'light' ? '🌙' : '☀️'}</button>
+          <button className="chip" onClick={toggleTheme}>{theme === 'light' ? '🌙' : '☀️'}</button>
           <button className="chip" onClick={() => setShowDM(true)}>💬</button>
-          <button className="chip" onClick={() => setShowActivity(true)}>🔔</button>
         </div>
       </div>
+
+      {showInstall && (
+        <div style={{ padding: '12px 16px 0' }}>
+          <div className="banner"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Install app</div><div style={{ fontSize: 11, opacity: .9 }}>Add to home screen</div></div><div style={{ display: 'flex', gap: 6 }}><button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff', padding: '8px 12px', fontSize: 12 }} onClick={() => setShowInstall(false)}>Later</button><button className="btn ghost" style={{ background: '#fff', color: '#3d3dff', padding: '8px 12px', fontSize: 12 }} onClick={handleInstall}>Install</button></div></div>
+        </div>
+      )}
 
       {showWelcome && (
         <div className="welcome">
           <div style={{ width: 360, maxWidth: '92vw' }}>
-            <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14, marginTop: 4 }}>People near you. Things happening today.</div></div>
+            <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14 }}>People near you. Things happening today.</div></div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}><button className={authMode === 'login' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('login')}>Login</button><button className={authMode === 'signup' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('signup')}>Create account</button></div>
             {authMode === 'login' ? (
-              <div style={{ marginTop: 16 }}>
-                <input className="input" placeholder="Username" value={loginForm.handle} onChange={(e) => setLoginForm({ ...loginForm, handle: e.target.value })} />
-                <input className="input" type="password" placeholder="Password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} style={{ marginTop: 8 }} />
-                <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleLogin}>Continue</button>
-              </div>
+              <div style={{ marginTop: 16 }}><input className="input" placeholder="Username" value={loginForm.handle} onChange={(e) => setLoginForm({ ...loginForm, handle: e.target.value })} /><input className="input" type="password" placeholder="Password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleLogin}>Continue</button></div>
             ) : (
-              <div style={{ marginTop: 16 }}>
-                <input className="input" placeholder="Full name" value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} />
-                <input className="input" placeholder="Username" value={signupForm.handle} onChange={(e) => setSignupForm({ ...signupForm, handle: e.target.value })} style={{ marginTop: 8 }} />
-                <input className="input" type="password" placeholder="Password" value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })} style={{ marginTop: 8 }} />
-                <input className="input" placeholder="Instagram handle (optional)" value={signupForm.igHandle} onChange={(e) => setSignupForm({ ...signupForm, igHandle: e.target.value })} style={{ marginTop: 8 }} />
-                <input className="input" placeholder="Area - e.g. Kurnool" value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })} style={{ marginTop: 8 }} />
-                <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleSignup}>Create account</button>
-                <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', marginTop: 10 }}>We never ask for your Instagram password.</div>
-              </div>
+              <div style={{ marginTop: 16 }}><input className="input" placeholder="Full name" value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} /><input className="input" placeholder="Username" value={signupForm.handle} onChange={(e) => setSignupForm({ ...signupForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" type="password" placeholder="Password" value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle (optional)" value={signupForm.igHandle} onChange={(e) => setSignupForm({ ...signupForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleSignup}>Create account</button></div>
             )}
-            <div style={{ textAlign: 'center', marginTop: 16 }}><button className="chip" onClick={toggleTheme}>{theme === 'light' ? '🌙 Dark mode' : '☀️ Light mode'}</button></div>
           </div>
         </div>
       )}
@@ -245,14 +250,21 @@ export default function App() {
       {tab === 'today' && (
         <div className="page">
           <div style={{ fontSize: 12, color: 'var(--muted)' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} • @{profile?.handle}</div>
-          <div className="card" style={{ marginTop: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="hero-num">{joinedToday.size}/{todayItems.length}</div><div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'right' }}>things you<br />joined today</div></div><div className="progress"><div className="progress-bar" style={{ width: (todayItems.length ? Math.round((joinedToday.size / todayItems.length) * 100) : 0) + '%' }} /></div></div>
-          {todayItems.length === 0 ? <div className="card" style={{ textAlign: 'center', padding: 24 }}><div style={{ fontSize: 32 }}>🏜️</div><div style={{ fontWeight: 700, marginTop: 8 }}>Nothing here yet</div><div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>Be the first to post something today.</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={() => setShowCreate(true)}>Create post</button></div> : todayItems.map((item) => {
+          <div className="card" style={{ marginTop: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="hero-num">{joinedToday.size}/{todayItems.length}</div><div style={{ fontSize: 12, color: 'var(--muted)' }}>joined today</div></div><div className="progress"><div className="progress-bar" style={{ width: (todayItems.length ? Math.round((joinedToday.size / todayItems.length) * 100) : 0) + '%' }} /></div></div>
+          {todayItems.length === 0 && <div className="card" style={{ textAlign: 'center', padding: 24 }}><div style={{ fontSize: 32 }}>🏜️</div><div style={{ fontWeight: 700, marginTop: 8 }}>Nothing here yet</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={() => setShowCreate(true)}>Create post</button></div>}
+          {todayItems.map((item) => {
+            const likes = item.likes || {}; const likeCount = Object.keys(likes).length; const hasLiked = firebaseUser && Object.values(likes).some(l => l.uid === firebaseUser.uid);
             const comms = item.comments || {}; const tree = buildCommentTree(comms);
             return (
               <div key={item.id} className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area}</div></div></div><button className="chip" onClick={() => deletePost(item.id)}>⋯</button></div>
-                <div style={{ marginTop: 10, fontSize: 14 }}>{item.text}</div>{item.photo && <img src={item.photo} className="photo" alt="" />}
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? '✓ Joined' : 'Join'}</button><button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {Object.keys(comms).length}</button><button className="chip" style={{ marginLeft: 'auto' }} onClick={() => deletePost(item.id)}>Delete</button></div>
+                <div style={{ marginTop: 10 }}>{item.text}</div>{item.photo && <img src={item.photo} className="photo" alt="" />}
+                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                  <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? '✓ Joined' : 'Join'}</button>
+                  <button className={hasLiked ? 'chip active' : 'chip'} onClick={() => toggleLike(item)}>❤️ {likeCount > 0 ? likeCount : 'Like'}</button>
+                  <button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {Object.keys(comms).length}</button>
+                  <button className="chip" onClick={() => sharePost(item)}>↗ Share</button>
+                </div>
                 {showComments === item.id && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment…" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
               </div>
             );
@@ -263,22 +275,17 @@ export default function App() {
       {tab === 'discover' && (
         <div className="page">
           <div style={{ fontWeight: 800, fontSize: 22, fontFamily: 'Bricolage Grotesque' }}>Discover</div>
-          <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>Find communities near you.</div>
-          <input className="input" placeholder="Search communities, area, cricket…" value={discoverSearch} onChange={(e) => setDiscoverSearch(e.target.value)} style={{ marginTop: 12 }} />
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12, paddingBottom: 4 }}>{CATS.map((c) => (<button key={c} className={discoverCat === c ? 'chip active' : 'chip'} onClick={() => setDiscoverCat(c)}>{c}</button>))}</div>
-          {trendingComms.length > 0 && <><div style={{ fontWeight: 700, marginTop: 16 }}>Trending</div><div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{trendingComms.map((c) => (<div key={c.id} className="tile" style={{ background: c.gradient }}><div style={{ fontSize: 12, opacity: .9 }}>🔥</div><div style={{ fontWeight: 700, marginTop: 28 }}>{c.name}</div><div style={{ fontSize: 11, opacity: .9 }}>{c.area} • {c.members}</div></div>))}</div></>}
+          <input className="input" placeholder="Search communities…" value={discoverSearch} onChange={(e) => setDiscoverSearch(e.target.value)} style={{ marginTop: 12 }} />
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12 }}>{CATS.map((c) => (<button key={c} className={discoverCat === c ? 'chip active' : 'chip'} onClick={() => setDiscoverCat(c)}>{c}</button>))}</div>
+          {trendingComms.length > 0 && <><div style={{ fontWeight: 700, marginTop: 16 }}>Trending</div><div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{trendingComms.map((c) => (<div key={c.id} className="tile" style={{ background: c.gradient }}><div style={{ fontWeight: 700, marginTop: 28 }}>{c.name}</div><div style={{ fontSize: 11 }}>{c.area}</div></div>))}</div></>}
           <div style={{ fontWeight: 700, marginTop: 16 }}>Explore • {discoverFiltered.length}</div>
-          {discoverFiltered.map((c) => (<div key={c.id} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 44, height: 44, borderRadius: 12, background: c.gradient }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.area} • {c.members} members</div></div><button className={joinedComms.has(c.id) ? 'btn done' : 'btn primary'} onClick={() => toggleJoinComm(c.id)}>{joinedComms.has(c.id) ? 'Joined' : 'Join'}</button></div>))}
+          {discoverFiltered.map((c) => (<div key={c.id} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 44, height: 44, borderRadius: 12, background: c.gradient }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.area}</div></div><button className={joinedComms.has(c.id) ? 'btn done' : 'btn primary'} onClick={() => toggleJoinComm(c.id)}>{joinedComms.has(c.id) ? 'Joined' : 'Join'}</button></div>))}
         </div>
       )}
 
       {tab === 'communities' && (
         <div className="page">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><div style={{ fontWeight: 800, fontSize: 20, fontFamily: 'Bricolage Grotesque' }}>Communities</div><button className="btn primary" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => setShowNewComm(true)}>+ Create</button></div>
-          <input className="input" placeholder="Search your communities…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ marginTop: 12 }} />
-          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12 }}>{CATS.map((c) => (<button key={c} className={filter === c ? 'chip active' : 'chip'} onClick={() => setFilter(c)}>{c}</button>))}</div>
-          <div style={{ fontWeight: 700, marginTop: 16 }}>Your communities • {joinedComms.size}</div>
-          {[...joinedComms].length === 0 ? <div className="card" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>No communities yet. Explore in Discover.</div> : <div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{[...joinedComms].map((id) => { const c = communities.find((x) => x.id === id); return c ? <div key={id} className="tile" style={{ background: c.gradient }}><div style={{ fontWeight: 700, marginTop: 28 }}>{c.name}</div><div style={{ fontSize: 11 }}>{c.area}</div></div> : null; })}</div>}
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ fontWeight: 800, fontSize: 20, fontFamily: 'Bricolage Grotesque' }}>Communities</div><button className="btn primary" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => setShowNewComm(true)}>+ Create</button></div>
           <div style={{ fontWeight: 700, marginTop: 16 }}>All • {filteredComms.length}</div>
           {filteredComms.map((c) => (<div key={c.id} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 44, height: 44, borderRadius: 12, background: c.gradient }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.area}</div></div><button className={joinedComms.has(c.id) ? 'btn done' : 'btn primary'} onClick={() => toggleJoinComm(c.id)}>{joinedComms.has(c.id) ? 'Joined' : 'Join'}</button></div>))}
         </div>
@@ -290,11 +297,16 @@ export default function App() {
             <button onClick={() => avatarRef.current?.click()} style={{ width: 72, height: 72, borderRadius: 20, border: '3px solid rgba(255,255,255,.5)', background: profile.photo ? `url(${profile.photo}) center/cover` : 'rgba(255,255,255,.2)', fontSize: 32, color: '#fff' }}>{!profile.photo && profile.name[0]}</button>
             <input ref={avatarRef} type="file" accept="image/*" hidden onChange={handleAvatar} />
             <div style={{ fontWeight: 800, fontSize: 20, marginTop: 10 }}>{profile.name} {profile.verified && <span style={{ background: '#fff', color: '#3d3dff', fontSize: 10, padding: '2px 8px', borderRadius: 10 }}>✓</span>}</div>
-            <div style={{ opacity: .9, fontSize: 13 }}>@{profile.handle} {profile.igHandle && `• ${profile.igHandle}`} • {profile.area}</div>
+            <div style={{ opacity: .9, fontSize: 13 }}>@{profile.handle} • {profile.area}</div>
             <div style={{ opacity: .85, fontSize: 12, marginTop: 6 }}>{profile.bio || 'No bio yet.'}</div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12 }}><button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={openEdit}>Edit profile</button><button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={toggleTheme}>{theme === 'light' ? '🌙 Dark' : '☀️ Light'}</button><button className="btn ghost" style={{ background: 'rgba(0,0,0,.2)', color: '#fff' }} onClick={handleLogout}>Logout</button></div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
+              <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={openEdit}>Edit</button>
+              <button className="btn ghost" style={{ background: '#fff', color: '#3d3dff' }} onClick={shareProfile}>↗ Share</button>
+              <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={toggleTheme}>{theme === 'light' ? '🌙' : '☀️'}</button>
+            </div>
+            <div style={{ marginTop: 12, fontSize: 11, background: 'rgba(255,255,255,.2)', padding: '8px 12px', borderRadius: 12, display: 'inline-block' }}>crickclash.in/join/{profile.handle}</div>
           </div>
-          <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)', marginTop: 16 }}>© 2026 • Gather • crickclash.in • {theme} mode</div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><button className="btn ghost" style={{ flex: 1 }} onClick={handleLogout}>Logout</button><button className="btn ghost" style={{ flex: 1 }} onClick={handleInstall}>📲 Install app</button></div>
         </div>
       )}
 
@@ -348,7 +360,8 @@ export default function App() {
         <div className="sheet-bg" onClick={() => setShowDM(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Messages</span><button className="chip" onClick={() => setShowDM(false)}>✕</button></div>
-            <div style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Direct messages coming soon.<br />For now, comment on posts.</div>
+            <div style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Direct messages coming soon.<br />Use share for now.</div>
+            <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={shareProfile}>↗ Share your profile</button>
           </div>
         </div>
       )}
@@ -357,8 +370,8 @@ export default function App() {
         <div className="sheet-bg" onClick={() => setShowActivity(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Activity</span><button className="chip" onClick={() => setShowActivity(false)}>✕</button></div>
-            <div style={{ marginTop: 12, fontSize: 13, color: 'var(--muted)' }}>No new activity. Posts: {todayItems.length} • Communities: {communities.length}</div>
-            <div style={{ marginTop: 12 }}><button className="chip" onClick={toggleTheme} style={{ width: '100%' }}>{theme === 'light' ? '🌙 Switch to dark mode' : '☀️ Switch to light mode'}</button></div>
+            <div style={{ marginTop: 12, fontSize: 13, color: 'var(--muted)' }}>Posts: {todayItems.length} • Communities: {communities.length}</div>
+            <button className="chip" style={{ width: '100%', marginTop: 12 }} onClick={toggleTheme}>Toggle {theme} mode</button>
           </div>
         </div>
       )}
@@ -366,4 +379,4 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-            }
+        }
