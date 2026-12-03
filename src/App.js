@@ -29,26 +29,18 @@ function compressImageReal(file) {
 function loadReal(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } }
 function saveReal(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
 
-// Build nested tree up to 3 levels
 function buildCommentTree(comments) {
   const map = {};
   const roots = [];
   comments.forEach((c) => { map[c.id] = { ...c, children: [] }; });
   comments.forEach((c) => {
-    if (c.parentId && map[c.parentId] && getDepth(c, map) < 3) {
+    if (c.parentId && map[c.parentId]) {
       map[c.parentId].children.push(map[c.id]);
-    } else if (!c.parentId) {
-      roots.push(map[c.id]);
-    } else if (!map[c.parentId]) {
+    } else {
       roots.push(map[c.id]);
     }
   });
   return roots;
-}
-function getDepth(comment, map) {
-  let d = 0, cur = comment;
-  while (cur.parentId && map[cur.parentId] && d < 10) { d++; cur = map[cur.parentId]; }
-  return d;
 }
 
 export default function App() {
@@ -68,12 +60,10 @@ export default function App() {
   const [pollVotes, setPollVotes] = useState(() => loadReal('gather_real_votes', {}));
   const [mySpace, setMySpace] = useState(() => loadReal('gather_real_myspace', []));
   const [profile, setProfile] = useState(() => loadReal('gather_real_profile', DEFAULT_REAL_USER));
-  const [commentsData, setCommentsData] = useState(() => loadReal('gather_real_comments', {})); // {postId: [comments]}
+  const [commentsData, setCommentsData] = useState(() => loadReal('gather_real_comments', {}));
   const [commPosts, setCommPosts] = useState(() => loadReal('gather_real_comm_posts', {}));
-  const [dms, setDms] = useState(() => loadReal('gather_real_dms', {})); // {userId: [messages]}
-  const [dmUsers, setDmUsers] = useState(() => loadReal('gather_real_dm_users', [
-    { id: 'friend1', name: 'Kurnool Coder', handle: 'kcoder', area: 'Kurnool', photo: null }
-  ]));
+  const [dms, setDms] = useState(() => loadReal('gather_real_dms', {}));
+  const [dmUsers, setDmUsers] = useState(() => loadReal('gather_real_dm_users', [{ id: 'friend1', name: 'Kurnool Coder', handle: 'kcoder', area: 'Kurnool', photo: null }]));
 
   const [showCreate, setShowCreate] = useState(false);
   const [createType, setCreateType] = useState('post');
@@ -84,7 +74,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [showComments, setShowComments] = useState(null);
   const [commentInputs, setCommentInputs] = useState({});
-  const [replyTo, setReplyTo] = useState(null); // {postId, commentId, author}
+  const [replyTo, setReplyTo] = useState(null);
   const [showActivity, setShowActivity] = useState(false);
   const [showDM, setShowDM] = useState(false);
   const [activeDMUser, setActiveDMUser] = useState(null);
@@ -129,20 +119,17 @@ export default function App() {
     const f = e.target.files && e.target.files[0]; if (!f) return; const c = await compressImageReal(f); setPhotoPrev(c);
   };
 
-  // COMMENTS - Nested up to 3 levels
   const addCommentReal = (postId) => {
     const txt = (commentInputs[postId] || '').trim(); if (!txt) return;
     const parentId = replyTo && replyTo.postId === postId ? replyTo.commentId : null;
     const newComment = { id: Date.now(), text: txt.slice(0, 300), author: profile.name || 'ANESH', authorId: profile.id, time: 'now', parentId: parentId, real: true };
     setCommentsData((prev) => ({ ...prev, [postId]: [...(prev[postId] || []), newComment] }));
-    setCommentInputs((p) => ({ ...p, [postId]: '' }));
-    setReplyTo(null);
-    showToast(parentId ? 'Reply added real ✓' : 'Comment real ✓');
+    setCommentInputs((p) => ({ ...p, [postId]: '' })); setReplyTo(null);
+    showToast(parentId ? 'Reply real ✓' : 'Comment real ✓');
   };
   const deleteCommentReal = (postId, commentId) => {
     if (!window.confirm('Delete this comment? Replies will also be deleted.')) return;
     const all = commentsData[postId] || [];
-    // collect ids to delete including children recursively
     const toDelete = new Set([commentId]);
     let changed = true;
     while (changed) {
@@ -152,7 +139,7 @@ export default function App() {
     setCommentsData((prev) => ({ ...prev, [postId]: (prev[postId] || []).filter((c) => !toDelete.has(c.id)) }));
     showToast('Comment deleted real ✓');
   };
-  const startReply = (postId, comment) => { setReplyTo({ postId, commentId: comment.id, author: comment.author }); setCommentInputs((p) => ({ ...p, [postId]: '' })); };
+  const startReply = (postId, comment) => { setReplyTo({ postId, commentId: comment.id, author: comment.author }); };
 
   const toggleJoinToday = (id) => { const s = new Set(joinedToday); if (s.has(id)) s.delete(id); else s.add(id); setJoinedToday(s); };
   const votePoll = (pollId, idx) => { setPollVotes((p) => ({ ...p, [pollId]: idx })); showToast('Voted real ✓'); };
@@ -172,25 +159,18 @@ export default function App() {
   };
   const deletePostReal = (id, from) => {
     if (!window.confirm('Delete this post? This can’t be undone.')) return;
-    if (from === 'today') setTodayItems((t) => t.filter((p) => p.id !== id));
-    else setMySpace((m) => m.filter((p) => p.id !== id));
+    if (from === 'today') setTodayItems((t) => t.filter((p) => p.id !== id)); else setMySpace((m) => m.filter((p) => p.id !== id));
     showToast('Post deleted real ✓');
   };
-
-  // DM
   const sendDM = () => {
     if (!dmInput.trim() || !activeDMUser) return;
     const msg = { id: Date.now(), text: dmInput.slice(0, 500), from: 'me', to: activeDMUser.id, time: 'now', real: true };
-    setDms((prev) => ({ ...prev, [activeDMUser.id]: [...(prev[activeDMUser.id] || []), msg] }));
-    setDmInput('');
-    // Auto reply for demo real feel
+    setDms((prev) => ({ ...prev, [activeDMUser.id]: [...(prev[activeDMUser.id] || []), msg] })); setDmInput('');
     setTimeout(() => {
       const reply = { id: Date.now() + 1, text: 'Got it real ✓ Thanks!', from: activeDMUser.id, to: 'me', time: 'now', real: true };
       setDms((prev) => ({ ...prev, [activeDMUser.id]: [...(prev[activeDMUser.id] || []), reply] }));
     }, 800);
   };
-
-  // EDIT PROFILE
   const openEditProfile = () => {
     setEditForm({ name: profile.name || '', handle: profile.handle || '', area: areaInput || profile.area || '', bio: bioInput || profile.bio || '' });
     setShowEditProfile(true);
@@ -198,12 +178,8 @@ export default function App() {
   const saveEditProfile = () => {
     if (!editForm.name.trim()) { showToast('Add name real'); return; }
     setProfile((p) => ({ ...p, name: editForm.name.trim(), handle: editForm.handle.trim() || p.handle, area: editForm.area.trim(), bio: editForm.bio.trim() }));
-    setAreaInput(editForm.area.trim());
-    setBioInput(editForm.bio.trim());
-    setShowEditProfile(false);
-    showToast('Profile updated real ✓');
+    setAreaInput(editForm.area.trim()); setBioInput(editForm.bio.trim()); setShowEditProfile(false); showToast('Profile updated real ✓');
   };
-
   const completeOnboardingReal = () => {
     const newProfile = { ...profile, interests: selectedInterests, area: areaInput, bio: bioInput, real: true };
     setProfile(newProfile); localStorage.setItem('gather_real_done', 'true'); setShowWelcome(false); showToast('Welcome real ✓');
@@ -215,7 +191,6 @@ export default function App() {
     return byCat && bySearch;
   });
 
-  // Recursive comment render
   const renderComments = (comments, postId, level = 0) => {
     return comments.map((c) => (
       <div key={c.id} style={{ marginLeft: level * 12, borderLeft: level > 0 ? '2px solid var(--border)' : 'none', paddingLeft: level > 0 ? 8 : 0, marginTop: 8 }}>
@@ -249,7 +224,7 @@ export default function App() {
         .chip{border:1px solid var(--border);background:var(--chip);border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;min-height:36px} .chip.active{background:var(--text);color:var(--bg)}
         .tile{width:150px;min-width:150px;border-radius:18px;padding:14px;color:#fff;cursor:pointer} .tile-name{font-weight:700;margin-top:32px}
         .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;justify-content:space-around;align-items:center;background:var(--header);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:8px;z-index:30}
-        .nav{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:10px;min-width:44px;min-height:44px;cursor:pointer} .nav.active{color:var(--text);font-weight:700} .nav.create{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);color:#fff;font-size:26px;margin-top:-18px}
+        .nav{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:10px;min-width:44px;min-height:44px;cursor:pointer} .nav.active{color:var(--text);font-weight:700} .nav.create{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);color:#fff;font-size:26px;margin-top:-18px;box-shadow:0 8px 20px rgba(61,61,255,.3)}
         .hero-num{font-family:'Bricolage Grotesque';font-size:76px;font-weight:800;line-height:.9} .progress{height:8px;background:var(--chip);border-radius:20px;overflow:hidden;margin-top:10px} .progress-bar{height:100%;background:linear-gradient(90deg,#3d3dff,#ff6a4d)}
         .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:grid;align-items:end} .sheet{background:var(--card);border-radius:24px 24px 0 0;padding:16px;max-height:88vh;overflow:auto}
         .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:13px;z-index:50}
@@ -312,7 +287,6 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                   <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? '✓ Done' : 'Join Real'}</button>
                   <button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {allComments.length}</button>
-                  <button className="chip" onClick={() => { setActiveDMUser(dmUsers[0]); setShowDM(true); }}>💬 DM</button>
                   <button className="chip" style={{ marginLeft: 'auto', background: 'rgba(255,0,0,.08)' }} onClick={() => deletePostReal(item.id, 'today')}>Delete</button>
                 </div>
                 {showComments === item.id && (
@@ -328,12 +302,12 @@ export default function App() {
         </div>
       )}
 
-
       {tab === 'communities' && (
         <div className="page">
           <button className="btn primary" style={{ width: '100%' }} onClick={() => setShowNewComm(true)}>+ Create Real Community – No Fake</button>
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12 }}>{CATS.map((c) => (<button key={c} className={filter === c ? 'chip active' : 'chip'} onClick={() => setFilter(c)}>{c}</button>))}</div>
-          <div style={{ fontWeight: 700, marginTop: 16 }}>Your Real Communities {joinedComms.size}</div>
+
+                                <div style={{ fontWeight: 700, marginTop: 16 }}>Your Real Communities {joinedComms.size}</div>
           <div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{[...joinedComms].map((id) => { const c = communities.find((x) => x.id === id); return c ? <div key={id} className="tile" style={{ background: c.gradient }}><div className="tile-name">{c.name}</div><div style={{ fontSize: 11 }}>{c.area}</div></div> : null; })}</div>
           <div style={{ fontWeight: 700, marginTop: 16 }}>Explore Real {filteredComms.length}</div>
           {filteredComms.map((c) => (<div key={c.id} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 44, height: 44, borderRadius: 12, background: c.gradient }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.area} • Real</div></div><button className={joinedComms.has(c.id) ? 'btn done' : 'btn primary'} onClick={() => toggleJoinComm(c.id)}>{joinedComms.has(c.id) ? 'Joined' : 'Join'}</button></div>))}
@@ -360,12 +334,13 @@ export default function App() {
         </div>
       )}
 
+      {/* BOTTOM NAV - 5 ITEMS ONLY - DM NOT HERE - Only top - Your photo style */}
       <div className="bottom-nav">
-        <button className={tab === 'today' ? 'nav active' : 'nav'} onClick={() => setTab('today')}><span>📅</span><span>Today</span></button>
-        <button className={tab === 'communities' ? 'nav active' : 'nav'} onClick={() => setTab('communities')}><span>👥</span><span>Comms</span></button>
+        <button className={tab === 'today' ? 'nav active' : 'nav'} onClick={() => setTab('today')}><span style={{ fontSize: 22 }}>☀️</span><span>Today</span></button>
+        <button className={tab === 'communities' ? 'nav active' : 'nav'} style={{ opacity: tab === 'today' ? 0.7 : 1 }} onClick={() => setTab('communities')}><span style={{ fontSize: 22 }}>🧭</span><span>Discover</span></button>
         <button className="nav create" onClick={() => setShowCreate(true)}>+</button>
-        <button className={tab === 'profile' ? 'nav active' : 'nav'} onClick={() => setTab('profile')}><span>👤</span><span>Profile</span></button>
-        <button className="nav" onClick={() => setShowDM(true)}><span>💬</span><span>DM</span></button>
+        <button className={tab === 'communities' ? 'nav active' : 'nav'} onClick={() => setTab('communities')}><span style={{ fontSize: 22 }}>👥</span><span>Communities</span></button>
+        <button className={tab === 'profile' ? 'nav active' : 'nav'} onClick={() => setTab('profile')}><span style={{ fontSize: 22 }}>🙂</span><span>Profile</span></button>
       </div>
 
       {showCreate && (
@@ -385,14 +360,13 @@ export default function App() {
         <div className="sheet-bg" onClick={() => setShowDM(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ height: '85vh', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
-              <span>💬 DM Real – No fake</span><button className="chip" onClick={() => setShowDM(false)}>✕</button>
+              <span>💬 DM Real – Only top</span><button className="chip" onClick={() => setShowDM(false)}>✕</button>
             </div>
             {!activeDMUser ? (
               <div style={{ marginTop: 12 }}>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 10 }}>Real direct messages – LocalStorage real – Only people in your area</div>
                 {dmUsers.map((u) => (
                   <div key={u.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }} onClick={() => setActiveDMUser(u)}>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--chip)', display: 'grid', placeItems: 'center' }}>👤</div><div><div style={{ fontWeight: 600 }}>{u.name} <span style={{ background: 'var(--success)', color: '#fff', fontSize: 8, padding: '2px 6px', borderRadius: 8 }}>Real</span></div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{u.area} • {(dms[u.id] || []).slice(-1)[0]?.text?.slice(0, 30) || 'No messages yet real'}</div></div></div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{(dms[u.id] || []).length} msgs</div>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--chip)', display: 'grid', placeItems: 'center' }}>👤</div><div><div style={{ fontWeight: 600 }}>{u.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{(dms[u.id] || []).slice(-1)[0]?.text?.slice(0, 30) || 'No messages yet real'}</div></div></div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{(dms[u.id] || []).length} msgs</div>
                   </div>
                 ))}
               </div>
@@ -400,10 +374,10 @@ export default function App() {
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                   <button className="chip" onClick={() => setActiveDMUser(null)}>←</button>
-                  <div style={{ fontWeight: 700 }}>{activeDMUser.name} <span style={{ fontWeight: 400, fontSize: 11, color: 'var(--muted)' }}>Real</span></div>
+                  <div style={{ fontWeight: 700 }}>{activeDMUser.name}</div>
                 </div>
                 <div style={{ flex: 1, overflowY: 'auto', padding: '12px 0' }}>
-                  {(dms[activeDMUser.id] || []).length === 0 ? <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)', marginTop: 20 }}>No messages yet – Start real conversation. No fake.</div> : (dms[activeDMUser.id] || []).map((m) => (<div key={m.id} style={{ display: 'flex', justifyContent: m.from === 'me' ? 'flex-end' : 'flex-start', marginBottom: 6 }}><div className={m.from === 'me' ? 'dm-bubble dm-me' : 'dm-bubble dm-them'}>{m.text}<div style={{ fontSize: 10, opacity: .7, marginTop: 4 }}>{m.time} • Real</div></div></div>))}
+                  {(dms[activeDMUser.id] || []).length === 0 ? <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)', marginTop: 20 }}>No messages yet – Start real conversation.</div> : (dms[activeDMUser.id] || []).map((m) => (<div key={m.id} style={{ display: 'flex', justifyContent: m.from === 'me' ? 'flex-end' : 'flex-start', marginBottom: 6 }}><div className={m.from === 'me' ? 'dm-bubble dm-me' : 'dm-bubble dm-them'}>{m.text}<div style={{ fontSize: 10, opacity: .7, marginTop: 4 }}>{m.time}</div></div></div>))}
                 </div>
                 <div style={{ display: 'flex', gap: 8, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
                   <input className="input" placeholder="Message real…" value={dmInput} onChange={(e) => setDmInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') sendDM(); }} />
@@ -420,21 +394,15 @@ export default function App() {
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <div style={{ fontWeight: 700, fontSize: 18 }}>Edit Profile Real</div>
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Name Real</div>
-              <input className="input" placeholder="Your name real" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
-              <div style={{ fontWeight: 600, fontSize: 13, marginTop: 12, marginBottom: 6 }}>@Handle Real</div>
-              <input className="input" placeholder="e.g. anesh_real" value={editForm.handle} onChange={(e) => setEditForm({ ...editForm, handle: e.target.value })} />
-              <div style={{ fontWeight: 600, fontSize: 13, marginTop: 12, marginBottom: 6 }}>My Area Real</div>
-              <input className="input" placeholder="e.g. Kurnool, AP – Real only" value={editForm.area} onChange={(e) => setEditForm({ ...editForm, area: e.target.value })} />
-              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>🔒 We never use GPS. Only this text is shared.</div>
-              <div style={{ fontWeight: 600, fontSize: 13, marginTop: 12, marginBottom: 6 }}>Short Bio Real</div>
-              <textarea className="input" placeholder="Only this text is shared real" value={editForm.bio} onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })} style={{ minHeight: 80 }} />
+              <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Name Real</div><input className="input" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+              <div style={{ fontWeight: 600, fontSize: 13, marginTop: 12, marginBottom: 6 }}>@Handle Real</div><input className="input" value={editForm.handle} onChange={(e) => setEditForm({ ...editForm, handle: e.target.value })} />
+              <div style={{ fontWeight: 600, fontSize: 13, marginTop: 12, marginBottom: 6 }}>My Area Real</div><input className="input" value={editForm.area} onChange={(e) => setEditForm({ ...editForm, area: e.target.value })} />
+              <div style={{ fontWeight: 600, fontSize: 13, marginTop: 12, marginBottom: 6 }}>Bio Real</div><textarea className="input" value={editForm.bio} onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })} style={{ minHeight: 80 }} />
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
               <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowEditProfile(false)}>Cancel</button>
               <button className="btn primary" style={{ flex: 1 }} onClick={saveEditProfile}>Save Real ✓</button>
             </div>
-            <div style={{ fontSize: 10, color: 'var(--muted)', textAlign: 'center', marginTop: 8 }}>© 2026 Production By ANESH – Real Only</div>
           </div>
         </div>
       )}
@@ -454,7 +422,7 @@ export default function App() {
         <div className="sheet-bg" onClick={() => setShowActivity(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <div style={{ fontWeight: 700 }}>Activity Real</div>
-            <div style={{ marginTop: 10, fontSize: 13, color: 'var(--muted)' }}>Real activity only – No fake. Your real posts & comments activity.</div>
+            <div style={{ marginTop: 10, fontSize: 13, color: 'var(--muted)' }}>Real activity only – No fake.</div>
             <button className="btn ghost" style={{ width: '100%', marginTop: 12 }} onClick={() => setShowActivity(false)}>Close</button>
           </div>
         </div>
@@ -463,4 +431,4 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-        }
+                                                                                                           }
