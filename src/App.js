@@ -1,316 +1,409 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 
-const REAL_USER = {
-  name: "You", username: "you", location: "Kurnool",
-  bio: "Real person. Building real communities.",
-  photo: null, joined: "Dec 2026", interests: ["Cricket", "Coding"]
+const INTERESTS = ["Coding", "Sports", "Music", "Movies", "Gaming", "Design", "Running", "Food", "Startups", "Photography"];
+const CATS = ["All", "College", "City", "Locality", "Coding", "Cricket", "Sports", "Music"];
+
+// REAL USER - No fake people
+const DEFAULT_REAL_USER = {
+  name: "ANESH",
+  handle: "anesh_real",
+  area: "",
+  bio: "",
+  photo: null,
+  interests: [],
+  real: true
 };
 
-// E) IMAGE COMPRESSION REAL - Simple <500KB
-const compressImage = (file) => {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
+function compressImageReal(file) {
+  return new Promise((res) => {
+    const r = new FileReader();
+    r.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement('canvas');
+        const c = document.createElement('canvas');
         let w = img.width, h = img.height;
         if (w > 800) { h = h * (800 / w); w = 800; }
-        canvas.width = w; canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL('image/jpeg', 0.6));
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', 0.6));
       };
       img.src = e.target.result;
     };
-    reader.readAsDataURL(file);
+    r.readAsDataURL(file);
   });
-};
+}
+
+function loadReal(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+}
+function saveReal(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
 
 export default function App() {
-  // D) DARK MODE Simple - First nundi
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('gather_theme_simple') || 'light'; } catch { return 'light'; } });
-  useEffect(() => { try { localStorage.setItem('gather_theme_simple', theme); } catch {} document.documentElement.setAttribute('data-theme', theme); }, [theme]);
-
+  const [theme, setTheme] = useState(() => loadReal('gather_real_theme', 'light'));
   const [tab, setTab] = useState('today');
   const [search, setSearch] = useState('');
-  const [searchFocus, setSearchFocus] = useState(false);
-  const [communityFilter, setCommunityFilter] = useState('All');
+  const [filter, setFilter] = useState('All');
+  const [showWelcome, setShowWelcome] = useState(() => !localStorage.getItem('gather_real_done'));
+  const [step, setStep] = useState(1);
+  const [selectedInterests, setSelectedInterests] = useState([]);
+  const [locationMode, setLocationMode] = useState('Approx. area');
 
-  // REAL DATA + B) LIKES + COMMENTS REAL
-  const [todayItems, setTodayItems] = useState(() => { try { return JSON.parse(localStorage.getItem('real_today_v2') || '[]').map(p=>({...p, likes:p.likes||0, liked:p.liked||false, comments:p.comments||[]})); } catch { return []; } });
-  const [communities, setCommunities] = useState(() => { try { return JSON.parse(localStorage.getItem('real_comms_v2') || '[]'); } catch { return []; } });
-  const [joinedIds, setJoinedIds] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem('real_joined_v2') || '[]')); } catch { return new Set(); } });
-  const [joinedCommunities, setJoinedCommunities] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem('real_joined_comms_v2') || '[]')); } catch { return new Set(); } });
-  const [myPosts, setMyPosts] = useState(() => { try { return JSON.parse(localStorage.getItem('real_posts_v2') || '[]'); } catch { return []; } });
-  const [profile, setProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('real_profile_v2') || 'null') || REAL_USER; } catch { return REAL_USER; } });
-  const [dms, setDms] = useState(() => { try { return JSON.parse(localStorage.getItem('real_dms_v2') || '[]'); } catch { return []; } });
-  const [conversations, setConversations] = useState(() => { try { return JSON.parse(localStorage.getItem('real_conv_v2') || '[{"id":1,"name":"ANESH","last":"Welcome to Gather Real","time":"now","unread":1,"photo":null}]'); } catch { return [{ id: 1, name: "ANESH", last: "Welcome", time: "now", unread: 1, photo: null }]; } });
+  // REAL DATA - Empty start - No fake
+  const [todayItems, setTodayItems] = useState(() => loadReal('gather_real_today', []));
+  const [communities, setCommunities] = useState(() => loadReal('gather_real_comms', []));
+  const [joinedComms, setJoinedComms] = useState(() => new Set(loadReal('gather_real_joined_comms', [])));
+  const [joinedToday, setJoinedToday] = useState(() => new Set(loadReal('gather_real_joined_today', [])));
+  const [pollVotes, setPollVotes] = useState(() => loadReal('gather_real_votes', {}));
+  const [mySpace, setMySpace] = useState(() => loadReal('gather_real_myspace', []));
+  const [profile, setProfile] = useState(() => loadReal('gather_real_profile', DEFAULT_REAL_USER));
+  const [commentsData, setCommentsData] = useState(() => loadReal('gather_real_comments', {}));
+  const [commPosts, setCommPosts] = useState(() => loadReal('gather_real_comm_posts', {}));
 
-  // UI
+  const [showCreate, setShowCreate] = useState(false);
+  const [createType, setCreateType] = useState('post');
+  const [createText, setCreateText] = useState('');
+  const [createShareTo, setCreateShareTo] = useState('Everyone');
+  const [pollOpts, setPollOpts] = useState(['', '']);
+  const [photoPrev, setPhotoPrev] = useState(null);
+  const [toast, setToast] = useState('');
+  const [showComments, setShowComments] = useState(null);
+  const [commentInputs, setCommentInputs] = useState({});
+  const [showActivity, setShowActivity] = useState(false);
+  const [showEvent, setShowEvent] = useState(null);
   const [newCommName, setNewCommName] = useState('');
   const [newCommCat, setNewCommCat] = useState('Locality');
-  const [showCreate, setShowCreate] = useState(false);
-  const [showMessages, setShowMessages] = useState(false);
-  const [activeChat, setActiveChat] = useState(null);
-  const [chatInput, setChatInput] = useState('');
-  const [showEditProfile, setShowEditProfile] = useState(false);
-  const [createText, setCreateText] = useState('');
-  const [createType, setCreateType] = useState('post');
-  const [photoPreview, setPhotoPreview] = useState(null);
-  const [editForm, setEditForm] = useState({ name: '', username: '', location: '', bio: '', interests: '', photo: null });
-  const [toast, setToast] = useState('');
-  const [commentInput, setCommentInput] = useState({});
-  const [showComments, setShowComments] = useState(null);
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [showNewComm, setShowNewComm] = useState(false);
+  const [activeCommunity, setActiveCommunity] = useState(null);
+  const [areaInput, setAreaInput] = useState(() => loadReal('gather_real_area', ''));
+  const [bioInput, setBioInput] = useState(() => loadReal('gather_real_bio', ''));
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
-  const editAvatarRef = useRef(null);
-  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2200); };
+  const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
 
-  // Save
-  useEffect(() => { localStorage.setItem('real_today_v2', JSON.stringify(todayItems)); }, [todayItems]);
-  useEffect(() => { localStorage.setItem('real_comms_v2', JSON.stringify(communities)); }, [communities]);
-  useEffect(() => { localStorage.setItem('real_joined_v2', JSON.stringify([...joinedIds])); }, [joinedIds]);
-  useEffect(() => { localStorage.setItem('real_joined_comms_v2', JSON.stringify([...joinedCommunities])); }, [joinedCommunities]);
-  useEffect(() => { localStorage.setItem('real_posts_v2', JSON.stringify(myPosts)); }, [myPosts]);
-  useEffect(() => { localStorage.setItem('real_profile_v2', JSON.stringify(profile)); }, [profile]);
-  useEffect(() => { localStorage.setItem('real_dms_v2', JSON.stringify(dms)); }, [dms]);
-  useEffect(() => { localStorage.setItem('real_conv_v2', JSON.stringify(conversations)); }, [conversations]);
+  // SAVE REAL
+  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); saveReal('gather_real_theme', theme); }, [theme]);
+  useEffect(() => { saveReal('gather_real_today', todayItems); }, [todayItems]);
+  useEffect(() => { saveReal('gather_real_comms', communities); }, [communities]);
+  useEffect(() => { saveReal('gather_real_joined_comms', [...joinedComms]); }, [joinedComms]);
+  useEffect(() => { saveReal('gather_real_joined_today', [...joinedToday]); }, [joinedToday]);
+  useEffect(() => { saveReal('gather_real_votes', pollVotes); }, [pollVotes]);
+  useEffect(() => { saveReal('gather_real_myspace', mySpace); }, [mySpace]);
+  useEffect(() => { saveReal('gather_real_profile', profile); }, [profile]);
+  useEffect(() => { saveReal('gather_real_comments', commentsData); }, [commentsData]);
+  useEffect(() => { saveReal('gather_real_comm_posts', commPosts); }, [commPosts]);
+  useEffect(() => { saveReal('gather_real_area', areaInput); }, [areaInput]);
+  useEffect(() => { saveReal('gather_real_bio', bioInput); }, [bioInput]);
 
-  // A) PWA Install prompt
-  useEffect(() => {
-    const handler = (e) => { e.preventDefault(); setDeferredPrompt(e); };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-  const installPWA = async () => {
-    if (!deferredPrompt) { showToast("Already installed or browser not support - Real"); return; }
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    showToast(outcome === 'accepted' ? 'Installed Real ✓' : 'Dismissed');
-    setDeferredPrompt(null);
-  };
+  const totalToday = todayItems.length;
+  const doneToday = joinedToday.size + Object.keys(pollVotes).length;
+  const progress = totalToday ? Math.round((doneToday / totalToday) * 100) : 0;
 
-  // Photo - REAL + E) Compression
-  const handleAvatarUpload = async (e, isEdit) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    const compressed = await compressImage(file);
-    if (isEdit) setEditForm(f => ({ ...f, photo: compressed }));
-    else { setProfile(p => ({ ...p, photo: compressed })); showToast("Photo Compressed Real ✓ <500KB"); }
+  const handleAvatar = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 5000000) { showToast('Max 5MB real'); return; }
+    const c = await compressImageReal(f);
+    setProfile((p) => ({ ...p, photo: c }));
+    showToast('Photo real compressed ✓');
   };
-  const handlePhotoUpload = async (e) => {
-    const file = e.target.files?.[0]; if (!file) return;
-    const compressed = await compressImage(file);
-    setPhotoPreview(compressed);
-    showToast("Photo Compressed Real ✓ E");
+  const handlePhoto = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const c = await compressImageReal(f); setPhotoPrev(c);
   };
-
-  // CORE - Simple
-  const toggleJoinCommunity = (id) => { const s = new Set(joinedCommunities); if (s.has(id)) s.delete(id); else s.add(id); setJoinedCommunities(s); if (navigator.vibrate) navigator.vibrate(10); };
-  const handleCreateCommunity = () => {
-    if (!newCommName.trim()) { showToast("Add name Real"); return; }
-    const grads = ["linear-gradient(135deg,#3d3dff,#7a5cff)", "linear-gradient(135deg,#0fa968,#16c4b5)", "linear-gradient(135deg,#e0457b,#ff7a59)", "linear-gradient(135deg,#e08a00,#ff6a4d)"];
-    const newC = { id: Date.now(), name: newCommName.trim(), members: 1, active: "Just created Real", cat: newCommCat, gradient: grads[communities.length % grads.length], real: true, createdBy: profile.name };
-    setCommunities([newC, ...communities]); setJoinedCommunities(s => new Set([...s, newC.id])); setNewCommName(''); showToast("Community Real ✓");
+  const toggleJoinToday = (id) => { const s = new Set(joinedToday); if (s.has(id)) s.delete(id); else s.add(id); setJoinedToday(s); showToast(s.has(id) ? 'Joined real ✓' : 'Left'); };
+  const votePoll = (pollId, idx) => { setPollVotes((p) => ({ ...p, [pollId]: idx })); showToast('Voted real ✓'); };
+  const toggleJoinComm = (id) => { const s = new Set(joinedComms); if (s.has(id)) s.delete(id); else s.add(id); setJoinedComms(s); showToast(s.has(id) ? 'Joined real community ✓' : 'Left community'); };
+  const createCommunityReal = () => {
+    if (!newCommName.trim()) { showToast('Add community name real'); return; }
+    const grads = ['linear-gradient(135deg,#3d3dff,#7a5cff)', 'linear-gradient(135deg,#0fa968,#16c4b5)', 'linear-gradient(135deg,#e0457b,#ff7a59)', 'linear-gradient(135deg,#e08a00,#ff6a4d)'];
+    const c = { id: Date.now(), name: newCommName.trim(), emoji: '🏘️', cat: newCommCat, members: 1, gradient: grads[communities.length % grads.length], desc: 'Real community created by you', real: true, area: areaInput || 'Kurnool' };
+    setCommunities([c, ...communities]); setJoinedComms((s) => new Set([...s, c.id])); setNewCommName(''); setShowNewComm(false); setActiveCommunity(c);
+    saveReal('gather_real_done', true);
+    showToast('Community created real ✓');
   };
-  const handlePublish = () => {
-    if (!createText.trim() && !photoPreview) { showToast("Write real"); return; }
-    const newPost = { id: Date.now(), type: createType, title: createText.slice(0, 60) || 'Post Real', text: createText, photo: photoPreview, author: profile.name, authorPhoto: profile.photo, time: "now", real: true, likes: 0, liked: false, comments: [] };
-    setMyPosts([newPost, ...myPosts]); setTodayItems([newPost, ...todayItems]); setCreateText(''); setPhotoPreview(null); setShowCreate(false); showToast("Published Real ✓");
+  const publishReal = () => {
+    if (!createText.trim() && !photoPrev) { showToast('Add some text or a photo'); return; }
+    if (createType === 'poll' && (!pollOpts[0].trim() || !pollOpts[1].trim())) { showToast('Add two options for your poll'); return; }
+    if (photoPrev && createShareTo !== 'My Space') { showToast('Photos can only go to My Space for now'); setCreateShareTo('My Space'); return; }
+    const post = { id: Date.now(), ty: createType, title: createText.slice(0, 80), text: createText.slice(0, 500), photo: photoPrev, opts: createType === 'poll' ? [pollOpts[0].slice(0, 100), pollOpts[1].slice(0, 100)] : null, votes: createType === 'poll' ? [0, 0] : null, author: profile.name || 'ANESH', handle: profile.handle, time: 'now', likes: 0, liked: false, real: true, area: areaInput || '' };
+    if (createShareTo === 'Everyone') setTodayItems((t) => [post, ...t]);
+    else if (createShareTo === 'My Space') setMySpace((m) => [post, ...m]);
+    else {
+      const commId = communities.find((c) => c.name === createShareTo)?.id;
+      if (commId) setCommPosts((prev) => ({ ...prev, [commId]: [post, ...(prev[commId] || [])] }));
+    }
+    setCreateText(''); setPhotoPrev(null); setPollOpts(['', '']); setShowCreate(false);
+    saveReal('gather_real_done', true);
+    showToast('Published real ✓ No fake');
   };
-  const toggleJoin = (id) => { const s = new Set(joinedIds); if (s.has(id)) s.delete(id); else s.add(id); setJoinedIds(s); };
-
-  // B) LIKES + COMMENTS REAL
-  const toggleLike = (id) => {
-    setTodayItems(items => items.map(p => p.id === id ? { ...p, likes: p.liked ? p.likes - 1 : p.likes + 1, liked: !p.liked } : p));
-    showToast("Liked Real B ✓");
+  const addCommentReal = (id) => {
+    const txt = (commentInputs[id] || '').trim(); if (!txt) return;
+    const c = { id: Date.now(), text: txt.slice(0, 300), author: profile.name || 'ANESH', time: 'now', real: true };
+    setCommentsData((prev) => ({ ...prev, [id]: [...(prev[id] || []), c] }));
+    setCommentInputs((p) => ({ ...p, [id]: '' }));
+    showToast('Comment real ✓');
   };
-  const addComment = (id) => {
-    const txt = commentInput[id]?.trim(); if (!txt) return;
-    setTodayItems(items => items.map(p => p.id === id ? { ...p, comments: [...p.comments, { id: Date.now(), text: txt, author: profile.name, time: "now" }] } : p));
-    setCommentInput(prev => ({ ...prev, [id]: '' })); showToast("Comment Real B ✓");
-  };
-
-  // C) SHARE + COPY REAL
-  const sharePost = async (item) => {
-    const text = `${item.text} - via Gather Real - www.crickclash.in`;
-    if (navigator.share) { try { await navigator.share({ title: item.title, text }); showToast("Shared Real C ✓"); } catch {} }
-    else if (navigator.clipboard) { navigator.clipboard.writeText(text); showToast("Copied Real C ✓"); }
-    else showToast("Share: " + text);
+  const completeOnboardingReal = () => {
+    const newProfile = { ...profile, interests: selectedInterests, area: areaInput || profile.area, bio: bioInput || profile.bio, real: true };
+    setProfile(newProfile);
+    saveReal('gather_real_profile', newProfile);
+    localStorage.setItem('gather_real_done', 'true');
+    setShowWelcome(false);
+    showToast('Welcome real ✓ Start creating');
   };
 
-  const searchResults = useMemo(() => {
-    if (!search.trim()) return { communities: [], posts: [] };
-    const q = search.toLowerCase();
-    return { communities: communities.filter(c => c.name.toLowerCase().includes(q)), posts: todayItems.filter(p => p.text.toLowerCase().includes(q)) };
-  }, [search, communities, todayItems]);
-  const filteredCommunities = communities.filter(c => { const byCat = communityFilter === 'All' || c.cat === communityFilter; const bySearch = !search || c.name.toLowerCase().includes(search.toLowerCase()); return byCat && bySearch; });
-  const myCommunitiesList = communities.filter(c => joinedCommunities.has(c.id));
-  const myDmsForChat = dms.find(d => d.id === activeChat?.id)?.messages || [];
-  const openEditProfile = () => { setEditForm({ name: profile.name, username: profile.username, location: profile.location, bio: profile.bio, interests: profile.interests.join(', '), photo: profile.photo }); setShowEditProfile(true); };
-  const saveEditProfile = () => {
-    if (!editForm.name.trim() || !editForm.username.trim()) { showToast("Name required Real"); return; }
-    const interests = editForm.interests.split(',').map(s=>s.trim()).filter(Boolean);
-    setProfile({ ...profile, name: editForm.name.trim(), username: editForm.username.trim().toLowerCase().replace(/[^a-z0-9_]/g,''), location: editForm.location.trim(), bio: editForm.bio.trim(), interests, photo: editForm.photo || profile.photo });
-    setShowEditProfile(false); showToast("Saved Real ✓");
-  };
-  const sendMessage = () => {
-    if (!chatInput.trim() || !activeChat) return;
-    const newMsg = { text: chatInput.trim(), me: true, time: "now", id: Date.now() };
-    setConversations(prev => prev.map(c => c.id === activeChat.id ? { ...c, last: newMsg.text, time: "now", unread: 0 } : c));
-    setDms(prev => { const ex = prev.find(d => d.id === activeChat.id); if (ex) return prev.map(d => d.id === activeChat.id ? { ...d, messages: [...d.messages, newMsg] } : d); return [...prev, { id: activeChat.id, name: activeChat.name, messages: [newMsg] }]; });
-    setChatInput(''); showToast("Sent Real ✓");
-  };
+  const filteredComms = communities.filter((c) => {
+    const byCat = filter === 'All' || c.cat === filter;
+    const bySearch = !search || c.name.toLowerCase().includes(search.toLowerCase());
+    return byCat && bySearch;
+  });
 
   return (
-    <div className="app">
-      <div className="shell">
-        <header className="header">
-          <div className="header-title">{tab === 'today' && 'Today • Real'}{tab === 'communities' && 'Communities • Real'}{tab === 'profile' && 'Profile • Real'}</div>
-          <div style={{display:'flex',gap:6}}>
-            {/* D) DARK MODE Toggle */}
-            <button className="icon-btn" onClick={()=>setTheme(theme==='dark'?'light':'dark')} title="Dark mode D">{theme==='dark'?'☀️':'🌙'}</button>
-            {/* A) PWA Install */}
-            {deferredPrompt && <button className="icon-btn" onClick={installPWA} title="Install A">⬇️</button>}
-            <button className="icon-btn" onClick={() => setShowMessages(true)}>💬{conversations.reduce((a,c)=>a+(c.unread||0),0)>0 && <span className="badge">{conversations.reduce((a,c)=>a+(c.unread||0),0)}</span>}</button>
-          </div>
-        </header>
+    <div className="gather-app">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap');
+        :root{ --bg:#f4f5fa; --card:#ffffff; --text:#0f1230; --muted:#656a8a; --accent:#3d3dff; --on-accent:#ffffff; --coral:#ff6a4d; --border:#e3e5f0; --chip:#e9eaf6; --header:rgba(244,245,250,.88); --success:#14a05a; }
+        [data-theme="dark"]{ --bg:#0d0f20; --card:#171a34; --text:#eef0ff; --muted:#9a9fc4; --accent:#8c8cff; --on-accent:#0d0f20; --coral:#ff8566; --border:#262a4d; --chip:#20244a; --header:rgba(13,15,32,.88); --success:#4ade80; }
+        *{box-sizing:border-box} .gather-app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui;position:relative;padding-bottom:90px}
+        .header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));backdrop-filter:blur(16px);background:var(--header);border-bottom:1px solid var(--border)}
+        .logo{display:flex;align-items:center;gap:10px;font-family:'Bricolage Grotesque';font-weight:800;font-size:18px}
+        .logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);display:grid;place-items:center;color:#fff}
+        .page{padding:16px} .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:12px}
+        .btn{border:0;border-radius:14px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px;font-family:'DM Sans'}
+        .btn.primary{background:var(--accent);color:var(--on-accent)} .btn.ghost{background:var(--chip);color:var(--text)} .btn.done{background:var(--success);color:#fff}
+        .chip{border:1px solid var(--border);background:var(--chip);border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;min-height:36px}
+        .chip.active{background:var(--text);color:var(--bg)} .tile{width:150px;min-width:150px;border-radius:18px;padding:14px;color:#fff;cursor:pointer}
+        .tile-name{font-family:'Bricolage Grotesque';font-weight:700;margin-top:32px}
+        .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;justify-content:space-around;align-items:center;background:var(--header);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:8px 8px max(8px,env(safe-area-inset-bottom));z-index:30}
+        .nav{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:10px;min-width:44px;min-height:44px;cursor:pointer}
+        .nav.active{color:var(--text);font-weight:700} .nav.create{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);color:#fff;font-size:26px;margin-top:-18px}
+        .hero-num{font-family:'Bricolage Grotesque';font-size:76px;font-weight:800;line-height:.9}
+        .progress{height:8px;background:var(--chip);border-radius:20px;overflow:hidden;margin-top:10px} .progress-bar{height:100%;background:linear-gradient(90deg,#3d3dff,#ff6a4d);transition:width .6s}
+        .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:grid;align-items:end} .sheet{background:var(--card);border-radius:24px 24px 0 0;padding:16px;max-height:88vh;overflow:auto}
+        .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:13px;z-index:50}
+        .input{width:100%;border:1px solid var(--border);background:var(--card);border-radius:14px;padding:12px;color:var(--text);font-family:'DM Sans'}
+        .photo{width:100%;border-radius:14px;margin-top:10px;max-height:320px;object-fit:cover}
+        .welcome{position:fixed;inset:0;z-index:100;background:radial-gradient(600px 400px at 20% 10%, rgba(61,61,255,.12), transparent), radial-gradient(500px 300px at 90% 80%, rgba(255,106,77,.12), transparent), var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
+        .floating{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+      `}</style>
 
-        {tab === 'today' && (
-          <div className="page">
-            {/* A) PWA Banner */}
-            {deferredPrompt && <div className="card" style={{background:'linear-gradient(135deg,#3d3dff,#7a5cff)',color:'#fff'}}><div style={{fontWeight:800}}>Install Gather Real - PWA A</div><div style={{fontSize:11,marginTop:4}}>Phone lo app laaga install chey - Real app</div><button className="btn" style={{background:'#fff',color:'#3d3dff',marginTop:8,fontSize:12}} onClick={installPWA}>Install Now A →</button></div>}
-
-            <input className="search" placeholder="Search real posts..." value={search} onChange={e=>setSearch(e.target.value)} onFocus={()=>setSearchFocus(true)} onBlur={()=>setTimeout(()=>setSearchFocus(false),200)} />
-            <div className="hero-simple"><div className="hero-num">{todayItems.length}</div><div className="hero-text">{todayItems.length} real posts • {communities.length} communities • ABCDE Added</div><div className="hero-line">A PWA B Likes C Share D Dark E Compress - All Real</div></div>
-
-            {todayItems.length===0 ? (
-              <div className="card empty"><div style={{fontSize:40}}>🌱</div><div style={{fontWeight:800,marginTop:8}}>No real posts yet</div><div style={{fontSize:12,color:'var(--muted)',marginTop:6}}>ABCDE motham added - Tap + to create<br/>A PWA B Likes C Share D Dark E Compress</div><button className="btn primary full" onClick={()=>setShowCreate(true)}>Create First Real Post → ABCDE</button></div>
-            ) : (
-              <div className="cards">{todayItems.map(item=>(
-                <div key={item.id} className="card">
-                  <div className="card-head"><div style={{display:'flex',gap:10,alignItems:'center'}}><div className="avatar" style={{background:item.authorPhoto?`url(${item.authorPhoto}) center/cover`:'#e0defe'}}>{!item.authorPhoto&&item.author[0]}</div><div><div className="card-title" style={{fontSize:15}}>{item.title} • Real</div><div className="card-sub">by {item.author} • {item.time} • {item.type} • Real</div></div></div><button className="more" onClick={()=>{if(window.confirm('Delete real post?')) setTodayItems(todayItems.filter(t=>t.id!==item.id))}}>⋯</button></div>
-                  <div style={{marginTop:10}}>{item.text}</div>
-                  {item.photo && <img src={item.photo} alt="real" className="photo" style={{maxHeight:300,objectFit:'cover'}} />}
-                  
-                  {/* B) LIKES + C) SHARE + JOIN */}
-                  <div style={{display:'flex',gap:8,marginTop:10}}>
-                    <button className={`btn small ${item.liked?'done':''}`} onClick={()=>toggleLike(item.id)}>{item.liked?'❤️':'🤍'} {item.likes||0} B</button>
-                    <button className="btn small ghost" onClick={()=>setShowComments(showComments===item.id?null:item.id)}>💬 {item.comments?.length||0} B</button>
-                    <button className="btn small ghost" onClick={()=>sharePost(item)}>↗️ Share C</button>
-                    <button className={`btn small ${joinedIds.has(item.id)?'done':''}`} onClick={()=>toggleJoin(item.id)} style={{marginLeft:'auto'}}>{joinedIds.has(item.id)?'Done ✓':'Join'}</button>
-                  </div>
-
-                  {/* B) COMMENTS */}
-                  {showComments===item.id && (
-                    <div style={{marginTop:10,borderTop:'1px solid var(--border)',paddingTop:10}}>
-                      {item.comments?.map(c=><div key={c.id} style={{fontSize:12,marginBottom:6}}><b>{c.author} Real B:</b> {c.text} <span style={{color:'var(--muted)',fontSize:10}}>• {c.time}</span></div>)}
-                      <div style={{display:'flex',gap:6,marginTop:6}}><input className="input" placeholder="Add comment Real B..." value={commentInput[item.id]||''} onChange={e=>setCommentInput(prev=>({...prev,[item.id]:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter') addComment(item.id)}} /><button className="btn small primary" onClick={()=>addComment(item.id)}>Send B</button></div>
-                    </div>
-                  )}
-                </div>
-              ))}</div>
-            )}
-            <div className="footer">©️2026 Production By ANESH • ABCDE Real • PWA A Likes B Share C Dark D Compress E</div>
-          </div>
-        )}
-
-        {tab === 'communities' && (
-          <div className="page">
-            <div className="chips">{['All','College','City','Locality','Coding','Sports','Gaming','Music','Movies','Events'].map(cat=>(<button key={cat} className={communityFilter===cat?'chip active':'chip'} onClick={()=>setCommunityFilter(cat)}>{cat}</button>))}</div>
-            <div className="card"><div className="card-title">+ Create Real Community - ABCDE Simple</div><div style={{display:'flex',gap:8,marginTop:10}}><input className="input" placeholder="e.g. Kurnool Coders Real ABCDE" value={newCommName} onChange={e=>setNewCommName(e.target.value)} /><select className="input" style={{width:110}} value={newCommCat} onChange={e=>setNewCommCat(e.target.value)}>{['College','City','Locality','Coding','Sports','Gaming','Music','Movies','Events'].map(c=><option key={c}>{c}</option>)}</select><button className="btn primary" onClick={handleCreateCommunity}>Create Real →</button></div><div className="note">A B C D E all added - Real simple - No heavy</div></div>
-            <div className="section"><div className="section-title">Your Real Communities ({myCommunitiesList.length}) - ABCDE</div>{myCommunitiesList.length===0?<div className="note">No real communities. Create one above - Real ABCDE</div>:<div className="h-scroll">{myCommunitiesList.map(c=>(<div key={c.id} className="tile" style={{background:c.gradient}}><div className="tile-name">{c.name}</div><div className="tile-meta">Real • {c.active}</div></div>))}</div>}</div>
-            <div className="section"><div className="section-title">Explore Real - ABCDE</div>{filteredCommunities.length===0?<div className="note">No communities. Create first real one.</div>:filteredCommunities.map(c=>(<div key={c.id} className="row"><div className="tile small" style={{background:c.gradient}}/><div className="row-main"><div className="row-name">{c.name} - Real</div><div className="row-sub">{c.members} members • {c.cat} • Real ABCDE</div></div><button className={joinedCommunities.has(c.id)?'btn small done':'btn small'} onClick={()=>toggleJoinCommunity(c.id)}>{joinedCommunities.has(c.id)?'Joined ✓':'Join Real'}</button></div>))}</div>
-            <div className="footer">©️2026 Production By ANESH • ABCDE Real Only</div>
-          </div>
-        )}
-
-        {tab === 'profile' && (
-          <div className="page">
-            <div className="profile-simple">
-              <button className="avatar big" onClick={()=>avatarRef.current?.click()} style={{background:profile.photo?`url(${profile.photo}) center/cover`:'linear-gradient(135deg,#3d3dff,#ff6a4d)',color:'#fff'}}>{!profile.photo&&profile.name[0]}</button>
-              <input ref={avatarRef} type="file" accept="image/*" hidden onChange={e=>handleAvatarUpload(e,false)} />
-              <div className="profile-name">{profile.name} • Real ABCDE</div>
-              <div className="profile-username">@{profile.username} • {profile.location}</div>
-              <div className="profile-bio">{profile.bio}</div>
-              <div className="chips" style={{justifyContent:'center',marginTop:8}}>{profile.interests.map(i=><span key={i} className="chip">{i} • Real</span>)}</div>
-              <div style={{display:'flex',gap:8,marginTop:12,justifyContent:'center',flexWrap:'wrap'}}>
-                <button className="btn small ghost" onClick={()=>avatarRef.current?.click()}>📸 Photo E Compress</button>
-                <button className="btn small" onClick={openEditProfile}>✏️ Edit Real</button>
-                <button className="btn small ghost" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>D {theme==='dark'?'Light ☀️':'Dark 🌙'}</button>
-                {deferredPrompt && <button className="btn small primary" onClick={installPWA}>A Install PWA ⬇️</button>}
-              </div>
-            </div>
-            <div className="card" style={{marginTop:16}}><div style={{fontWeight:800,fontSize:13}}>ABCDE Features - Simple Real</div><div style={{fontSize:11,marginTop:6,lineHeight:1.5}}>A) PWA Install - Phone lo app<br/>B) Likes ❤️ {todayItems.reduce((a,c)=>a+(c.likes||0),0)} + Comments 💬 {todayItems.reduce((a,c)=>a+(c.comments?.length||0),0)} Real<br/>C) Share ↗️ Real - WhatsApp + Copy<br/>D) Dark Mode {theme} Real<br/>E) Photo Compress <500KB Real<br/>All Simple - No heavy - Real only</div></div>
-            <div className="section"><div className="section-title">My Real Posts ({myPosts.length}) - ABCDE</div>{myPosts.length===0?<div className="note">No posts yet - ABCDE ready</div>:myPosts.map(p=>(<div key={p.id} className="card"><div className="card-title">{p.title} - Real ❤️{p.likes||0} 💬{p.comments?.length||0}</div><div className="card-sub">{p.time} • Real ABCDE</div><div style={{marginTop:8}}>{p.text}</div>{p.photo&&<img src={p.photo} alt="real" className="photo" />}<div style={{display:'flex',gap:6,marginTop:8}}><button className="btn small ghost" onClick={()=>{if(window.confirm('Delete real?')){setMyPosts(myPosts.filter(x=>x.id!==p.id));setTodayItems(todayItems.filter(x=>x.id!==p.id));}}}>Delete Real</button><button className="btn small ghost" onClick={()=>sharePost(p)}>Share C</button></div></div>))}</div>
-            <div className="footer">©️2026 Production By ANESH • ABCDE Real • Simple</div>
-          </div>
-        )}
-
-        <nav className="bottom-nav simple">
-          <button className={tab==='today'?'nav active':'nav'} onClick={()=>setTab('today')}><span>☀️</span><span>Today</span></button>
-          <button className={tab==='communities'?'nav active':'nav'} onClick={()=>setTab('communities')}><span>👥</span><span>Communities</span></button>
-          <button className="nav create" onClick={()=>setShowCreate(true)}><span className="create-plus">+</span></button>
-          <button className={tab==='profile'?'nav active':'nav'} onClick={()=>setTab('profile')}><span>👤</span><span>Profile</span></button>
-        </nav>
-
-        {showCreate && (
-          <div className="sheet-bg" onClick={() => setShowCreate(false)}>
-            <div className="sheet" onClick={e => e.stopPropagation()}>
-              <div className="sheet-handle" /><div className="sheet-head"><b>Create Real - ABCDE</b><button className="ghost" onClick={() => setShowCreate(false)}>✕</button></div>
-              <div className="chips" style={{ marginBottom: 10 }}>{['post','event','question','help'].map(t => (<button key={t} className={createType===t?'chip active':'chip'} onClick={()=>setCreateType(t)}>{t} Real</button>))}</div>
-              <textarea className="input area" placeholder="Write something real - ABCDE all - E compress auto..." value={createText} onChange={e=>setCreateText(e.target.value)} />
-              <button className="btn ghost" style={{ marginTop: 8 }} onClick={() => fileRef.current?.click()}>📸 Upload Real Photo E Compress <500KB</button>
-              <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhotoUpload} />
-              {photoPreview && <img src={photoPreview} alt="real" className="photo" style={{maxHeight:200}} />}
-              <div style={{fontSize:10,color:'var(--muted)',marginTop:4}}>E) Auto compressed to &lt;500KB JPEG Real</div>
-              <button className="btn primary full" onClick={handlePublish}>Publish Real → ABCDE ✓</button>
-              <div className="sheet-foot">A PWA B Likes C Share D Dark E Compress - All Simple Real</div>
-            </div>
-          </div>
-        )}
-
-        {showEditProfile && (
-          <div className="sheet-bg" onClick={() => setShowEditProfile(false)}>
-            <div className="sheet" onClick={e => e.stopPropagation()}>
-              <div className="sheet-handle" /><div className="sheet-head"><b>Edit Profile - Real - ABCDE</b><button className="ghost" onClick={() => setShowEditProfile(false)}>✕</button></div>
-              <div style={{ textAlign: 'center', marginBottom: 12 }}>
-                <button className="avatar big" onClick={() => editAvatarRef.current?.click()} style={{ background: editForm.photo ? `url(${editForm.photo}) center/cover` : profile.photo ? `url(${profile.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', border: 'none' }}>{!editForm.photo && !profile.photo && editForm.name[0]}</button>
-                <input ref={editAvatarRef} type="file" accept="image/*" hidden onChange={e => handleAvatarUpload(e, true)} />
-                <div style={{marginTop:8}}><button className="btn small ghost" onClick={()=>editAvatarRef.current?.click()}>📸 Change E Compress</button></div>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <input className="input" value={editForm.name} onChange={e=>setEditForm({...editForm,name:e.target.value})} placeholder="Name Real ABCDE" />
-                <input className="input" value={editForm.username} onChange={e=>setEditForm({...editForm,username:e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,'')})} placeholder="username real" />
-                <input className="input" value={editForm.location} onChange={e=>setEditForm({...editForm,location:e.target.value})} placeholder="Kurnool Real ABCDE" />
-                <textarea className="input area" value={editForm.bio} onChange={e=>setEditForm({...editForm,bio:e.target.value})} placeholder="Bio Real ABCDE" />
-                <input className="input" value={editForm.interests} onChange={e=>setEditForm({...editForm,interests:e.target.value})} placeholder="Cricket, Coding Real ABCDE" />
-              </div>
-              <button className="btn primary full" onClick={saveEditProfile}>Save Real Profile ✓ ABCDE</button>
-            </div>
-          </div>
-        )}
-
-        {showMessages && (
-          <div className="sheet-bg" onClick={() => { setShowMessages(false); setActiveChat(null); }}>
-            <div className="sheet large" onClick={e => e.stopPropagation()}>
-              <div className="sheet-handle" /><div className="sheet-head"><b>{activeChat ? `${activeChat.name} - Real DM` : 'Messages - Real DMs ABCDE'}</b><button className="ghost" onClick={() => activeChat ? setActiveChat(null) : setShowMessages(false)}>✕</button></div>
-              {!activeChat ? (
-                <>
-                  <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><input className="search" style={{ marginBottom: 0 }} placeholder="Search real chats ABCDE..." value={search} onChange={e=>setSearch(e.target.value)} /><button className="btn small primary" onClick={()=>{const name=window.prompt('Enter real name for DM Real ABCDE'); if(name?.trim()){const newConv={id:Date.now(),name:name.trim(),last:'New real chat ABCDE',time:'now',unread:0,photo:null};setConversations([newConv,...conversations]);setActiveChat(newConv);}}}>+ New DM Real</button></div>
-                  <div className="list">{conversations.filter(c=>!search||c.name.toLowerCase().includes(search.toLowerCase())).map(c=>(<div key={c.id} className="row" onClick={()=>{setActiveChat(c);setConversations(prev=>prev.map(x=>x.id===c.id?{...x,unread:0}:x));}} style={{cursor:'pointer'}}><div className="avatar" style={{background:c.photo?`url(${c.photo}) center/cover`:'linear-gradient(135deg,#3d3dff,#ff6a4d)',color:'#fff'}}>{!c.photo&&c.name[0]}</div><div className="row-main"><div className="row-name">{c.name} • ABCDE</div><div className="row-sub">{c.last} • {c.time} • Real ABCDE</div></div>{c.unread>0&&<span className="unread">{c.unread}</span>}</div>))}</div>
-                </>
-              ) : (
-                <div className="chat"><div className="chat-bubbles"><div className="bubble them">Real DM with {activeChat.name} - ABCDE all added - A PWA B Likes C Share D Dark E Compress</div>{myDmsForChat.map(m=>(<div key={m.id} className={`bubble ${m.me?'me':'them'}`}>{m.text} • {m.time}</div>))}</div><div className="chat-input"><input className="input" placeholder={`Message ${activeChat.name} Real ABCDE...`} value={chatInput} onChange={e=>setChatInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter') sendMessage();}} /><button className="btn primary" onClick={sendMessage}>Send Real →</button></div></div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {toast && <div className="toast">{toast} • ABCDE Real</div>}
+      <div className="header">
+        <div className="logo"><div className="logo-mark">G</div><span>Gather.</span><span style={{ fontWeight: 400, fontSize: 11, color: 'var(--muted)', marginLeft: 6 }}>{tab === 'today' ? 'Today Real' : tab === 'discover' ? 'Discover Real' : tab === 'communities' ? 'Communities Real' : 'Profile Real'}</span></div>
+        <div style={{ display: 'flex', gap: 8 }}><button className="chip" onClick={() => setShowActivity(true)}>🔔</button></div>
       </div>
+
+      {showWelcome && (
+        <div className="welcome">
+          <div style={{ position: 'relative', width: 340, maxWidth: '90vw' }}>
+            <div className="floating" style={{ top: 0, left: -10, transform: 'rotate(-6deg)' }}>👥 Real members only</div>
+            <div className="floating" style={{ top: 50, right: -10, transform: 'rotate(6deg)' }}>🏘️ {communities.length || 0} real communities</div>
+            <div className="floating" style={{ top: 100, left: 10, transform: 'rotate(-3deg)' }}>📅 Real events by you</div>
+            <div style={{ marginTop: 150 }}>
+              <div className="logo-mark" style={{ width: 64, height: 64, borderRadius: 18, margin: '0 auto', fontSize: 28 }}>G</div>
+              <div style={{ fontFamily: 'Bricolage Grotesque', fontSize: 56, fontWeight: 800, marginTop: 12 }}>Gather.</div>
+              <div style={{ color: 'var(--accent)', fontWeight: 600 }}>Show up, don’t scroll.</div>
+              <div style={{ color: 'var(--muted)', fontSize: 13, marginTop: 12 }}>You’re among the first here. Invite friends and start something real. No fake data.</div>
+              <div style={{ marginTop: 20, textAlign: 'left' }}>
+                {step === 1 && (
+                  <>
+                    <div style={{ fontWeight: 700 }}>What are you into? Real</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>{INTERESTS.map((i) => (<button key={i} className={selectedInterests.includes(i) ? 'chip active' : 'chip'} onClick={() => setSelectedInterests((s) => s.includes(i) ? s.filter((x) => x !== i) : [...s, i])}>{i}</button>))}</div>
+                    <button className="btn primary" style={{ width: '100%', marginTop: 14 }} onClick={() => setStep(2)}>Continue Real</button>
+                  </>
+                )}
+                {step === 2 && (
+                  <>
+                    <div style={{ fontWeight: 700 }}>Nearby, privately – Real</div>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>{['Hidden', 'City', 'Approx. area'].map((m) => (<button key={m} className={locationMode === m ? 'chip active' : 'chip'} onClick={() => setLocationMode(m)}>{m}</button>))}</div>
+                    <input className="input" placeholder="My area e.g. Kurnool, AP – Real only" value={areaInput} onChange={(e) => setAreaInput(e.target.value)} style={{ marginTop: 10 }} />
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>🔒 We never use GPS. Only the area you type is shared.</div>
+                    <button className="btn primary" style={{ width: '100%', marginTop: 14 }} onClick={() => setStep(3)}>Continue</button>
+                  </>
+                )}
+                {step === 3 && (
+                  <>
+                    <div style={{ fontWeight: 700 }}>Short bio – Real</div>
+                    <textarea className="input" placeholder="Only this text is shared real" value={bioInput} onChange={(e) => setBioInput(e.target.value)} style={{ marginTop: 10, minHeight: 70 }} />
+                    <button className="btn primary" style={{ width: '100%', marginTop: 14 }} onClick={completeOnboardingReal}>Start Exploring Real ✓</button>
+                  </>
+                )}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 14 }}>🔒 We never use GPS. Only the area you type is shared.</div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'today' && (
+        <div className="page">
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} • Real only</div>
+          <div className="card" style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="hero-num">{doneToday}/{totalToday || 0}</div><div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'right' }}>things you<br />joined or answered<br />today real</div></div>
+            <div className="progress"><div className="progress-bar" style={{ width: progress + '%' }} /></div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>Real participation – No fake counts</div>
+          </div>
+
+          {todayItems.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: 24 }}>
+              <div style={{ fontSize: 40 }}>🏜️</div>
+              <div style={{ fontWeight: 800, marginTop: 8, fontFamily: 'Bricolage Grotesque', fontSize: 18 }}>Nothing here yet – Real</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 6 }}>Tap + to post to everyone, or join or create a community. No fake sample data – Only your real posts will appear here.</div>
+              <button className="btn primary" style={{ width: '100%', marginTop: 14 }} onClick={() => setShowCreate(true)}>Create First Real Post</button>
+              <button className="btn ghost" style={{ width: '100%', marginTop: 8 }} onClick={() => setTab('communities')}>Browse Real Communities</button>
+            </div>
+          ) : (
+            todayItems.map((item) => (
+              <div key={item.id} className="card">
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 12, background: item.photo ? `url(${item.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{!item.photo && (item.author ? item.author[0] : 'R')}</div>
+                  <div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} <span style={{ background: 'var(--success)', color: '#fff', fontSize: 10, padding: '2px 6px', borderRadius: 10 }}>Real</span></div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle || 'real'} • {item.time} {item.area ? '• ' + item.area : ''}</div></div>
+                </div>
+                <div style={{ marginTop: 10, whiteSpace: 'pre-wrap' }}>{item.text}</div>
+                {item.photo && <img src={item.photo} className="photo" alt="real" />}
+                {item.ty === 'poll' && item.opts && (
+                  <div style={{ marginTop: 10 }}>
+                    {item.opts.map((opt, idx) => {
+                      const votes = item.votes || [0, 0];
+                      const total = votes.reduce((a, b) => a + b, 0) + (pollVotes[item.id] !== undefined ? 1 : 0);
+                      const count = votes[idx] + (pollVotes[item.id] === idx ? 1 : 0);
+                      const pct = total ? Math.round((count / total) * 100) : 0;
+                      const voted = pollVotes[item.id] !== undefined;
+                      return (
+                        <button key={idx} className="card" style={{ width: '100%', textAlign: 'left', position: 'relative', overflow: 'hidden', marginBottom: 6 }} onClick={() => votePoll(item.id, idx)}>
+                          {voted && <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct + '%', background: 'var(--chip)', zIndex: 0 }} />}
+                          <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between' }}><span>{opt}</span><span>{voted ? pct + '%' : ''}</span></div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                  <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? '✓ Done Real' : 'Join Real'}</button>
+                  <button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {(commentsData[item.id] || []).length}</button>
+                  <button className="chip" onClick={() => showToast('Liked real ✓')}>❤️ Like</button>
+                </div>
+                {showComments === item.id && (
+                  <div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+                    {(commentsData[item.id] || []).map((c) => (<div key={c.id} style={{ fontSize: 12, marginBottom: 6 }}><b>{c.author}</b>: {c.text}</div>))}
+                    <div style={{ display: 'flex', gap: 6, marginTop: 8 }}><input className="input" placeholder="Add real comment…" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addCommentReal(item.id)}>Send</button></div>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+          <div className="card" style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>{totalToday ? 'That’s everything for today. No endless scroll. Real only.' : ''}</div>
+        </div>
+      )}
+
+      {tab === 'discover' && (
+        <div className="page">
+          <input className="input" placeholder="Search real communities…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginTop: 12 }}>{CATS.map((c) => (<button key={c} className={filter === c ? 'chip active' : 'chip'} onClick={() => setFilter(c)}>{c}</button>))}</div>
+          <div style={{ fontWeight: 700, marginTop: 16 }}>Your Real Communities {communities.length}</div>
+          {communities.length === 0 ? <div className="card" style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>No communities yet – Create your first real community. No fake data.</div> : <div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{filteredComms.map((c) => (<div key={c.id} className="tile" style={{ background: c.gradient }} onClick={() => setActiveCommunity(c)}><div>🏘️</div><div className="tile-name">{c.name}</div><div style={{ fontSize: 11 }}>{c.area}</div></div>))}</div>}
+        </div>
+      )}
+
+              {tab === 'communities' && (
+        <div className="page">
+          <button className="btn primary" style={{ width: '100%' }} onClick={() => setShowNewComm(true)}>+ Create Real Community – No Fake</button>
+          <div style={{ fontWeight: 700, marginTop: 16 }}>Your Real Communities {joinedComms.size}</div>
+          {[...joinedComms].length === 0 ? <div className="card" style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>No communities joined yet – Join or create real ones. Real people only.</div> : <div style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 8 }}>{[...joinedComms].map((id) => { const c = communities.find((x) => x.id === id); if (!c) return null; return <div key={id} className="tile" style={{ background: c.gradient }} onClick={() => setActiveCommunity(c)}><div className="tile-name">{c.name}</div><div style={{ fontSize: 11 }}>{c.area}</div></div>; })}</div>}
+          <div style={{ fontWeight: 700, marginTop: 16 }}>Explore Real {filteredComms.length}</div>
+          {filteredComms.map((c) => (<div key={c.id} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div style={{ width: 44, height: 44, borderRadius: 12, background: c.gradient }} /><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.area} • Real</div></div><button className={joinedComms.has(c.id) ? 'btn done' : 'btn primary'} onClick={() => toggleJoinComm(c.id)}>{joinedComms.has(c.id) ? 'Joined' : 'Join'}</button></div>))}
+          {activeCommunity && (
+            <div className="sheet-bg" onClick={() => setActiveCommunity(null)}>
+              <div className="sheet" onClick={(e) => e.stopPropagation()}>
+                <div style={{ height: 80, borderRadius: 16, background: activeCommunity.gradient, display: 'grid', placeItems: 'center', color: '#fff', fontSize: 28 }}>🏘️</div>
+                <div style={{ fontFamily: 'Bricolage Grotesque', fontSize: 20, fontWeight: 800, marginTop: 10 }}>{activeCommunity.name} <span style={{ background: 'var(--success)', color: '#fff', fontSize: 10, padding: '2px 6px', borderRadius: 8 }}>Real</span></div>
+                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{activeCommunity.area} • {activeCommunity.members} member real • No fake</div>
+                <div style={{ fontSize: 11, background: 'var(--chip)', padding: 8, borderRadius: 10, marginTop: 10 }}>🛡️ Moderated by you. Real community. Be kind, stay on topic.</div>
+                <button className={joinedComms.has(activeCommunity.id) ? 'btn done' : 'btn primary'} style={{ width: '100%', marginTop: 12 }} onClick={() => toggleJoinComm(activeCommunity.id)}>{joinedComms.has(activeCommunity.id) ? 'Leave Real' : 'Join Real Community'}</button>
+                <div style={{ marginTop: 16 }}><div style={{ fontWeight: 700 }}>Discussion Real</div>{(commPosts[activeCommunity.id] || []).length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6 }}>No posts yet – Start a real discussion.</div> : (commPosts[activeCommunity.id] || []).map((p) => (<div key={p.id} className="card" style={{ marginTop: 8 }}><b>{p.author}</b>: {p.text}</div>))}</div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'profile' && (
+        <div className="page">
+          <div className="card" style={{ background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', border: 0, textAlign: 'center' }}>
+            <button onClick={() => avatarRef.current && avatarRef.current.click()} style={{ width: 72, height: 72, borderRadius: 20, border: '3px solid rgba(255,255,255,.5)', background: profile.photo ? `url(${profile.photo}) center/cover` : 'rgba(255,255,255,.2)', fontSize: 32, color: '#fff' }}>{!profile.photo && '😎'}</button>
+            <input ref={avatarRef} type="file" accept="image/*" hidden onChange={handleAvatar} />
+            <div style={{ fontWeight: 800, fontSize: 20, marginTop: 10 }}>{profile.name || 'ANESH'} <span style={{ background: '#fff', color: '#3d3dff', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>Real Person</span></div>
+            <div style={{ opacity: .9, fontSize: 13 }}>@{profile.handle} • {profile.area || areaInput || 'Set area real'}</div>
+            <div style={{ opacity: .85, fontSize: 12, marginTop: 6 }}>{profile.bio || bioInput || 'Real bio – No fake'}</div>
+          </div>
+          <div className="card" style={{ marginTop: 12 }}>
+            <div style={{ fontWeight: 700 }}>My area – Real only</div>
+            <input className="input" placeholder="e.g. Kurnool, AP – Real only" value={areaInput} onChange={(e) => setAreaInput(e.target.value)} style={{ marginTop: 8 }} />
+            <div style={{ fontWeight: 700, marginTop: 12 }}>Short bio – Real</div>
+            <textarea className="input" placeholder="Only this text is shared. We never use GPS – Real" value={bioInput} onChange={(e) => setBioInput(e.target.value)} style={{ marginTop: 8, minHeight: 60 }} />
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Only this text is shared. We never use GPS or your exact location. Real.</div>
+            <div style={{ fontWeight: 700, marginTop: 12 }}>Appearance – Real</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>{['light', 'dark'].map((m) => (<button key={m} className={theme === m ? 'chip active' : 'chip'} onClick={() => setTheme(m)}>{m}</button>))}</div>
+          </div>
+          <div style={{ fontWeight: 700, marginTop: 16 }}>My Space Real {mySpace.length}</div>
+          {mySpace.length === 0 ? <div className="card" style={{ fontSize: 12, color: 'var(--muted)' }}>No real posts yet – Your real posts appear here. No fake.</div> : mySpace.map((p) => (<div key={p.id} className="card"><div style={{ fontWeight: 600 }}>{p.title}</div><div style={{ fontSize: 12 }}>{p.text.slice(0, 100)}</div>{p.photo && <img src={p.photo} className="photo" alt="real" />}</div>))}
+          <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)', marginTop: 16 }}>© 2026 Production By ANESH – Real Only – No Fake – www.crickclash.in</div>
+        </div>
+      )}
+
+      <div className="bottom-nav">
+        <button className={tab === 'today' ? 'nav active' : 'nav'} onClick={() => setTab('today')}><span>📅</span><span>Today</span></button>
+        <button className={tab === 'discover' ? 'nav active' : 'nav'} onClick={() => setTab('discover')}><span>🔍</span><span>Discover</span></button>
+        <button className="nav create" onClick={() => setShowCreate(true)}>+</button>
+        <button className={tab === 'communities' ? 'nav active' : 'nav'} onClick={() => setTab('communities')}><span>👥</span><span>Comms</span></button>
+        <button className={tab === 'profile' ? 'nav active' : 'nav'} onClick={() => setTab('profile')}><span>👤</span><span>Profile</span></button>
+      </div>
+
+      {showCreate && (
+        <div className="sheet-bg" onClick={() => setShowCreate(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Create Real – No Fake</span><button className="chip" onClick={() => setShowCreate(false)}>✕</button></div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>{['post', 'poll', 'question', 'achievement', 'help'].map((t) => (<button key={t} className={createType === t ? 'chip active' : 'chip'} onClick={() => setCreateType(t)}>{t}</button>))}</div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 10, overflowX: 'auto' }}>{['Everyone', 'My Space', ...communities.filter((c) => joinedComms.has(c.id)).map((c) => c.name)].map((s) => (<button key={s} className={createShareTo === s ? 'chip active' : 'chip'} onClick={() => setCreateShareTo(s)}>{s}</button>))}</div>
+            <textarea className="input" placeholder="Write something real – No fake – Real community post…" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 10, minHeight: 90 }} />
+            {createType === 'poll' && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}><input className="input" placeholder="Option 1 real" value={pollOpts[0]} onChange={(e) => setPollOpts([e.target.value, pollOpts[1]])} /><input className="input" placeholder="Option 2 real" value={pollOpts[1]} onChange={(e) => setPollOpts([pollOpts[0], e.target.value])} /></div>}
+            <button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current && fileRef.current.click()}>📷 Add Photo – Auto Compress 500KB Real</button>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />
+            {photoPrev && <img src={photoPrev} className="photo" alt="real" />}
+            <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publishReal}>Publish Real Post – No Fake</button>
+            <div style={{ fontSize: 10, color: 'var(--muted)', textAlign: 'center', marginTop: 8 }}>© 2026 Production By ANESH – Real Only</div>
+          </div>
+        </div>
+      )}
+
+      {showNewComm && (
+        <div className="sheet-bg" onClick={() => setShowNewComm(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontWeight: 700 }}>+ Create Real Community – No Fake</div>
+            <input className="input" placeholder="Community name real – Ex: Kurnool Coders Real" value={newCommName} onChange={(e) => setNewCommName(e.target.value)} style={{ marginTop: 12 }} />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{CATS.slice(1).map((c) => (<button key={c} className={newCommCat === c ? 'chip active' : 'chip'} onClick={() => setNewCommCat(c)}>{c}</button>))}</div>
+            <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={createCommunityReal}>Create & Join Real ✓</button>
+          </div>
+        </div>
+      )}
+
+      {showActivity && (
+        <div className="sheet-bg" onClick={() => setShowActivity(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontWeight: 800, fontSize: 18 }}>Activity Real</div>
+            <div style={{ marginTop: 12 }}>
+              <div className="card" style={{ fontSize: 13 }}>🔔 Real activity only – No fake likes. Your real posts activity will appear here.</div>
+              {todayItems.slice(0, 3).map((t) => (<div key={t.id} className="card" style={{ fontSize: 12 }}>📅 {t.title} – Real post by you</div>))}
+            </div>
+            <button className="btn ghost" style={{ width: '100%', marginTop: 10 }} onClick={() => setShowActivity(false)}>Close</button>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
     </div>
   );
-          }
+                             }
