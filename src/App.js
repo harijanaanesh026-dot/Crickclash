@@ -42,15 +42,6 @@ function showBrowserNotif(title, body) {
   }
 }
 
-function triggerConfetti() {
-  if (typeof document === 'undefined') return;
-  const el = document.createElement('div');
-  el.textContent = '🎉';
-  el.style.cssText = 'position:fixed;top:50%;left:50%;font-size:40px;transform:translate(-50%,-50%) scale(0);animation:pop .6s ease;z-index:999;pointer-events:none';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 600);
-}
-
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('gather_theme') || 'light');
   const [tab, setTab] = useState('today');
@@ -86,9 +77,6 @@ export default function App() {
   const [showInstall, setShowInstall] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'default');
-  const [streak, setStreak] = useState(() => parseInt(localStorage.getItem('gather_streak') || '1'));
-  const [showStories, setShowStories] = useState(null);
-  const [mapMode, setMapMode] = useState(false);
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
@@ -144,7 +132,7 @@ export default function App() {
       if (arr.length === 0) {
         const seed = [
           { name: 'Kurnool Coders', cat: 'Coding', members: 12, gradient: 'linear-gradient(135deg,#3d3dff,#7a5cff)', area: 'Kurnool', trending: true, created: Date.now() },
-          { name: 'Kurnool Cricket', cat: 'Cricket', members: 28, gradient: 'linear-gradient(135deg,#e0457b,#ff7a59)', area: 'Kurnool', trending: true, created: Date.now() }
+          { name: 'Kurnool Cricket', cat: 'Cricket', members: 28, gradient: 'linear-gradient(135deg,#e0457b,#ff7a59)', area: 'Kurnool', trending: true, created: Date.now() - 1000 }
         ];
         seed.forEach(s => push(ref(db, 'communities'), s));
       } else setCommunities(arr);
@@ -176,7 +164,6 @@ export default function App() {
       }
     } else {
       await push(likesRef, { uid: firebaseUser.uid, handle: profile.handle, created: Date.now() });
-      triggerConfetti();
       if (post.authorId !== firebaseUser.uid) {
         await push(ref(db, `notifications/${post.authorId}`), {
           type: 'like', title: 'New like', body: profile.name + ' liked your post',
@@ -210,7 +197,7 @@ export default function App() {
       referral: 'crickclash.in/join/' + handle.trim().toLowerCase(), created: Date.now()
     };
     await set(ref(db, `users/${firebaseUser.uid}`), userData);
-    setProfile(userData); setShowWelcome(false); showToast('Welcome @' + userData.handle); triggerConfetti();
+    setProfile(userData); setShowWelcome(false); showToast('Welcome @' + userData.handle);
   };
 
   const handleLogin = async () => {
@@ -245,14 +232,16 @@ export default function App() {
       area: profile.area, verified: profile.verified, created: Date.now()
     };
     await push(ref(db, 'posts'), post);
-    setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published - Streak +1');
-    const ns = streak + 1; setStreak(ns); localStorage.setItem('gather_streak', ns.toString()); triggerConfetti();
+    setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published');
   };
 
-  // ADDED - OWNER ONLY DELETE - Nee request
+  // OWNER ONLY DELETE - Nee request - Only owner delete cheyagaladu
   const deletePost = async (id) => { 
     const post = todayItems.find(p => p.id === id);
-    if (!post || !firebaseUser || post.authorId !== firebaseUser.uid) { showToast('Only owner can delete'); return; }
+    if (!post || !firebaseUser || post.authorId !== firebaseUser.uid) { 
+      showToast('Only owner can delete'); 
+      return; 
+    }
     if (!window.confirm('Delete your post?')) return; 
     await remove(ref(db, `posts/${id}`)); 
     showToast('Deleted'); 
@@ -292,7 +281,7 @@ export default function App() {
   };
 
   const startReply = (postId, comment) => setReplyTo({ postId, commentId: comment.id, author: comment.author });
-  const toggleJoinToday = (id) => { const s = new Set(joinedToday); if (s.has(id)) s.delete(id); else { s.add(id); triggerConfetti(); const ns = streak + 1; setStreak(ns); localStorage.setItem('gather_streak', ns.toString()); } setJoinedToday(s); };
+  const toggleJoinToday = (id) => { const s = new Set(joinedToday); if (s.has(id)) s.delete(id); else s.add(id); setJoinedToday(s); };
   const toggleJoinComm = (id) => { const s = new Set(joinedComms); if (s.has(id)) s.delete(id); else s.add(id); setJoinedComms(s); };
 
   const createCommunity = async () => {
@@ -303,7 +292,7 @@ export default function App() {
       gradient: grads[communities.length % grads.length], area: profile?.area || 'Kurnool',
       trending: false, created: Date.now()
     };
-    await push(ref(db, 'communities'), c); setNewCommName(''); setShowNewComm(false); showToast('Community created'); triggerConfetti();
+    await push(ref(db, 'communities'), c); setNewCommName(''); setShowNewComm(false); showToast('Community created');
   };
 
   const openEdit = () => { setEditForm({ name: profile.name || '', handle: profile.handle || '', area: profile.area || '', bio: profile.bio || '', igHandle: profile.igHandle || '' }); setShowEditProfile(true); };
@@ -358,60 +347,61 @@ export default function App() {
         :root{ --bg:#f4f5fa; --card:#ffffff; --text:#0f1230; --muted:#656a8a; --accent:#3d3dff; --on-accent:#ffffff; --border:#e3e5f0; --chip:#e9eaf6; --header:rgba(244,245,250,.92); --success:#14a05a; }
         [data-theme="dark"]{ --bg:#0d0f20; --card:#171a34; --text:#eef0ff; --muted:#9a9fc4; --accent:#8c8cff; --on-accent:#0d0f20; --border:#262a4d; --chip:#20244a; --header:rgba(13,15,32,.92); }
         *{box-sizing:border-box} .gather-app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM Sans',system-ui;padding-bottom:90px}
-        .header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--header);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+        .header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--header);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
         .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-family:'Bricolage Grotesque'} .logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);display:grid;place-items:center;color:#fff}
-        .page{padding:16px} .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 2px 12px rgba(0,0,0,.04);transition:.2s} .card:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
+        .page{padding:16px} .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px;margin-bottom:12px}
         .btn{border:0;border-radius:14px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px} .btn.primary{background:var(--accent);color:var(--on-accent)} .btn.ghost{background:var(--chip);color:var(--text)} .btn.done{background:var(--success);color:#fff}
         .chip{border:1px solid var(--border);background:var(--chip);border-radius:20px;padding:8px 14px;font-size:13px;cursor:pointer;min-height:36px;color:var(--text)} .chip.active{background:var(--text);color:var(--bg)}
-        .tile{width:150px;min-width:150px;border-radius:18px;padding:14px;color:#fff} .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;justify-content:space-around;align-items:center;background:var(--header);backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:8px;z-index:30}
+        .tile{width:150px;min-width:150px;border-radius:18px;padding:14px;color:#fff} .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;display:flex;justify-content:space-around;align-items:center;background:var(--header);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:8px;z-index:30}
         .nav{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:10px;min-width:44px;min-height:44px;cursor:pointer} .nav.active{color:var(--text);font-weight:700} .nav.create{width:52px;height:52px;border-radius:18px;background:linear-gradient(135deg,#3d3dff,#ff6a4d);color:#fff;font-size:26px;margin-top:-18px}
-        .hero-num{font-family:'Bricolage Grotesque';font-size:76px;font-weight:800;line-height:.9;background:linear-gradient(135deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent} .progress{height:8px;background:var(--chip);border-radius:20px;overflow:hidden;margin-top:10px} .progress-bar{height:100%;background:linear-gradient(90deg,#3d3dff,#ff6a4d)}
-        .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);z-index:40;display:grid;align-items:end} .sheet{background:var(--card);border-radius:24px 24px 0 0;padding:16px;max-height:88vh;overflow:auto}
+        .hero-num{font-family:'Bricolage Grotesque';font-size:76px;font-weight:800;line-height:.9} .progress{height:8px;background:var(--chip);border-radius:20px;overflow:hidden;margin-top:10px} .progress-bar{height:100%;background:linear-gradient(90deg,#3d3dff,#ff6a4d)}
+        .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:grid;align-items:end} .sheet{background:var(--card);border-radius:24px 24px 0 0;padding:16px;max-height:88vh;overflow:auto}
         .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:13px;z-index:50}
         .input{width:100%;border:1px solid var(--border);background:var(--card);border-radius:14px;padding:12px;color:var(--text)} .photo{width:100%;border-radius:14px;margin-top:10px;max-height:320px;object-fit:cover}
         .welcome{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px}
         .banner{background:linear-gradient(135deg,#3d3dff,#7a5cff);color:#fff;border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
         .banner2{background:linear-gradient(135deg,#ff6a4d,#ff9a5c);color:#fff;border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-        .badge{background:#ff3b30;color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;position:absolute;top:-4px;right:-6px;animation:pulse 1.5s infinite}
-        .story-ring{width:62px;height:62px;border-radius:20px;padding:3px;background:linear-gradient(135deg,#3d3dff,#ff6a4d,#7a5cff);display:grid;place-items:center;cursor:pointer} .story-inner{width:100%;height:100%;border-radius:17px;background:var(--card);display:grid;place-items:center;font-weight:700}
-        .streak-pill{background:linear-gradient(135deg,#ff6a4d,#ffb347);color:#fff;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700}
-        @keyframes pop{0%{transform:translate(-50%,-50%) scale(0)}50%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-50%) scale(1)}} @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+        .badge{background:#ff3b30;color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;position:absolute;top:-4px;right:-6px}
       `}</style>
 
       <div className="header">
         <div className="logo"><div className="logo-mark">G</div>Gather.<span style={{ fontSize: 11, color: 'var(--muted)', marginLeft: 6 }}>@{profile?.handle || '...'}</span></div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          {profile && <div className="streak-pill">🔥 {streak} day</div>}
+        <div style={{ display: 'flex', gap: 6 }}>
           <button className="chip" onClick={toggleTheme}>{theme === 'light' ? '🌙' : '☀️'}</button>
           <button className="chip" style={{ position: 'relative' }} onClick={() => setShowActivity(true)}>🔔{unreadCount > 0 && <span className="badge">{unreadCount}</span>}</button>
         </div>
       </div>
 
-      {showInstall && <div style={{ padding: '12px 16px 0' }}><div className="banner"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Install app - Modern PWA</div><div style={{ fontSize: 11, opacity: .9 }}>Add to home</div></div><button className="btn ghost" style={{ background: '#fff', color: '#3d3dff', padding: '8px 12px', fontSize: 12 }} onClick={handleInstall}>Install</button></div></div>}
-      {notifPerm !== 'granted' && !showWelcome && <div style={{ padding: '12px 16px 0' }}><div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes and comments</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div></div>}
+      {showInstall && (
+        <div style={{ padding: '12px 16px 0' }}>
+          <div className="banner"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Install app</div><div style={{ fontSize: 11, opacity: .9 }}>Add to home screen</div></div><div style={{ display: 'flex', gap: 6 }}><button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff', padding: '8px 12px', fontSize: 12 }} onClick={() => setShowInstall(false)}>Later</button><button className="btn ghost" style={{ background: '#fff', color: '#3d3dff', padding: '8px 12px', fontSize: 12 }} onClick={handleInstall}>Install</button></div></div>
+        </div>
+      )}
+
+      {notifPerm !== 'granted' && !showWelcome && (
+        <div style={{ padding: '12px 16px 0' }}>
+          <div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes and comments</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div>
+        </div>
+      )}
 
       {showWelcome && (
         <div className="welcome">
           <div style={{ width: 360, maxWidth: '92vw' }}>
-            <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14 }}>People near you. 🔥 Growth V3 - Owner secure</div></div>
+            <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14 }}>People near you. Things happening today.</div></div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}><button className={authMode === 'login' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('login')}>Login</button><button className={authMode === 'signup' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('signup')}>Create account</button></div>
             {authMode === 'login' ? (
               <div style={{ marginTop: 16 }}><input className="input" placeholder="Username" value={loginForm.handle} onChange={(e) => setLoginForm({ ...loginForm, handle: e.target.value })} /><input className="input" type="password" placeholder="Password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleLogin}>Continue</button></div>
             ) : (
-              <div style={{ marginTop: 16 }}><input className="input" placeholder="Full name" value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} /><input className="input" placeholder="Username" value={signupForm.handle} onChange={(e) => setSignupForm({ ...signupForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" type="password" placeholder="Password" value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle" value={signupForm.igHandle} onChange={(e) => setSignupForm({ ...signupForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleSignup}>Create account - Owner secure</button></div>
+              <div style={{ marginTop: 16 }}><input className="input" placeholder="Full name" value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} /><input className="input" placeholder="Username" value={signupForm.handle} onChange={(e) => setSignupForm({ ...signupForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" type="password" placeholder="Password" value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle (optional)" value={signupForm.igHandle} onChange={(e) => setSignupForm({ ...signupForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleSignup}>Create account</button></div>
             )}
           </div>
         </div>
       )}
 
-      {tab === 'today' && !showWelcome && (
+      {tab === 'today' && (
         <div className="page">
-          <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 12 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 62 }}><div className="story-ring" onClick={() => setShowCreate(true)}><div className="story-inner" style={{ background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', fontSize: 20 }}>+</div></div><span style={{ fontSize: 10, color: 'var(--muted)' }}>Add</span></div>
-            {communities.slice(0, 6).map((c) => (<div key={c.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: 62 }} onClick={() => setShowStories(c)}><div className="story-ring"><div className="story-inner" style={{ background: c.gradient, color: '#fff' }}>{c.name[0]}</div></div><span style={{ fontSize: 10, color: 'var(--muted)' }}>{c.name.split(' ')[0]}</span></div>))}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--muted)', display: 'flex', justifyContent: 'space-between', marginTop: 8 }}><span>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} • @{profile?.handle}</span><button className="chip" style={{ padding: '2px 8px', fontSize: 10 }} onClick={() => setMapMode(!mapMode)}>{mapMode ? 'List' : 'Map'}</button></div>
-          <div className="card" style={{ marginTop: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="hero-num">{joinedToday.size}/{todayItems.length}</div><div style={{ fontSize: 12, color: 'var(--muted)' }}>joined today • 🔥{streak}</div></div><div className="progress"><div className="progress-bar" style={{ width: (todayItems.length ? Math.round((joinedToday.size / todayItems.length) * 100) : 0) + '%' }} /></div></div>
+          <div style={{ fontSize: 12, color: 'var(--muted)' }}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })} • @{profile?.handle}</div>
+          <div className="card" style={{ marginTop: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="hero-num">{joinedToday.size}/{todayItems.length}</div><div style={{ fontSize: 12, color: 'var(--muted)' }}>joined today</div></div><div className="progress"><div className="progress-bar" style={{ width: (todayItems.length ? Math.round((joinedToday.size / todayItems.length) * 100) : 0) + '%' }} /></div></div>
           {todayItems.length === 0 && <div className="card" style={{ textAlign: 'center', padding: 24 }}><div style={{ fontSize: 32 }}>🏜️</div><div style={{ fontWeight: 700, marginTop: 8 }}>Nothing here yet</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={() => setShowCreate(true)}>Create post</button></div>}
           {todayItems.map((item) => {
             const likes = item.likes || {}; const likeCount = Object.keys(likes).length; const hasLiked = firebaseUser && Object.values(likes).some(l => l.uid === firebaseUser.uid);
@@ -419,7 +409,7 @@ export default function App() {
             const isOwner = firebaseUser && item.authorId === firebaseUser.uid;
             return (
               <div key={item.id} className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area} {isOwner && '• You'}</div></div></div>{isOwner && <button className="chip" style={{ background: '#ff3b30', color: '#fff', border: 0 }} onClick={() => deletePost(item.id)}>Delete</button>}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area} {isOwner && '• You'}</div></div></div>{isOwner && <button className="chip" style={{ background: '#ff3b30', color: '#fff', border: 0 }} onClick={() => deletePost(item.id)}>Delete</button>}</div>
                 <div style={{ marginTop: 10 }}>{item.text}</div>{item.photo && <img src={item.photo} className="photo" alt="" />}
                 <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                   <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? 'Joined' : 'Join'}</button>
@@ -434,7 +424,7 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'discover' && !showWelcome && (
+      {tab === 'discover' && (
         <div className="page">
           <div style={{ fontWeight: 800, fontSize: 22, fontFamily: 'Bricolage Grotesque' }}>Discover</div>
           <input className="input" placeholder="Search communities" value={discoverSearch} onChange={(e) => setDiscoverSearch(e.target.value)} style={{ marginTop: 12 }} />
@@ -445,7 +435,7 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'communities' && !showWelcome && (
+      {tab === 'communities' && (
         <div className="page">
           <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ fontWeight: 800, fontSize: 20, fontFamily: 'Bricolage Grotesque' }}>Communities</div><button className="btn primary" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => setShowNewComm(true)}>+ Create</button></div>
           <div style={{ fontWeight: 700, marginTop: 16 }}>All • {filteredComms.length}</div>
@@ -455,10 +445,10 @@ export default function App() {
 
       {tab === 'profile' && profile && (
         <div className="page">
-          <div className="card" style={{ background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', border: 0, textAlign: 'center' }}>
+          <div className="card" style={{ background: theme === 'dark' ? 'linear-gradient(135deg,#2d2dff,#ff6a4d)' : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', border: 0, textAlign: 'center' }}>
             <button onClick={() => avatarRef.current?.click()} style={{ width: 72, height: 72, borderRadius: 20, border: '3px solid rgba(255,255,255,.5)', background: profile.photo ? `url(${profile.photo}) center/cover` : 'rgba(255,255,255,.2)', fontSize: 32, color: '#fff' }}>{!profile.photo && profile.name[0]}</button>
             <input ref={avatarRef} type="file" accept="image/*" hidden onChange={handleAvatar} />
-            <div style={{ fontWeight: 800, fontSize: 20, marginTop: 10 }}>{profile.name} {profile.verified && <span style={{ background: '#fff', color: '#3d3dff', fontSize: 10, padding: '2px 8px', borderRadius: 10 }}>✓</span>} <span style={{ fontSize: 11, background: '#fff', color: '#ff6a4d', padding: '2px 8px', borderRadius: 10 }}>🔥{streak}</span></div>
+            <div style={{ fontWeight: 800, fontSize: 20, marginTop: 10 }}>{profile.name} {profile.verified && <span style={{ background: '#fff', color: '#3d3dff', fontSize: 10, padding: '2px 8px', borderRadius: 10 }}>✓</span>}</div>
             <div style={{ opacity: .9, fontSize: 13 }}>@{profile.handle} • {profile.area}</div>
             <div style={{ opacity: .85, fontSize: 12, marginTop: 6 }}>{profile.bio || 'No bio yet.'}</div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
@@ -480,14 +470,6 @@ export default function App() {
         <button className={tab === 'profile' ? 'nav active' : 'nav'} onClick={() => setTab('profile')}><span style={{ fontSize: 20 }}>🙂</span><span>Profile</span></button>
       </div>
 
-      {showStories && (
-        <div className="sheet-bg" onClick={() => setShowStories(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ background: showStories.gradient, color: '#fff', textAlign: 'center', minHeight: 300, display: 'grid', placeItems: 'center' }}>
-            <div><div style={{ width: 80, height: 80, borderRadius: 20, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center', fontSize: 32, margin: '0 auto' }}>{showStories.name[0]}</div><div style={{ fontWeight: 800, fontSize: 22, marginTop: 16 }}>{showStories.name}</div><button className="btn ghost" style={{ background: '#fff', color: '#000', marginTop: 20 }} onClick={() => { toggleJoinComm(showStories.id); setShowStories(null); }}>Join now 🚀</button></div>
-          </div>
-        </div>
-      )}
-
       {showCreate && (
         <div className="sheet-bg" onClick={() => setShowCreate(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -496,7 +478,7 @@ export default function App() {
             <button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current?.click()}>Add photo</button>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />
             {photoPrev && <img src={photoPrev} className="photo" alt="" />}
-            <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publish}>Publish - Owner only delete</button>
+            <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publish}>Publish</button>
           </div>
         </div>
       )}
@@ -526,17 +508,48 @@ export default function App() {
         </div>
       )}
 
+      {showDM && (
+        <div className="sheet-bg" onClick={() => setShowDM(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Messages</span><button className="chip" onClick={() => setShowDM(false)}>X</button></div>
+            <div style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Direct messages coming soon.</div>
+          </div>
+        </div>
+      )}
+
       {showActivity && (
         <div className="sheet-bg" onClick={() => setShowActivity(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Notifications {unreadCount > 0 ? '• ' + unreadCount + ' new' : ''}</span><button className="chip" onClick={() => setShowActivity(false)}>X</button></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, alignItems: 'center' }}><span>Notifications {unreadCount > 0 ? '• ' + unreadCount + ' new' : ''}</span><button className="chip" onClick={() => setShowActivity(false)}>X</button></div>
             {notifications.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}><div style={{ fontSize: 32 }}>🔔</div><div style={{ marginTop: 8 }}>No notifications yet</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotif}>Enable push</button></div>
+              <div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}>
+                <div style={{ fontSize: 32 }}>🔔</div>
+                <div style={{ marginTop: 8 }}>No notifications yet</div>
+                <div style={{ fontSize: 11, marginTop: 4 }}>When someone likes or comments your post, you will see here.</div>
+                <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotif}>Enable browser push</button>
+              </div>
             ) : (
-              <div style={{ marginTop: 12 }}><div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><button className="chip" style={{ flex: 1 }} onClick={markAllRead}>Mark all read</button><button className="chip" style={{ flex: 1 }} onClick={clearNotif}>Clear</button></div>
-                {notifications.map((n) => (<div key={n.key} className="card" style={{ background: n.read ? 'var(--card)' : 'var(--chip)', padding: 12 }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 10, background: n.type === 'like' ? '#ff6a4d' : '#3d3dff', display: 'grid', placeItems: 'center', color: '#fff' }}>{n.type === 'like' ? '❤️' : '💬'}</div><div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{n.title}</div><div style={{ fontSize: 12, color: 'var(--muted)' }}>{n.body}</div></div></div></div>))}
+              <div style={{ marginTop: 12 }}>
+                <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                  <button className="chip" style={{ flex: 1 }} onClick={markAllRead}>Mark all read</button>
+                  <button className="chip" style={{ flex: 1 }} onClick={clearNotif}>Clear</button>
+                </div>
+                {notifications.map((n) => (
+                  <div key={n.key} className="card" style={{ background: n.read ? 'var(--card)' : 'var(--chip)', borderColor: n.read ? 'var(--border)' : 'var(--accent)', padding: 12 }}>
+                    <div style={{ display: 'flex', gap: 10 }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, background: n.type === 'like' ? '#ff6a4d' : '#3d3dff', display: 'grid', placeItems: 'center', color: '#fff' }}>{n.type === 'like' ? '❤️' : '💬'}</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 700, fontSize: 13 }}>{n.title}</div>
+                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{n.body}</div>
+                        <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>{new Date(n.created).toLocaleTimeString()} • @{n.handle}</div>
+                      </div>
+                      {!n.read && <div style={{ width: 8, height: 8, borderRadius: 10, background: 'var(--accent)' }} />}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
+            <button className="chip" style={{ width: '100%', marginTop: 12 }} onClick={toggleTheme}>Toggle theme</button>
           </div>
         </div>
       )}
