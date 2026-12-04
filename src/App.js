@@ -79,12 +79,16 @@ export default function App() {
   const [showInstall, setShowInstall] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'default');
-  // DM STATES ADDED
   const [allUsers, setAllUsers] = useState([]);
   const [activeDmUser, setActiveDmUser] = useState(null);
   const [dmMessages, setDmMessages] = useState([]);
   const [dmInput, setDmInput] = useState('');
   const [dmSearch, setDmSearch] = useState('');
+
+  // ANESH ADD ONLY - 3 states
+  const [hiddenPosts, setHiddenPosts] = useState(new Set());
+  const [showReport, setShowReport] = useState(null);
+  const [reportReason, setReportReason] = useState('');
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
@@ -163,7 +167,6 @@ export default function App() {
     return () => unsubNotif();
   }, [firebaseUser]);
 
-  // DM LISTEN - When active user changes
   useEffect(() => {
     if (!firebaseUser || !activeDmUser) { setDmMessages([]); return; }
     const dmId = getDmId(firebaseUser.uid, activeDmUser.uid);
@@ -197,6 +200,27 @@ export default function App() {
         });
       }
     }
+  };
+
+  // ANESH ADD ONLY - Vibe, Not Vibe, Report
+  const toggleVibe = async (post) => {
+    if (!firebaseUser) { showToast('Login first'); return; }
+    const vibeRef = ref(db, `posts/${post.id}/vibes/${firebaseUser.uid}`);
+    const snap = await get(vibeRef);
+    if (snap.exists()) await remove(vibeRef);
+    else await set(vibeRef, { uid: firebaseUser.uid, created: Date.now() });
+  };
+  const toggleNotVibe = async (post) => {
+    if (!firebaseUser) { showToast('Login first'); return; }
+    const r = ref(db, `posts/${post.id}/notVibes/${firebaseUser.uid}`);
+    const s = await get(r);
+    if (s.exists()) { await remove(r); const n = new Set(hiddenPosts); n.delete(post.id); setHiddenPosts(n); }
+    else { await set(r, { uid: firebaseUser.uid, created: Date.now() }); const n = new Set(hiddenPosts); n.add(post.id); setHiddenPosts(n); showToast('Hidden - Not your vibe'); }
+  };
+  const doReport = async (post) => {
+    if (!reportReason) { showToast('Reason select chey'); return; }
+    await push(ref(db, `reports`), { postId: post.id, by: profile.handle, byUid: firebaseUser.uid, reason: reportReason, text: post.text?.slice(0,100), created: Date.now() });
+    setShowReport(null); setReportReason(''); showToast('Reported - Thanks');
   };
 
   const sharePost = async (post) => {
@@ -302,7 +326,6 @@ export default function App() {
     await remove(ref(db, `notifications/${firebaseUser.uid}`)); showToast('Cleared');
   };
 
-  // DM FUNCTIONS ADDED
   const openDm = (user) => {
     if (user.uid === firebaseUser.uid) { showToast('You cannot DM yourself'); return; }
     setActiveDmUser(user);
@@ -321,7 +344,6 @@ export default function App() {
       toUid: activeDmUser.uid,
       created: Date.now()
     });
-    // Notify other user
     await push(ref(db, `notifications/${activeDmUser.uid}`), {
       type: 'comment',
       title: 'New message',
@@ -461,10 +483,14 @@ export default function App() {
           <div className="card" style={{ marginTop: 12 }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><div className="hero-num">{joinedToday.size}/{todayItems.length}</div><div style={{ fontSize: 12, color: 'var(--muted)' }}>joined today</div></div><div className="progress"><div className="progress-bar" style={{ width: (todayItems.length ? Math.round((joinedToday.size / todayItems.length) * 100) : 0) + '%' }} /></div></div>
           {todayItems.length === 0 && <div className="card" style={{ textAlign: 'center', padding: 24 }}><div style={{ fontSize: 32 }}>🏜️</div><div style={{ fontWeight: 700, marginTop: 8 }}>Nothing here yet</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={() => setShowCreate(true)}>Create post</button></div>}
           {todayItems.map((item) => {
+            if (hiddenPosts.has(item.id)) return null;
             const likes = item.likes || {}; const likeCount = Object.keys(likes).length; const hasLiked = firebaseUser && Object.values(likes).some(l => l.uid === firebaseUser.uid);
             const comms = item.comments || {}; const tree = buildCommentTree(comms);
             const isOwner = firebaseUser && item.authorId === firebaseUser.uid;
             const postUser = allUsers.find(u => u.uid === item.authorId);
+            const vibeCount = item.vibes ? Object.keys(item.vibes).length : 0;
+            const hasVibe = item.vibes && firebaseUser && item.vibes[firebaseUser.uid];
+            const hasNotVibe = item.notVibes && firebaseUser && item.notVibes[firebaseUser.uid];
             return (
               <div key={item.id} className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area} {isOwner && '• You'}</div></div></div>{isOwner && <button className="chip" style={{ background: '#ff3b30', color: '#fff', border: 0 }} onClick={() => deletePost(item.id)}>Delete</button>}</div>
@@ -476,6 +502,19 @@ export default function App() {
                   <button className="chip" onClick={() => sharePost(item)}>Share</button>
                   {!isOwner && postUser && <button className="chip" style={{ background: 'var(--text)', color: 'var(--bg)' }} onClick={() => openDm(postUser)}>DM</button>}
                 </div>
+                {/* ANESH ADD ONLY */}
+                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                  <button className={hasVibe ? 'chip active' : 'chip'} style={{ flex: 1, fontWeight: 700 }} onClick={() => toggleVibe(item)}> {hasVibe ? '✓ Vibe' : '↑ Vibe'} {vibeCount > 0 ? `• ${vibeCount}` : ''} </button>
+                  <button className={hasNotVibe ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => toggleNotVibe(item)}> {hasNotVibe ? 'Hidden' : '↓ Not my vibe'} </button>
+                  <button className="chip" onClick={() => setShowReport(showReport===item.id?null:item.id)}>⚑ Report</button>
+                </div>
+                {showReport === item.id && (
+                  <div style={{ marginTop: 8, padding: 10, background: 'var(--chip)', borderRadius: 12, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {['Spam','Abuse','Fake','Not Kurnool'].map(x => <button key={x} className={reportReason===x?'chip active':'chip'} style={{ fontSize: 11 }} onClick={()=>setReportReason(x)}>{x}</button>)}
+                    <button className="btn primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={()=>doReport(item)}>Send</button>
+                    <button className="chip" onClick={()=>setShowReport(null)}>X</button>
+                  </div>
+                )}
                 {showComments === item.id && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
               </div>
             );
@@ -494,7 +533,7 @@ export default function App() {
         </div>
       )}
 
-      {tab === 'communities' && (
+{tab === 'communities' && (
         <div className="page">
           <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ fontWeight: 800, fontSize: 20, fontFamily: 'Bricolage Grotesque' }}>Communities</div><button className="btn primary" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => setShowNewComm(true)}>+ Create</button></div>
           <div style={{ fontWeight: 700, marginTop: 16 }}>All • {filteredComms.length}</div>
@@ -650,4 +689,4 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-        }
+                                                                                                                           }
