@@ -84,11 +84,12 @@ export default function App() {
   const [dmMessages, setDmMessages] = useState([]);
   const [dmInput, setDmInput] = useState('');
   const [dmSearch, setDmSearch] = useState('');
-
-  // ANESH ADD ONLY - 3 states
+  // ADD
   const [hiddenPosts, setHiddenPosts] = useState(new Set());
   const [showReport, setShowReport] = useState(null);
   const [reportReason, setReportReason] = useState('');
+  const [showPostMenu, setShowPostMenu] = useState(null);
+  const [viewUser, setViewUser] = useState(null);
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
@@ -202,7 +203,6 @@ export default function App() {
     }
   };
 
-  // ANESH ADD ONLY - Vibe, Not Vibe, Report
   const toggleVibe = async (post) => {
     if (!firebaseUser) { showToast('Login first'); return; }
     const vibeRef = ref(db, `posts/${post.id}/vibes/${firebaseUser.uid}`);
@@ -240,12 +240,7 @@ export default function App() {
     const { name, handle, password, igHandle, area, bio } = signupForm;
     if (!name.trim() || !handle.trim() || !password.trim()) { showToast('Fill required'); return; }
     if (!firebaseUser) { showToast('Wait...'); return; }
-    const userData = {
-      uid: firebaseUser.uid, name: name.trim(), handle: handle.trim().toLowerCase(),
-      password: password.trim(), igHandle: igHandle.trim(), area: area.trim(),
-      bio: bio.trim(), photo: null, verified: !!igHandle.trim(),
-      referral: 'crickclash.in/join/' + handle.trim().toLowerCase(), created: Date.now()
-    };
+    const userData = { uid: firebaseUser.uid, name: name.trim(), handle: handle.trim().toLowerCase(), password: password.trim(), igHandle: igHandle.trim(), area: area.trim(), bio: bio.trim(), photo: null, verified: !!igHandle.trim(), referral: 'crickclash.in/join/' + handle.trim().toLowerCase(), created: Date.now() };
     await set(ref(db, `users/${firebaseUser.uid}`), userData);
     setProfile(userData); setShowWelcome(false); showToast('Welcome @' + userData.handle);
   };
@@ -276,11 +271,7 @@ export default function App() {
 
   const publish = async () => {
     if (!createText.trim() && !photoPrev) { showToast('Add something'); return; }
-    const post = {
-      title: createText.slice(0, 80), text: createText.slice(0, 500), photo: photoPrev,
-      author: profile.name, handle: profile.handle, authorId: firebaseUser.uid,
-      area: profile.area, verified: profile.verified, created: Date.now()
-    };
+    const post = { title: createText.slice(0, 80), text: createText.slice(0, 500), photo: photoPrev, author: profile.name, handle: profile.handle, authorId: firebaseUser.uid, area: profile.area, verified: profile.verified, created: Date.now() };
     await push(ref(db, 'posts'), post);
     setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published');
   };
@@ -300,10 +291,7 @@ export default function App() {
     await push(ref(db, `posts/${postId}/comments`), comment);
     const post = todayItems.find(p => p.id === postId);
     if (post && post.authorId !== firebaseUser.uid) {
-      await push(ref(db, `notifications/${post.authorId}`), {
-        type: 'comment', title: 'New comment', body: profile.name + ': ' + txt.slice(0, 50),
-        from: profile.name, handle: profile.handle, text: txt.slice(0, 50), postId, created: Date.now(), read: false
-      });
+      await push(ref(db, `notifications/${post.authorId}`), { type: 'comment', title: 'New comment', body: profile.name + ': ' + txt.slice(0, 50), from: profile.name, handle: profile.handle, text: txt.slice(0, 50), postId, created: Date.now(), read: false });
     }
     setCommentInputs((p) => ({ ...p, [postId]: '' })); setReplyTo(null);
   };
@@ -311,91 +299,38 @@ export default function App() {
   const deleteComment = async (postId, commentId) => {
     if (!window.confirm('Delete?')) return;
     const snap = await get(ref(db, `posts/${postId}/comments`)); const val = snap.val() || {};
-    for (const [key, c] of Object.entries(val)) {
-      if (c.id === commentId || c.parentId === commentId) await remove(ref(db, `posts/${postId}/comments/${key}`));
-    }
+    for (const [key, c] of Object.entries(val)) { if (c.id === commentId || c.parentId === commentId) await remove(ref(db, `posts/${postId}/comments/${key}`)); }
   };
 
-  const markAllRead = async () => {
-    for (const n of notifications) { await update(ref(db, `notifications/${firebaseUser.uid}/${n.key}`), { read: true }); }
-    showToast('All marked read');
-  };
-
-  const clearNotif = async () => {
-    if (!window.confirm('Clear all?')) return;
-    await remove(ref(db, `notifications/${firebaseUser.uid}`)); showToast('Cleared');
-  };
-
-  const openDm = (user) => {
-    if (user.uid === firebaseUser.uid) { showToast('You cannot DM yourself'); return; }
-    setActiveDmUser(user);
-    setShowDM(true);
-  };
-
+  const markAllRead = async () => { for (const n of notifications) { await update(ref(db, `notifications/${firebaseUser.uid}/${n.key}`), { read: true }); } showToast('All marked read'); };
+  const clearNotif = async () => { if (!window.confirm('Clear all?')) return; await remove(ref(db, `notifications/${firebaseUser.uid}`)); showToast('Cleared'); };
+  const openDm = (user) => { if (user.uid === firebaseUser.uid) { showToast('You cannot DM yourself'); return; } setActiveDmUser(user); setShowDM(true); };
   const sendDm = async () => {
-    const txt = dmInput.trim();
-    if (!txt || !activeDmUser || !firebaseUser) return;
+    const txt = dmInput.trim(); if (!txt || !activeDmUser || !firebaseUser) return;
     const dmId = getDmId(firebaseUser.uid, activeDmUser.uid);
-    await push(ref(db, `dms/${dmId}`), {
-      text: txt.slice(0, 500),
-      fromUid: firebaseUser.uid,
-      fromName: profile.name,
-      fromHandle: profile.handle,
-      toUid: activeDmUser.uid,
-      created: Date.now()
-    });
-    await push(ref(db, `notifications/${activeDmUser.uid}`), {
-      type: 'comment',
-      title: 'New message',
-      body: profile.name + ': ' + txt.slice(0, 40),
-      from: profile.name,
-      handle: profile.handle,
-      created: Date.now(),
-      read: false
-    });
+    await push(ref(db, `dms/${dmId}`), { text: txt.slice(0, 500), fromUid: firebaseUser.uid, fromName: profile.name, fromHandle: profile.handle, toUid: activeDmUser.uid, created: Date.now() });
+    await push(ref(db, `notifications/${activeDmUser.uid}`), { type: 'comment', title: 'New message', body: profile.name + ': ' + txt.slice(0, 40), from: profile.name, handle: profile.handle, created: Date.now(), read: false });
     setDmInput('');
   };
-
   const startReply = (postId, comment) => setReplyTo({ postId, commentId: comment.id, author: comment.author });
   const toggleJoinToday = (id) => { const s = new Set(joinedToday); if (s.has(id)) s.delete(id); else s.add(id); setJoinedToday(s); };
   const toggleJoinComm = (id) => { const s = new Set(joinedComms); if (s.has(id)) s.delete(id); else s.add(id); setJoinedComms(s); };
-
   const createCommunity = async () => {
     if (!newCommName.trim()) { showToast('Enter name'); return; }
     const grads = ['linear-gradient(135deg,#3d3dff,#7a5cff)', 'linear-gradient(135deg,#0fa968,#16c4b5)', 'linear-gradient(135deg,#e0457b,#ff7a59)'];
-    const c = {
-      name: newCommName.trim(), cat: newCommCat, members: 1,
-      gradient: grads[communities.length % grads.length], area: profile?.area || 'Kurnool',
-      trending: false, created: Date.now()
-    };
+    const c = { name: newCommName.trim(), cat: newCommCat, members: 1, gradient: grads[communities.length % grads.length], area: profile?.area || 'Kurnool', trending: false, created: Date.now() };
     await push(ref(db, 'communities'), c); setNewCommName(''); setShowNewComm(false); showToast('Community created');
   };
-
   const openEdit = () => { setEditForm({ name: profile.name || '', handle: profile.handle || '', area: profile.area || '', bio: profile.bio || '', igHandle: profile.igHandle || '' }); setShowEditProfile(true); };
-
   const saveEdit = async () => {
     if (!editForm.name.trim()) { showToast('Add name'); return; }
-    const updated = {
-      ...profile, name: editForm.name.trim(), handle: editForm.handle.trim().toLowerCase(),
-      area: editForm.area.trim(), bio: editForm.bio.trim(), igHandle: editForm.igHandle.trim(),
-      verified: !!editForm.igHandle.trim()
-    };
+    const updated = { ...profile, name: editForm.name.trim(), handle: editForm.handle.trim().toLowerCase(), area: editForm.area.trim(), bio: editForm.bio.trim(), igHandle: editForm.igHandle.trim(), verified: !!editForm.igHandle.trim() };
     await update(ref(db, `users/${firebaseUser.uid}`), updated);
     setProfile(updated); setShowEditProfile(false); showToast('Profile updated');
   };
 
-  const filteredComms = communities.filter(c => {
-    const byCat = filter === 'All' || c.cat === filter;
-    const bySearch = !search || c.name.toLowerCase().includes(search.toLowerCase());
-    return byCat && bySearch;
-  });
-
-  const discoverFiltered = communities.filter(c => {
-    const byCat = discoverCat === 'All' || c.cat === discoverCat;
-    const bySearch = !discoverSearch || c.name.toLowerCase().includes(discoverSearch.toLowerCase());
-    return byCat && bySearch;
-  });
-
+  const filteredComms = communities.filter(c => { const byCat = filter === 'All' || c.cat === filter; const bySearch = !search || c.name.toLowerCase().includes(search.toLowerCase()); return byCat && bySearch; });
+  const discoverFiltered = communities.filter(c => { const byCat = discoverCat === 'All' || c.cat === discoverCat; const bySearch = !discoverSearch || c.name.toLowerCase().includes(discoverSearch.toLowerCase()); return byCat && bySearch; });
   const trendingComms = communities.filter(c => c.trending);
   const unreadCount = notifications.filter(n => !n.read).length;
   const filteredDmUsers = allUsers.filter(u => u.uid !== firebaseUser?.uid && (!dmSearch || u.name.toLowerCase().includes(dmSearch.toLowerCase()) || u.handle.toLowerCase().includes(dmSearch.toLowerCase())));
@@ -451,28 +386,15 @@ export default function App() {
         </div>
       </div>
 
-      {showInstall && (
-        <div style={{ padding: '12px 16px 0' }}>
-          <div className="banner"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Install app</div><div style={{ fontSize: 11, opacity: .9 }}>Add to home screen</div></div><div style={{ display: 'flex', gap: 6 }}><button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff', padding: '8px 12px', fontSize: 12 }} onClick={() => setShowInstall(false)}>Later</button><button className="btn ghost" style={{ background: '#fff', color: '#3d3dff', padding: '8px 12px', fontSize: 12 }} onClick={handleInstall}>Install</button></div></div>
-        </div>
-      )}
-
-      {notifPerm !== 'granted' && !showWelcome && (
-        <div style={{ padding: '12px 16px 0' }}>
-          <div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes, comments, DMs</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div>
-        </div>
-      )}
+      {showInstall && (<div style={{ padding: '12px 16px 0' }}><div className="banner"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Install app</div><div style={{ fontSize: 11, opacity: .9 }}>Add to home screen</div></div><div style={{ display: 'flex', gap: 6 }}><button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff', padding: '8px 12px', fontSize: 12 }} onClick={() => setShowInstall(false)}>Later</button><button className="btn ghost" style={{ background: '#fff', color: '#3d3dff', padding: '8px 12px', fontSize: 12 }} onClick={handleInstall}>Install</button></div></div></div>)}
+      {notifPerm !== 'granted' && !showWelcome && (<div style={{ padding: '12px 16px 0' }}><div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes, comments, DMs</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div></div>)}
 
       {showWelcome && (
         <div className="welcome">
           <div style={{ width: 360, maxWidth: '92vw' }}>
             <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14 }}>People near you. DM added.</div></div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}><button className={authMode === 'login' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('login')}>Login</button><button className={authMode === 'signup' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('signup')}>Create account</button></div>
-            {authMode === 'login' ? (
-              <div style={{ marginTop: 16 }}><input className="input" placeholder="Username" value={loginForm.handle} onChange={(e) => setLoginForm({ ...loginForm, handle: e.target.value })} /><input className="input" type="password" placeholder="Password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleLogin}>Continue</button></div>
-            ) : (
-              <div style={{ marginTop: 16 }}><input className="input" placeholder="Full name" value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} /><input className="input" placeholder="Username" value={signupForm.handle} onChange={(e) => setSignupForm({ ...signupForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" type="password" placeholder="Password" value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle (optional)" value={signupForm.igHandle} onChange={(e) => setSignupForm({ ...signupForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleSignup}>Create account</button></div>
-            )}
+            {authMode === 'login' ? (<div style={{ marginTop: 16 }}><input className="input" placeholder="Username" value={loginForm.handle} onChange={(e) => setLoginForm({ ...loginForm, handle: e.target.value })} /><input className="input" type="password" placeholder="Password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleLogin}>Continue</button></div>) : (<div style={{ marginTop: 16 }}><input className="input" placeholder="Full name" value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })} /><input className="input" placeholder="Username" value={signupForm.handle} onChange={(e) => setSignupForm({ ...signupForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" type="password" placeholder="Password" value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle (optional)" value={signupForm.igHandle} onChange={(e) => setSignupForm({ ...signupForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleSignup}>Create account</button></div>)}
           </div>
         </div>
       )}
@@ -492,30 +414,35 @@ export default function App() {
             const hasVibe = item.vibes && firebaseUser && item.vibes[firebaseUser.uid];
             const hasNotVibe = item.notVibes && firebaseUser && item.notVibes[firebaseUser.uid];
             return (
-              <div key={item.id} className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area} {isOwner && '• You'}</div></div></div>{isOwner && <button className="chip" style={{ background: '#ff3b30', color: '#fff', border: 0 }} onClick={() => deletePost(item.id)}>Delete</button>}</div>
-                <div style={{ marginTop: 10 }}>{item.text}</div>{item.photo && <img src={item.photo} className="photo" alt="" />}
-                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  <button className={joinedToday.has(item.id) ? 'btn done' : 'btn ghost'} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id) ? 'Joined' : 'Join'}</button>
-                  <button className={hasLiked ? 'chip active' : 'chip'} onClick={() => toggleLike(item)}>❤️ {likeCount > 0 ? likeCount : 'Like'}</button>
-                  <button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {Object.keys(comms).length}</button>
-                  <button className="chip" onClick={() => sharePost(item)}>Share</button>
-                  {!isOwner && postUser && <button className="chip" style={{ background: 'var(--text)', color: 'var(--bg)' }} onClick={() => openDm(postUser)}>DM</button>}
-                </div>
-                {/* ANESH ADD ONLY */}
-                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                  <button className={hasVibe ? 'chip active' : 'chip'} style={{ flex: 1, fontWeight: 700 }} onClick={() => toggleVibe(item)}> {hasVibe ? '✓ Vibe' : '↑ Vibe'} {vibeCount > 0 ? `• ${vibeCount}` : ''} </button>
-                  <button className={hasNotVibe ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => toggleNotVibe(item)}> {hasNotVibe ? 'Hidden' : '↓ Not my vibe'} </button>
-                  <button className="chip" onClick={() => setShowReport(showReport===item.id?null:item.id)}>⚑ Report</button>
-                </div>
-                {showReport === item.id && (
-                  <div style={{ marginTop: 8, padding: 10, background: 'var(--chip)', borderRadius: 12, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {['Spam','Abuse','Fake','Not Kurnool'].map(x => <button key={x} className={reportReason===x?'chip active':'chip'} style={{ fontSize: 11 }} onClick={()=>setReportReason(x)}>{x}</button>)}
-                    <button className="btn primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={()=>doReport(item)}>Send</button>
-                    <button className="chip" onClick={()=>setShowReport(null)}>X</button>
+              <div key={item.id} className="card" style={{ padding: 0, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 14px' }}>
+                  <div style={{ display: 'flex', gap: 10, cursor: 'pointer' }} onClick={() => postUser && setViewUser(postUser)}>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: postUser?.photo ? `url(${postUser.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800 }}>{!postUser?.photo && item.author[0]}</div>
+                    <div><div style={{ fontWeight: 800, display: 'flex', gap: 6, fontSize: 14 }}>{item.author} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area}</div></div>
                   </div>
-                )}
-                {showComments === item.id && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
+                  <div style={{ position: 'relative' }}>
+                    <button className="chip" style={{ padding: '6px 12px', fontWeight: 800 }} onClick={() => setShowPostMenu(showPostMenu===item.id?null:item.id)}>•••</button>
+                    {showPostMenu===item.id && (
+                      <div style={{ position: 'absolute', right: 0, top: 36, background: 'var(--card)', border: '1.5px solid var(--border)', borderRadius: 16, padding: 6, width: 180, zIndex: 10, boxShadow: '0 10px 30px rgba(0,0,0,.15)' }}>
+                        <button className="btn ghost" style={{ width: '100%', justifyContent: 'flex-start', fontSize: 13 }} onClick={()=>{ toggleVibe(item); setShowPostMenu(null); }}>{hasVibe?'✓ My Vibe':'↑ My Vibe'} {vibeCount>0?`• ${vibeCount}`:''}</button>
+                        <button className="btn ghost" style={{ width: '100%', justifyContent: 'flex-start', fontSize: 13 }} onClick={()=>{ toggleNotVibe(item); setShowPostMenu(null); }}>{hasNotVibe?'Hidden':'↓ Not my vibe'}</button>
+                        <div style={{ height: 1, background: 'var(--border)', margin: '6px 0' }} />
+                        <button className="btn ghost" style={{ width: '100%', justifyContent: 'flex-start', fontSize: 13, color: '#ff3b30' }} onClick={()=>{ setShowReport(item.id); setShowPostMenu(null); }}>⚑ Report</button>
+                        {isOwner && <button className="btn ghost" style={{ width: '100%', justifyContent: 'flex-start', fontSize: 13, color: '#ff3b30' }} onClick={()=>{ deletePost(item.id); setShowPostMenu(null); }}>🗑 Delete</button>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div style={{ padding: '0 14px' }}><div style={{ fontSize: 14, lineHeight: 1.4 }}>{item.text}</div></div>
+                {item.photo && <img src={item.photo} className="photo" alt="" style={{ borderRadius: 0, marginTop: 10 }} />}
+                <div style={{ display: 'flex', gap: 0, padding: '10px 8px', borderTop: '1px solid var(--border)', marginTop: 10 }}>
+                  <button style={{ flex: 1, border: 0, background: 'transparent', display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: joinedToday.has(item.id)?700:500, color: joinedToday.has(item.id)?'var(--success)':'var(--text)', cursor: 'pointer', minHeight: 36 }} onClick={() => toggleJoinToday(item.id)}>{joinedToday.has(item.id)?'✓ Joined':'○ Join'}</button>
+                  <button style={{ flex: 1, border: 0, background: 'transparent', display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: hasLiked?700:500, color: hasLiked?'#ff3b30':'var(--text)', cursor: 'pointer', minHeight: 36 }} onClick={() => toggleLike(item)}>❤️ {likeCount>0?likeCount:'Like'}</button>
+                  <button style={{ flex: 1, border: 0, background: 'transparent', display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 500, color: 'var(--text)', cursor: 'pointer', minHeight: 36 }} onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {Object.keys(comms).length||'Comment'}</button>
+                  <button style={{ flex: 1, border: 0, background: 'transparent', display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 500, color: 'var(--text)', cursor: 'pointer', minHeight: 36 }} onClick={() => sharePost(item)}>↗ Share</button>
+                </div>
+                {showReport === item.id && (<div style={{ margin: '0 14px 12px', padding: 10, background: 'var(--chip)', borderRadius: 12, display: 'flex', gap: 6, flexWrap: 'wrap' }}>{['Spam','Abuse','Fake','Not Kurnool'].map(x => <button key={x} className={reportReason===x?'chip active':'chip'} style={{ fontSize: 11 }} onClick={()=>setReportReason(x)}>{x}</button>)}<button className="btn primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={()=>doReport(item)}>Send</button><button className="chip" onClick={()=>setShowReport(null)}>X</button></div>)}
+                {showComments === item.id && (<div style={{ margin: '0 14px 12px', borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
               </div>
             );
           })}
@@ -533,7 +460,7 @@ export default function App() {
         </div>
       )}
 
-{tab === 'communities' && (
+      {tab === 'communities' && (
         <div className="page">
           <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ fontWeight: 800, fontSize: 20, fontFamily: 'Bricolage Grotesque' }}>Communities</div><button className="btn primary" style={{ padding: '8px 14px', fontSize: 13 }} onClick={() => setShowNewComm(true)}>+ Create</button></div>
           <div style={{ fontWeight: 700, marginTop: 16 }}>All • {filteredComms.length}</div>
@@ -568,120 +495,32 @@ export default function App() {
         <button className={tab === 'profile' ? 'nav active' : 'nav'} onClick={() => setTab('profile')}><span style={{ fontSize: 20 }}>🙂</span><span>Profile</span></button>
       </div>
 
-      {showCreate && (
-        <div className="sheet-bg" onClick={() => setShowCreate(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>New post</span><button className="chip" onClick={() => setShowCreate(false)}>X</button></div>
-            <textarea className="input" placeholder="What is happening today?" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 12, minHeight: 90 }} />
-            <button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current?.click()}>Add photo</button>
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />
-            {photoPrev && <img src={photoPrev} className="photo" alt="" />}
-            <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publish}>Publish</button>
-          </div>
-        </div>
-      )}
-
-      {showNewComm && (
-        <div className="sheet-bg" onClick={() => setShowNewComm(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontWeight: 700 }}>Create community</div>
-            <input className="input" placeholder="Name" value={newCommName} onChange={(e) => setNewCommName(e.target.value)} style={{ marginTop: 12 }} />
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{CATS.slice(1).map((c) => (<button key={c} className={newCommCat === c ? 'chip active' : 'chip'} onClick={() => setNewCommCat(c)}>{c}</button>))}</div>
-            <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={createCommunity}>Create</button>
-          </div>
-        </div>
-      )}
-
-      {showEditProfile && (
-        <div className="sheet-bg" onClick={() => setShowEditProfile(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>Edit profile</div>
-            <input className="input" placeholder="Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={{ marginTop: 12 }} />
-            <input className="input" placeholder="Username" value={editForm.handle} onChange={(e) => setEditForm({ ...editForm, handle: e.target.value })} style={{ marginTop: 8 }} />
-            <input className="input" placeholder="Instagram handle" value={editForm.igHandle} onChange={(e) => setEditForm({ ...editForm, igHandle: e.target.value })} style={{ marginTop: 8 }} />
-            <input className="input" placeholder="Area" value={editForm.area} onChange={(e) => setEditForm({ ...editForm, area: e.target.value })} style={{ marginTop: 8 }} />
-            <textarea className="input" placeholder="Bio" value={editForm.bio} onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })} style={{ marginTop: 8, minHeight: 60 }} />
-            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}><button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowEditProfile(false)}>Cancel</button><button className="btn primary" style={{ flex: 1 }} onClick={saveEdit}>Save</button></div>
-          </div>
-        </div>
-      )}
+      {showCreate && (<div className="sheet-bg" onClick={() => setShowCreate(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>New post</span><button className="chip" onClick={() => setShowCreate(false)}>X</button></div><textarea className="input" placeholder="What is happening today?" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 12, minHeight: 90 }} /><button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current?.click()}>Add photo</button><input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />{photoPrev && <img src={photoPrev} className="photo" alt="" />}<button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publish}>Publish</button></div></div>)}
+      {showNewComm && (<div className="sheet-bg" onClick={() => setShowNewComm(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ fontWeight: 700 }}>Create community</div><input className="input" placeholder="Name" value={newCommName} onChange={(e) => setNewCommName(e.target.value)} style={{ marginTop: 12 }} /><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{CATS.slice(1).map((c) => (<button key={c} className={newCommCat === c ? 'chip active' : 'chip'} onClick={() => setNewCommCat(c)}>{c}</button>))}</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={createCommunity}>Create</button></div></div>)}
+      {showEditProfile && (<div className="sheet-bg" onClick={() => setShowEditProfile(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ fontWeight: 700, fontSize: 18 }}>Edit profile</div><input className="input" placeholder="Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={{ marginTop: 12 }} /><input className="input" placeholder="Username" value={editForm.handle} onChange={(e) => setEditForm({ ...editForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle" value={editForm.igHandle} onChange={(e) => setEditForm({ ...editForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={editForm.area} onChange={(e) => setEditForm({ ...editForm, area: e.target.value })} style={{ marginTop: 8 }} /><textarea className="input" placeholder="Bio" value={editForm.bio} onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })} style={{ marginTop: 8, minHeight: 60 }} /><div style={{ display: 'flex', gap: 8, marginTop: 16 }}><button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowEditProfile(false)}>Cancel</button><button className="btn primary" style={{ flex: 1 }} onClick={saveEdit}>Save</button></div></div></div>)}
 
       {showDM && (
         <div className="sheet-bg" onClick={() => setShowDM(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ height: '88vh', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
-            {!activeDmUser ? (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, padding: 16, borderBottom: '1px solid var(--border)' }}><span>Messages • {allUsers.length - 1} users</span><button className="chip" onClick={() => setShowDM(false)}>X</button></div>
-                <div style={{ padding: 12 }}><input className="input" placeholder="Search users - Kurnool" value={dmSearch} onChange={(e)=>setDmSearch(e.target.value)} /></div>
-                <div style={{ flex: 1, overflowY: 'auto', padding: 12 }}>
-                  {filteredDmUsers.length === 0 ? <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 20 }}>No users found - Invite friends via crickclash.in/join/{profile?.handle}</div> : filteredDmUsers.map(u => (
-                    <div key={u.uid} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => setActiveDmUser(u)}>
-                      <div style={{ width: 44, height: 44, borderRadius: 12, background: u.photo ? `url(${u.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700 }}>{!u.photo && u.name[0]}</div>
-                      <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{u.name} {u.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{u.handle} • {u.area}</div></div>
-                      <button className="btn primary" style={{ padding: '6px 12px', fontSize: 12 }}>Chat</button>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderBottom: '1px solid var(--border)', background: 'var(--card)' }}>
-                  <button className="chip" onClick={() => setActiveDmUser(null)}>←</button>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: activeDmUser.photo ? `url(${activeDmUser.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', display: 'grid', placeItems: 'center', color: '#fff' }}>{!activeDmUser.photo && activeDmUser.name[0]}</div>
-                  <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{activeDmUser.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{activeDmUser.handle} • online</div></div>
-                  <button className="chip" onClick={() => setShowDM(false)}>X</button>
-                </div>
-                <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg)' }}>
-                  {dmMessages.length === 0 ? <div style={{ textAlign: 'center', color: 'var(--muted)', marginTop: 40 }}><div style={{ fontSize: 32 }}>💬</div><div style={{ marginTop: 8 }}>No messages yet</div><div style={{ fontSize: 11 }}>Say hi to {activeDmUser.name}</div></div> : dmMessages.map(m => (
-                    <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.fromUid === firebaseUser.uid ? 'flex-end' : 'flex-start' }}>
-                      <div className={`dm-bubble ${m.fromUid === firebaseUser.uid ? 'dm-me' : 'dm-them'}`}>{m.text}</div>
-                      <div style={{ fontSize: 9, color: 'var(--muted)', marginTop: 2 }}>{new Date(m.created).toLocaleTimeString()}</div>
-                    </div>
-                  ))}
-                  <div ref={dmEndRef} />
-                </div>
-                <div style={{ padding: 12, borderTop: '1px solid var(--border)', display: 'flex', gap: 8, background: 'var(--card)' }}>
-                  <input className="input" placeholder={`Message ${activeDmUser.name}...`} value={dmInput} onChange={(e)=>setDmInput(e.target.value)} onKeyDown={(e)=>{ if(e.key==='Enter') sendDm(); }} style={{ flex: 1 }} />
-                  <button className="btn primary" onClick={sendDm}>Send</button>
-                </div>
-              </>
-            )}
+            {!activeDmUser ? (<><div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, padding: 16, borderBottom: '1px solid var(--border)' }}><span>Messages • {allUsers.length - 1} users</span><button className="chip" onClick={() => setShowDM(false)}>X</button></div><div style={{ padding: 12 }}><input className="input" placeholder="Search users - Kurnool" value={dmSearch} onChange={(e)=>setDmSearch(e.target.value)} /></div><div style={{ flex: 1, overflowY: 'auto', padding: 12 }}>{filteredDmUsers.length === 0 ? <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 20 }}>No users found</div> : filteredDmUsers.map(u => (<div key={u.uid} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => setActiveDmUser(u)}><div style={{ width: 44, height: 44, borderRadius: 12, background: u.photo ? `url(${u.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700 }}>{!u.photo && u.name[0]}</div><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{u.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{u.handle} • {u.area}</div></div><button className="btn primary" style={{ padding: '6px 12px', fontSize: 12 }}>Chat</button></div>))}</div></>) : (<><div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderBottom: '1px solid var(--border)', background: 'var(--card)' }}><button className="chip" onClick={() => setActiveDmUser(null)}>←</button><div style={{ width: 36, height: 36, borderRadius: 10, background: activeDmUser.photo ? `url(${activeDmUser.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', display: 'grid', placeItems: 'center', color: '#fff' }}>{!activeDmUser.photo && activeDmUser.name[0]}</div><div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{activeDmUser.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{activeDmUser.handle} • online</div></div><button className="chip" onClick={() => setShowDM(false)}>X</button></div><div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg)' }}>{dmMessages.length === 0 ? <div style={{ textAlign: 'center', color: 'var(--muted)', marginTop: 40 }}><div style={{ fontSize: 32 }}>💬</div><div style={{ marginTop: 8 }}>No messages yet</div></div> : dmMessages.map(m => (<div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.fromUid === firebaseUser.uid ? 'flex-end' : 'flex-start' }}><div className={`dm-bubble ${m.fromUid === firebaseUser.uid ? 'dm-me' : 'dm-them'}`}>{m.text}</div><div style={{ fontSize: 9, color: 'var(--muted)', marginTop: 2 }}>{new Date(m.created).toLocaleTimeString()}</div></div>))}<div ref={dmEndRef} /></div><div style={{ padding: 12, borderTop: '1px solid var(--border)', display: 'flex', gap: 8, background: 'var(--card)' }}><input className="input" placeholder={`Message ${activeDmUser.name}...`} value={dmInput} onChange={(e)=>setDmInput(e.target.value)} onKeyDown={(e)=>{ if(e.key==='Enter') sendDm(); }} style={{ flex: 1 }} /><button className="btn primary" onClick={sendDm}>Send</button></div></>)}
           </div>
         </div>
       )}
 
-      {showActivity && (
-        <div className="sheet-bg" onClick={() => setShowActivity(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, alignItems: 'center' }}><span>Notifications {unreadCount > 0 ? '• ' + unreadCount + ' new' : ''}</span><button className="chip" onClick={() => setShowActivity(false)}>X</button></div>
-            {notifications.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}>
-                <div style={{ fontSize: 32 }}>🔔</div>
-                <div style={{ marginTop: 8 }}>No notifications yet</div>
-                <div style={{ fontSize: 11, marginTop: 4 }}>When someone likes or DMs you, you will see here.</div>
-                <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotif}>Enable browser push</button>
-              </div>
-            ) : (
-              <div style={{ marginTop: 12 }}>
-                <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                  <button className="chip" style={{ flex: 1 }} onClick={markAllRead}>Mark all read</button>
-                  <button className="chip" style={{ flex: 1 }} onClick={clearNotif}>Clear</button>
-                </div>
-                {notifications.map((n) => (
-                  <div key={n.key} className="card" style={{ background: n.read ? 'var(--card)' : 'var(--chip)', borderColor: n.read ? 'var(--border)' : 'var(--accent)', padding: 12 }}>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                      <div style={{ width: 36, height: 36, borderRadius: 10, background: n.type === 'like' ? '#ff6a4d' : '#3d3dff', display: 'grid', placeItems: 'center', color: '#fff' }}>{n.type === 'like' ? '❤️' : '💬'}</div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13 }}>{n.title}</div>
-                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{n.body}</div>
-                        <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>{new Date(n.created).toLocaleTimeString()} • @{n.handle}</div>
-                      </div>
-                      {!n.read && <div style={{ width: 8, height: 8, borderRadius: 10, background: 'var(--accent)' }} />}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+      {showActivity && (<div className="sheet-bg" onClick={() => setShowActivity(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, alignItems: 'center' }}><span>Notifications {unreadCount > 0 ? '• ' + unreadCount + ' new' : ''}</span><button className="chip" onClick={() => setShowActivity(false)}>X</button></div>{notifications.length === 0 ? (<div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}><div style={{ fontSize: 32 }}>🔔</div><div style={{ marginTop: 8 }}>No notifications yet</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotif}>Enable browser push</button></div>) : (<div style={{ marginTop: 12 }}><div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><button className="chip" style={{ flex: 1 }} onClick={markAllRead}>Mark all read</button><button className="chip" style={{ flex: 1 }} onClick={clearNotif}>Clear</button></div>{notifications.map((n) => (<div key={n.key} className="card" style={{ background: n.read ? 'var(--card)' : 'var(--chip)', borderColor: n.read ? 'var(--border)' : 'var(--accent)', padding: 12 }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 10, background: n.type === 'like' ? '#ff6a4d' : '#3d3dff', display: 'grid', placeItems: 'center', color: '#fff' }}>{n.type === 'like' ? '❤️' : '💬'}</div><div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{n.title}</div><div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{n.body}</div><div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 4 }}>{new Date(n.created).toLocaleTimeString()} • @{n.handle}</div></div>{!n.read && <div style={{ width: 8, height: 8, borderRadius: 10, background: 'var(--accent)' }} />}</div></div>))}</div>)}</div></div>)}
+
+      {viewUser && (
+        <div className="sheet-bg" onClick={() => setViewUser(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center' }}>
+            <div style={{ width: 72, height: 72, borderRadius: 20, background: viewUser.photo ? `url(${viewUser.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', margin: '0 auto', display: 'grid', placeItems: 'center', color: '#fff', fontSize: 28, fontWeight: 800 }}>{!viewUser.photo && viewUser.name[0]}</div>
+            <div style={{ fontWeight: 800, fontSize: 20, marginTop: 12 }}>{viewUser.name} {viewUser.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 10, padding: '2px 8px', borderRadius: 10 }}>✓</span>}</div>
+            <div style={{ color: 'var(--muted)', fontSize: 13 }}>@{viewUser.handle} • {viewUser.area}</div>
+            <div style={{ fontSize: 12, marginTop: 8 }}>{viewUser.bio || 'No bio'}</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+              <button className="btn ghost" style={{ flex: 1 }} onClick={() => setViewUser(null)}>Close</button>
+              {viewUser.uid !== firebaseUser?.uid && <button className="btn primary" style={{ flex: 1 }} onClick={() => { setViewUser(null); openDm(viewUser); }}>DM 💬</button>}
+            </div>
+            <div style={{ marginTop: 12, fontSize: 11, background: 'var(--chip)', padding: '8px 12px', borderRadius: 12, display: 'inline-block' }}>crickclash.in/join/{viewUser.handle}</div>
           </div>
         </div>
       )}
@@ -689,4 +528,4 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-                                                                                                                           }
+        }
