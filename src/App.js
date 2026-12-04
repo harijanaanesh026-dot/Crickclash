@@ -42,6 +42,8 @@ function showBrowserNotif(title, body) {
   }
 }
 
+function getDmId(uid1, uid2) { return [uid1, uid2].sort().join('_'); }
+
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('gather_theme') || 'light');
   const [tab, setTab] = useState('today');
@@ -77,9 +79,16 @@ export default function App() {
   const [showInstall, setShowInstall] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'default');
+  // DM STATES ADDED
+  const [allUsers, setAllUsers] = useState([]);
+  const [activeDmUser, setActiveDmUser] = useState(null);
+  const [dmMessages, setDmMessages] = useState([]);
+  const [dmInput, setDmInput] = useState('');
+  const [dmSearch, setDmSearch] = useState('');
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
+  const dmEndRef = useRef(null);
   const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2500); };
 
   useEffect(() => {
@@ -137,7 +146,11 @@ export default function App() {
         seed.forEach(s => push(ref(db, 'communities'), s));
       } else setCommunities(arr);
     });
-    return () => { unsubPosts(); unsubComms(); };
+    const unsubUsers = onValue(ref(db, 'users'), (snap) => {
+      const val = snap.val() || {};
+      setAllUsers(Object.values(val));
+    });
+    return () => { unsubPosts(); unsubComms(); unsubUsers(); };
   }, []);
 
   useEffect(() => {
@@ -149,6 +162,19 @@ export default function App() {
     });
     return () => unsubNotif();
   }, [firebaseUser]);
+
+  // DM LISTEN - When active user changes
+  useEffect(() => {
+    if (!firebaseUser || !activeDmUser) { setDmMessages([]); return; }
+    const dmId = getDmId(firebaseUser.uid, activeDmUser.uid);
+    const unsub = onValue(ref(db, `dms/${dmId}`), (snap) => {
+      const val = snap.val() || {};
+      const arr = Object.entries(val).map(([id, data]) => ({ id, ...data })).sort((a,b)=>a.created-b.created);
+      setDmMessages(arr);
+      setTimeout(()=> dmEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+    });
+    return () => unsub();
+  }, [firebaseUser, activeDmUser]);
 
   const toggleTheme = () => setTheme(t => t === 'light' ? 'dark' : 'light');
 
@@ -235,13 +261,9 @@ export default function App() {
     setCreateText(''); setPhotoPrev(null); setShowCreate(false); showToast('Published');
   };
 
-  // OWNER ONLY DELETE - Nee request - Only owner delete cheyagaladu
   const deletePost = async (id) => { 
     const post = todayItems.find(p => p.id === id);
-    if (!post || !firebaseUser || post.authorId !== firebaseUser.uid) { 
-      showToast('Only owner can delete'); 
-      return; 
-    }
+    if (!post || !firebaseUser || post.authorId !== firebaseUser.uid) { showToast('Only owner can delete'); return; }
     if (!window.confirm('Delete your post?')) return; 
     await remove(ref(db, `posts/${id}`)); 
     showToast('Deleted'); 
@@ -278,6 +300,38 @@ export default function App() {
   const clearNotif = async () => {
     if (!window.confirm('Clear all?')) return;
     await remove(ref(db, `notifications/${firebaseUser.uid}`)); showToast('Cleared');
+  };
+
+  // DM FUNCTIONS ADDED
+  const openDm = (user) => {
+    if (user.uid === firebaseUser.uid) { showToast('You cannot DM yourself'); return; }
+    setActiveDmUser(user);
+    setShowDM(true);
+  };
+
+  const sendDm = async () => {
+    const txt = dmInput.trim();
+    if (!txt || !activeDmUser || !firebaseUser) return;
+    const dmId = getDmId(firebaseUser.uid, activeDmUser.uid);
+    await push(ref(db, `dms/${dmId}`), {
+      text: txt.slice(0, 500),
+      fromUid: firebaseUser.uid,
+      fromName: profile.name,
+      fromHandle: profile.handle,
+      toUid: activeDmUser.uid,
+      created: Date.now()
+    });
+    // Notify other user
+    await push(ref(db, `notifications/${activeDmUser.uid}`), {
+      type: 'comment',
+      title: 'New message',
+      body: profile.name + ': ' + txt.slice(0, 40),
+      from: profile.name,
+      handle: profile.handle,
+      created: Date.now(),
+      read: false
+    });
+    setDmInput('');
   };
 
   const startReply = (postId, comment) => setReplyTo({ postId, commentId: comment.id, author: comment.author });
@@ -322,6 +376,7 @@ export default function App() {
 
   const trendingComms = communities.filter(c => c.trending);
   const unreadCount = notifications.filter(n => !n.read).length;
+  const filteredDmUsers = allUsers.filter(u => u.uid !== firebaseUser?.uid && (!dmSearch || u.name.toLowerCase().includes(dmSearch.toLowerCase()) || u.handle.toLowerCase().includes(dmSearch.toLowerCase())));
 
   const renderComments = (comments, postId, level = 0) => comments.map((c) => (
     <div key={c.id} style={{ marginLeft: level * 12, borderLeft: level > 0 ? '2px solid var(--border)' : 'none', paddingLeft: level > 0 ? 8 : 0, marginTop: 8 }}>
@@ -362,11 +417,13 @@ export default function App() {
         .banner{background:linear-gradient(135deg,#3d3dff,#7a5cff);color:#fff;border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
         .banner2{background:linear-gradient(135deg,#ff6a4d,#ff9a5c);color:#fff;border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
         .badge{background:#ff3b30;color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;position:absolute;top:-4px;right:-6px}
+        .dm-bubble{max-width:75%;padding:10px 14px;border-radius:18px;font-size:13px;line-height:1.4} .dm-me{background:var(--accent);color:var(--on-accent);border-bottom-right-radius:6px;margin-left:auto} .dm-them{background:var(--chip);color:var(--text);border-bottom-left-radius:6px}
       `}</style>
 
       <div className="header">
         <div className="logo"><div className="logo-mark">G</div>Gather.<span style={{ fontSize: 11, color: 'var(--muted)', marginLeft: 6 }}>@{profile?.handle || '...'}</span></div>
         <div style={{ display: 'flex', gap: 6 }}>
+          <button className="chip" style={{ position: 'relative' }} onClick={() => { setActiveDmUser(null); setShowDM(true); }}>💬 DM</button>
           <button className="chip" onClick={toggleTheme}>{theme === 'light' ? '🌙' : '☀️'}</button>
           <button className="chip" style={{ position: 'relative' }} onClick={() => setShowActivity(true)}>🔔{unreadCount > 0 && <span className="badge">{unreadCount}</span>}</button>
         </div>
@@ -380,14 +437,14 @@ export default function App() {
 
       {notifPerm !== 'granted' && !showWelcome && (
         <div style={{ padding: '12px 16px 0' }}>
-          <div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes and comments</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div>
+          <div className="banner2"><div><div style={{ fontWeight: 700, fontSize: 13 }}>Enable notifications</div><div style={{ fontSize: 11, opacity: .9 }}>Likes, comments, DMs</div></div><button className="btn ghost" style={{ background: '#fff', color: '#ff6a4d', padding: '8px 12px', fontSize: 12 }} onClick={enableNotif}>Enable</button></div>
         </div>
       )}
 
       {showWelcome && (
         <div className="welcome">
           <div style={{ width: 360, maxWidth: '92vw' }}>
-            <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14 }}>People near you. Things happening today.</div></div>
+            <div style={{ textAlign: 'center' }}><div className="logo-mark" style={{ width: 64, height: 64, margin: '0 auto', fontSize: 28 }}>G</div><div style={{ fontSize: 44, fontWeight: 800, fontFamily: 'Bricolage Grotesque', marginTop: 12 }}>Gather.</div><div style={{ color: 'var(--muted)', fontSize: 14 }}>People near you. DM added.</div></div>
             <div style={{ display: 'flex', gap: 8, marginTop: 20 }}><button className={authMode === 'login' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('login')}>Login</button><button className={authMode === 'signup' ? 'chip active' : 'chip'} style={{ flex: 1 }} onClick={() => setAuthMode('signup')}>Create account</button></div>
             {authMode === 'login' ? (
               <div style={{ marginTop: 16 }}><input className="input" placeholder="Username" value={loginForm.handle} onChange={(e) => setLoginForm({ ...loginForm, handle: e.target.value })} /><input className="input" type="password" placeholder="Password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} style={{ marginTop: 8 }} /><button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={handleLogin}>Continue</button></div>
@@ -407,6 +464,7 @@ export default function App() {
             const likes = item.likes || {}; const likeCount = Object.keys(likes).length; const hasLiked = firebaseUser && Object.values(likes).some(l => l.uid === firebaseUser.uid);
             const comms = item.comments || {}; const tree = buildCommentTree(comms);
             const isOwner = firebaseUser && item.authorId === firebaseUser.uid;
+            const postUser = allUsers.find(u => u.uid === item.authorId);
             return (
               <div key={item.id} className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}><div style={{ display: 'flex', gap: 10 }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center' }}>{item.author[0]}</div><div><div style={{ fontWeight: 700, display: 'flex', gap: 6 }}>{item.title} {item.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{item.handle} • {item.area} {isOwner && '• You'}</div></div></div>{isOwner && <button className="chip" style={{ background: '#ff3b30', color: '#fff', border: 0 }} onClick={() => deletePost(item.id)}>Delete</button>}</div>
@@ -416,6 +474,7 @@ export default function App() {
                   <button className={hasLiked ? 'chip active' : 'chip'} onClick={() => toggleLike(item)}>❤️ {likeCount > 0 ? likeCount : 'Like'}</button>
                   <button className="chip" onClick={() => setShowComments(showComments === item.id ? null : item.id)}>💬 {Object.keys(comms).length}</button>
                   <button className="chip" onClick={() => sharePost(item)}>Share</button>
+                  {!isOwner && postUser && <button className="chip" style={{ background: 'var(--text)', color: 'var(--bg)' }} onClick={() => openDm(postUser)}>DM</button>}
                 </div>
                 {showComments === item.id && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{tree.length === 0 ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>No comments yet.</div> : renderComments(tree, item.id)}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Write a comment" value={commentInputs[item.id] || ''} onChange={(e) => setCommentInputs((p) => ({ ...p, [item.id]: e.target.value }))} /><button className="btn primary" onClick={() => addComment(item.id)}>Send</button></div></div>)}
               </div>
@@ -454,7 +513,7 @@ export default function App() {
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap' }}>
               <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={openEdit}>Edit</button>
               <button className="btn ghost" style={{ background: '#fff', color: '#3d3dff' }} onClick={shareProfile}>Share</button>
-              <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={toggleTheme}>{theme === 'light' ? 'Moon' : 'Sun'}</button>
+              <button className="btn ghost" style={{ background: 'rgba(255,255,255,.2)', color: '#fff' }} onClick={() => { setActiveDmUser(null); setShowDM(true); }}>DM 💬</button>
             </div>
             <div style={{ marginTop: 12, fontSize: 11, background: 'rgba(255,255,255,.2)', padding: '8px 12px', borderRadius: 12, display: 'inline-block' }}>crickclash.in/join/{profile.handle}</div>
           </div>
@@ -510,9 +569,44 @@ export default function App() {
 
       {showDM && (
         <div className="sheet-bg" onClick={() => setShowDM(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>Messages</span><button className="chip" onClick={() => setShowDM(false)}>X</button></div>
-            <div style={{ marginTop: 16, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Direct messages coming soon.</div>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ height: '88vh', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
+            {!activeDmUser ? (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, padding: 16, borderBottom: '1px solid var(--border)' }}><span>Messages • {allUsers.length - 1} users</span><button className="chip" onClick={() => setShowDM(false)}>X</button></div>
+                <div style={{ padding: 12 }}><input className="input" placeholder="Search users - Kurnool" value={dmSearch} onChange={(e)=>setDmSearch(e.target.value)} /></div>
+                <div style={{ flex: 1, overflowY: 'auto', padding: 12 }}>
+                  {filteredDmUsers.length === 0 ? <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 20 }}>No users found - Invite friends via crickclash.in/join/{profile?.handle}</div> : filteredDmUsers.map(u => (
+                    <div key={u.uid} className="card" style={{ display: 'flex', gap: 10, alignItems: 'center', cursor: 'pointer' }} onClick={() => setActiveDmUser(u)}>
+                      <div style={{ width: 44, height: 44, borderRadius: 12, background: u.photo ? `url(${u.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700 }}>{!u.photo && u.name[0]}</div>
+                      <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{u.name} {u.verified && <span style={{ background: 'var(--text)', color: 'var(--bg)', fontSize: 9, padding: '2px 6px', borderRadius: 8 }}>✓</span>}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{u.handle} • {u.area}</div></div>
+                      <button className="btn primary" style={{ padding: '6px 12px', fontSize: 12 }}>Chat</button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderBottom: '1px solid var(--border)', background: 'var(--card)' }}>
+                  <button className="chip" onClick={() => setActiveDmUser(null)}>←</button>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: activeDmUser.photo ? `url(${activeDmUser.photo}) center/cover` : 'linear-gradient(135deg,#3d3dff,#ff6a4d)', display: 'grid', placeItems: 'center', color: '#fff' }}>{!activeDmUser.photo && activeDmUser.name[0]}</div>
+                  <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{activeDmUser.name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>@{activeDmUser.handle} • online</div></div>
+                  <button className="chip" onClick={() => setShowDM(false)}>X</button>
+                </div>
+                <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg)' }}>
+                  {dmMessages.length === 0 ? <div style={{ textAlign: 'center', color: 'var(--muted)', marginTop: 40 }}><div style={{ fontSize: 32 }}>💬</div><div style={{ marginTop: 8 }}>No messages yet</div><div style={{ fontSize: 11 }}>Say hi to {activeDmUser.name}</div></div> : dmMessages.map(m => (
+                    <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.fromUid === firebaseUser.uid ? 'flex-end' : 'flex-start' }}>
+                      <div className={`dm-bubble ${m.fromUid === firebaseUser.uid ? 'dm-me' : 'dm-them'}`}>{m.text}</div>
+                      <div style={{ fontSize: 9, color: 'var(--muted)', marginTop: 2 }}>{new Date(m.created).toLocaleTimeString()}</div>
+                    </div>
+                  ))}
+                  <div ref={dmEndRef} />
+                </div>
+                <div style={{ padding: 12, borderTop: '1px solid var(--border)', display: 'flex', gap: 8, background: 'var(--card)' }}>
+                  <input className="input" placeholder={`Message ${activeDmUser.name}...`} value={dmInput} onChange={(e)=>setDmInput(e.target.value)} onKeyDown={(e)=>{ if(e.key==='Enter') sendDm(); }} style={{ flex: 1 }} />
+                  <button className="btn primary" onClick={sendDm}>Send</button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -525,7 +619,7 @@ export default function App() {
               <div style={{ textAlign: 'center', padding: 24, color: 'var(--muted)', fontSize: 13 }}>
                 <div style={{ fontSize: 32 }}>🔔</div>
                 <div style={{ marginTop: 8 }}>No notifications yet</div>
-                <div style={{ fontSize: 11, marginTop: 4 }}>When someone likes or comments your post, you will see here.</div>
+                <div style={{ fontSize: 11, marginTop: 4 }}>When someone likes or DMs you, you will see here.</div>
                 <button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={enableNotif}>Enable browser push</button>
               </div>
             ) : (
@@ -549,7 +643,6 @@ export default function App() {
                 ))}
               </div>
             )}
-            <button className="chip" style={{ width: '100%', marginTop: 12 }} onClick={toggleTheme}>Toggle theme</button>
           </div>
         </div>
       )}
