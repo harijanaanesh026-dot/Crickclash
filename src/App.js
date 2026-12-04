@@ -4,7 +4,7 @@ import { db, auth } from './firebase';
 import { ref, push, set, onValue, remove, update, get } from 'firebase/database';
 import { signInAnonymously, onAuthStateChanged, signOut } from 'firebase/auth';
 
-const CATS = ["All", "College", "City", "Politics", "Movies", "Cricket", "Coding", "Music"];
+const CATS = ["All", "College", "City", "Locality", "Coding", "Cricket", "Sports", "Music"];
 
 function compressImage(file) {
   return new Promise((res) => {
@@ -90,6 +90,13 @@ export default function App() {
   const [reportReason, setReportReason] = useState('');
   const [showPostMenu, setShowPostMenu] = useState(null);
   const [viewUser, setViewUser] = useState(null);
+  // LOOPS - ADD ONLY - NEE CODE LO LEVU
+  const [loops, setLoops] = useState([]);
+  const [loopVideo, setLoopVideo] = useState(null);
+  const [loopCaption, setLoopCaption] = useState('');
+  const [loopMuted, setLoopMuted] = useState(true);
+  const [loopComments, setLoopComments] = useState(null);
+  const [loopCommentInput, setLoopCommentInput] = useState('');
 
   const fileRef = useRef(null);
   const avatarRef = useRef(null);
@@ -155,7 +162,13 @@ export default function App() {
       const val = snap.val() || {};
       setAllUsers(Object.values(val));
     });
-    return () => { unsubPosts(); unsubComms(); unsubUsers(); };
+    // LOOPS FETCH - ADD ONLY
+    const unsubLoops = onValue(ref(db, 'loops'), (snap) => {
+      const val = snap.val() || {};
+      const arr = Object.entries(val).map(([id, data]) => ({ id, ...data })).sort((a,b)=>b.created-a.created);
+      setLoops(arr);
+    });
+    return () => { unsubPosts(); unsubComms(); unsubUsers(); unsubLoops(); };
   }, []);
 
   useEffect(() => {
@@ -221,6 +234,29 @@ export default function App() {
     if (!reportReason) { showToast('Reason select chey'); return; }
     await push(ref(db, `reports`), { postId: post.id, by: profile.handle, byUid: firebaseUser.uid, reason: reportReason, text: post.text?.slice(0,100), created: Date.now() });
     setShowReport(null); setReportReason(''); showToast('Reported - Thanks');
+  };
+
+  // LOOPS FUNCTIONS - ADD ONLY - REAL FIREBASE
+  const publishLoop = async () => {
+    if (!loopVideo) { showToast('Video select chey'); return; }
+    await push(ref(db, 'loops'), { video: loopVideo, caption: loopCaption.slice(0,200), author: profile.name, handle: profile.handle, authorId: firebaseUser.uid, area: profile.area, verified: profile.verified, created: Date.now() });
+    setLoopVideo(null); setLoopCaption(''); setShowCreate(false); showToast('Loop published 🎬');
+  };
+  const handleLoopVideo = async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    if (f.size > 15*1024*1024) { showToast('15MB lopu video pettu'); return; }
+    const r = new FileReader(); r.onload = (ev) => setLoopVideo(ev.target.result); r.readAsDataURL(f);
+  };
+  const toggleLoopLike = async (loop) => {
+    const likesRef = ref(db, `loops/${loop.id}/likes/${firebaseUser.uid}`);
+    const snap = await get(likesRef);
+    if (snap.exists()) await remove(likesRef);
+    else await set(likesRef, { uid: firebaseUser.uid, created: Date.now() });
+  };
+  const addLoopComment = async (loopId) => {
+    if (!loopCommentInput.trim()) return;
+    await push(ref(db, `loops/${loopId}/comments`), { text: loopCommentInput.slice(0,200), author: profile.name, authorId: firebaseUser.uid, created: Date.now() });
+    setLoopCommentInput('');
   };
 
   const sharePost = async (post) => {
@@ -449,6 +485,39 @@ export default function App() {
         </div>
       )}
 
+      {/* LOOPS - ADD ONLY - REAL */}
+      {tab === 'loops' && (
+        <div style={{ padding: 0, background: '#000' }}>
+          {loops.length===0 && <div style={{ color: '#fff', textAlign: 'center', padding: 40 }}><div style={{ fontSize: 40 }}>🎬</div><div style={{ fontWeight: 800, marginTop: 10 }}>No Loops yet</div><div style={{ fontSize: 12, opacity: .7 }}>First Loop nuvve pettu</div><button className="btn primary" style={{ marginTop: 14 }} onClick={()=>setShowCreate(true)}>Create Loop</button></div>}
+          <div style={{ height: 'calc(100vh - 110px)', overflowY: 'scroll', scrollSnapType: 'y mandatory' }}>
+            {loops.map((loop)=>{
+              const likeCount = loop.likes ? Object.keys(loop.likes).length : 0;
+              const hasLiked = loop.likes && firebaseUser && loop.likes[firebaseUser.uid];
+              const cCount = loop.comments ? Object.keys(loop.comments).length : 0;
+              return (
+                <div key={loop.id} style={{ height: 'calc(100vh - 110px)', scrollSnapAlign: 'start', position: 'relative', background: '#000' }}>
+                  <video src={loop.video} autoPlay muted={loopMuted} loop playsInline onClick={()=>setLoopMuted(!loopMuted)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ position: 'absolute', top: 12, left: 12, color: '#fff', fontWeight: 800 }}>Loops 🎬</div>
+                  <button className="chip" style={{ position: 'absolute', top: 12, right: 12, background: 'rgba(0,0,0,.5)', color: '#fff' }} onClick={()=>setLoopMuted(!loopMuted)}>{loopMuted?'🔇':'🔊'}</button>
+                  <div style={{ position: 'absolute', right: 12, bottom: 100, display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+                    <button onClick={()=>toggleLoopLike(loop)} style={{ border: 0, background: 'rgba(0,0,0,.4)', width: 48, height: 48, borderRadius: 50, fontSize: 22 }}>{hasLiked?'❤️':'🤍'}</button>
+                    <span style={{ color: '#fff', fontSize: 11, marginTop: -10 }}>{likeCount}</span>
+                    <button onClick={()=>setLoopComments(loopComments===loop.id?null:loop.id)} style={{ border: 0, background: 'rgba(0,0,0,.4)', width: 48, height: 48, borderRadius: 50, fontSize: 20 }}>💬</button>
+                    <span style={{ color: '#fff', fontSize: 11, marginTop: -10 }}>{cCount}</span>
+                    <button onClick={()=>sharePost(loop)} style={{ border: 0, background: 'rgba(0,0,0,.4)', width: 48, height: 48, borderRadius: 50, fontSize: 20 }}>↗</button>
+                  </div>
+                  <div style={{ position: 'absolute', left: 12, bottom: 20, right: 70, color: '#fff' }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }} onClick={()=>{ const u = allUsers.find(x=>x.uid===loop.authorId); if(u) setViewUser(u); }}><div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(135deg,#3d3dff,#ff6a4d)', display: 'grid', placeItems: 'center', fontWeight: 800 }}>{loop.author[0]}</div><b>@{loop.handle}</b> {loop.verified && <span>✓</span>}</div>
+                    <div style={{ fontSize: 13, marginTop: 8, lineHeight: 1.4 }}>{loop.caption}</div>
+                  </div>
+                  {loopComments===loop.id && (<div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'var(--card)', borderRadius: '20px 20px 0 0', padding: 12, maxHeight: 280, overflow: 'auto' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>Comments</b><button className="chip" onClick={()=>setLoopComments(null)}>X</button></div>{loop.comments ? Object.values(loop.comments).map((c,i)=><div key={i} style={{ marginTop: 8, fontSize: 13 }}><b>{c.author}</b> {c.text}</div>) : <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>No comments</div>}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input className="input" placeholder="Comment" value={loopCommentInput} onChange={(e)=>setLoopCommentInput(e.target.value)} /><button className="btn primary" onClick={()=>addLoopComment(loop.id)}>Send</button></div></div>)}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {tab === 'discover' && (
         <div className="page">
           <div style={{ fontWeight: 800, fontSize: 22, fontFamily: 'Bricolage Grotesque' }}>Discover</div>
@@ -491,11 +560,31 @@ export default function App() {
         <button className={tab === 'today' ? 'nav active' : 'nav'} onClick={() => setTab('today')}><span style={{ fontSize: 20 }}>☀️</span><span>Today</span></button>
         <button className={tab === 'discover' ? 'nav active' : 'nav'} onClick={() => setTab('discover')}><span style={{ fontSize: 20 }}>🧭</span><span>Discover</span></button>
         <button className="nav create" onClick={() => setShowCreate(true)}>+</button>
+        {/* LOOPS NAV - ADD ONLY */}
+        <button className={tab === 'loops' ? 'nav active' : 'nav'} onClick={() => setTab('loops')}><span style={{ fontSize: 20 }}>🎬</span><span>Loops</span></button>
         <button className={tab === 'communities' ? 'nav active' : 'nav'} onClick={() => setTab('communities')}><span style={{ fontSize: 20 }}>👥</span><span>Communities</span></button>
         <button className={tab === 'profile' ? 'nav active' : 'nav'} onClick={() => setTab('profile')}><span style={{ fontSize: 20 }}>🙂</span><span>Profile</span></button>
       </div>
 
-      {showCreate && (<div className="sheet-bg" onClick={() => setShowCreate(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>New post</span><button className="chip" onClick={() => setShowCreate(false)}>X</button></div><textarea className="input" placeholder="What is happening today?" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 12, minHeight: 90 }} /><button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current?.click()}>Add photo</button><input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />{photoPrev && <img src={photoPrev} className="photo" alt="" />}<button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publish}>Publish</button></div></div>)}
+      {showCreate && (
+        <div className="sheet-bg" onClick={() => setShowCreate(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>New post</span><button className="chip" onClick={() => setShowCreate(false)}>X</button></div>
+            <textarea className="input" placeholder="What is happening today?" value={createText} onChange={(e) => setCreateText(e.target.value)} style={{ marginTop: 12, minHeight: 90 }} />
+            <button className="btn ghost" style={{ width: '100%', marginTop: 10, border: '1px dashed var(--border)' }} onClick={() => fileRef.current?.click()}>Add photo</button>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={handlePhoto} />
+            {photoPrev && <img src={photoPrev} className="photo" alt="" />}
+            <button className="btn primary" style={{ width: '100%', marginTop: 12, padding: 14 }} onClick={publish}>Publish</button>
+            {/* LOOPS CREATE - ADD ONLY */}
+            <div style={{ height: 1, background: 'var(--border)', margin: '16px 0' }} />
+            <div style={{ fontWeight: 700 }}>🎬 Create Loop - Reels la</div>
+            <input className="input" placeholder="Loop caption..." value={loopCaption} onChange={(e)=>setLoopCaption(e.target.value)} style={{ marginTop: 10 }} />
+            <input type="file" accept="video/*" onChange={handleLoopVideo} style={{ marginTop: 10 }} />
+            {loopVideo && <video src={loopVideo} controls style={{ width: '100%', borderRadius: 14, marginTop: 10, maxHeight: 300 }} />}
+            <button className="btn primary" style={{ width: '100%', marginTop: 10, background: '#000', color: '#fff' }} onClick={publishLoop}>Publish Loop 🎬</button>
+          </div>
+        </div>
+      )}
       {showNewComm && (<div className="sheet-bg" onClick={() => setShowNewComm(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ fontWeight: 700 }}>Create community</div><input className="input" placeholder="Name" value={newCommName} onChange={(e) => setNewCommName(e.target.value)} style={{ marginTop: 12 }} /><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>{CATS.slice(1).map((c) => (<button key={c} className={newCommCat === c ? 'chip active' : 'chip'} onClick={() => setNewCommCat(c)}>{c}</button>))}</div><button className="btn primary" style={{ width: '100%', marginTop: 12 }} onClick={createCommunity}>Create</button></div></div>)}
       {showEditProfile && (<div className="sheet-bg" onClick={() => setShowEditProfile(false)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div style={{ fontWeight: 700, fontSize: 18 }}>Edit profile</div><input className="input" placeholder="Name" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} style={{ marginTop: 12 }} /><input className="input" placeholder="Username" value={editForm.handle} onChange={(e) => setEditForm({ ...editForm, handle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Instagram handle" value={editForm.igHandle} onChange={(e) => setEditForm({ ...editForm, igHandle: e.target.value })} style={{ marginTop: 8 }} /><input className="input" placeholder="Area" value={editForm.area} onChange={(e) => setEditForm({ ...editForm, area: e.target.value })} style={{ marginTop: 8 }} /><textarea className="input" placeholder="Bio" value={editForm.bio} onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })} style={{ marginTop: 8, minHeight: 60 }} /><div style={{ display: 'flex', gap: 8, marginTop: 16 }}><button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowEditProfile(false)}>Cancel</button><button className="btn primary" style={{ flex: 1 }} onClick={saveEdit}>Save</button></div></div></div>)}
 
@@ -528,4 +617,4 @@ export default function App() {
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
-        }
+            }
