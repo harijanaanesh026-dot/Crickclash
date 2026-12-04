@@ -4,7 +4,7 @@ import { db, auth } from './firebase';
 import { ref, push, set, onValue, remove, update, get } from 'firebase/database';
 import { signInAnonymously, onAuthStateChanged, signOut } from 'firebase/auth';
 
-const CATS = ["All", "College", "City", "Locality", "Coding", "Cricket", "Sports", "Music"];
+const CATS = ["All", "College", "City", "Politics", "Movies", "Cricket", "Coding", "Music"];
 
 function compressImage(file) {
   return new Promise((res) => {
