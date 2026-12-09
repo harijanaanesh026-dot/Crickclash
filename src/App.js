@@ -5,13 +5,15 @@ import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/d
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "crickclash-XXXXX.firebaseapp.com",
-  databaseURL: "https://crickclash-XXXXX-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "crickclash-XXXXX",
-  storageBucket: "crickclash-XXXXX.appspot.com",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  authDomain: "crickclash-d30fe.firebaseapp.com",
+  databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "crickclash-d30fe",
+  storageBucket: "crickclash-d30fe.firebasestorage.app",
+  messagingSenderId: "595133866613",
+  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
 };
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
