@@ -1049,22 +1049,34 @@ async function exportRecapVideo(moments, opts, onProgress) {
       ctx.fillStyle = '#9b9da8'; ctx.font = '400 22px sans-serif'; ctx.fillText(dateLabel + ' • @' + username, 360, 665);
     } else if (frame >= totalFrames - 45) {
       ctx.fillStyle = '#ffc247'; ctx.font = '800 48px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Made on REAL.', 360, 640);
-      ctx.fillStyle = '#9b9da8'; ctx.font = '400 22```javascript
       ctx.fillStyle = '#9b9da8'; ctx.font = '400 22px sans-serif'; ctx.fillText('Three moments a day. No filters.', 360, 690);
     } else {
       const idx = Math.min(Math.floor((frame - 45) / (durationPer * 30)), moments.length - 1);
       const m = moments[idx]; const im = imgs[idx];
-      if (im) { const scale = Math.max(720 / im.width, 1280 / im.height); const w = im.width * scale, h = im.height * scale; ctx.drawImage(im, (720 - w) / 2, (1280 - h) / 2, w, h); }
-      else { ctx.fillStyle = '#222'; ctx.fillRect(0, 0, 720, 1280); ctx.font = '80px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(m.type === 'photo' ? '📷' : m.type === 'reel' ? '🎬' : '✨', 360, 640); }
+      if (im) {
+        const scale = Math.max(720 / im.width, 1280 / im.height);
+        const w = im.width * scale, h = im.height * scale;
+        ctx.drawImage(im, (720 - w) / 2, (1280 - h) / 2, w, h);
+      } else {
+        ctx.fillStyle = '#222'; ctx.fillRect(0, 0, 720, 1280);
+        ctx.font = '80px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(m.type === 'photo' ? '📷' : m.type === 'reel' ? '🎬' : '✨', 360, 640);
+      }
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 1080, 720, 200);
-      ctx.fillStyle = '#fff'; ctx.font = '600 26px sans-serif'; ctx.textAlign = 'left'; ctx.fillText((m.type || '').toUpperCase() + '  •  ' + new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), 30, 1130);
-      ctx.fillStyle = '#ddd'; ctx.font = '400 22px sans-serif'; const cap = (m.caption || '').slice(0, 42); ctx.fillText(cap, 30, 1170);
-      ctx.fillStyle = '#ffc247'; ctx.font = '800 22px sans-serif'; ctx.fillText(`REAL • ${idx + 1}/${moments.length}`, 30, 1220);
-      moments.forEach((_, i) => { ctx.fillStyle = i === idx ? '#ffc247' : 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.arc(30 + i * 22, 1260, 6, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#fff'; ctx.font = '600 26px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText((m.type || '').toUpperCase() + ' • ' + new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), 30, 1130);
+      ctx.fillStyle = '#ddd'; ctx.font = '400 22px sans-serif';
+      const cap = (m.caption || '').slice(0, 42); ctx.fillText(cap, 30, 1170);
+      ctx.fillStyle = '#ffc247'; ctx.font = '800 22px sans-serif';
+      ctx.fillText('REAL • ' + (idx + 1) + '/' + moments.length, 30, 1220);
+      moments.forEach((_, i) => {
+        ctx.fillStyle = i === idx ? '#ffc247' : 'rgba(255,255,255,.4)';
+        ctx.beginPath(); ctx.arc(30 + i * 22, 1260, 6, 0, Math.PI * 2); ctx.fill();
+      });
     }
     if (onProgress) onProgress(Math.round((frame / totalFrames) * 100));
   };
   for (let f = 0; f < totalFrames; f++) { drawFrame(f); await new Promise(r => setTimeout(r, 1000 / 30)); }
   rec.stop(); await done;
   return new Blob(chunks, { type: 'video/webm' });
-}
+          }
