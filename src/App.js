@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/database';
 import './App.css';
 
@@ -15,7 +14,6 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
 const db = getDatabase(app);
 
 const hue = h => `radial-gradient(circle at 28% 24%, hsl(${h} 85% 64%), transparent 52%), radial-gradient(circle at 78% 82%, hsl(${h + 70} 75% 46%), transparent 58%), hsl(${h} 45% 17%)`;
@@ -34,9 +32,13 @@ const timeAgo = t => {
 };
 const COLORS = ['#e4572e', '#17a398', '#7b5ea7', '#f2a541', '#2e86ab', '#c44569'];
 
+// LOGIN LEKUNDA - Direct User - Login tarvatha chuddham annav kabatti
+const DEMO_USER = { uid: 'anesh-demo', email: 'anesh@real.app' };
+const DEMO_PROFILE = { username: 'anesh', name: 'Anesh', bio: 'Three moments a day. No filters.', hue: 20 };
+
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [user] = useState(DEMO_USER);
+  const [profile, setProfile] = useState(DEMO_PROFILE);
   const [tab, setTab] = useState('home');
   const [posts, setPosts] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
@@ -45,9 +47,6 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [homeFilter, setHomeFilter] = useState('Friends');
   const [mediaFilter, setMediaFilter] = useState('All');
-  const [email, setEmail] = useState('');
-  const [pass, setPass] = useState('');
-  const [uname, setUname] = useState('');
   const [settings, setSettings] = useState({
     photo: { on: true, from: '09:00', to: '12:00', alert: randTime('09:00', '12:00') },
     reel: { on: true, from: '13:00', to: '17:00', alert: randTime('13:00', '17:00') },
@@ -61,7 +60,6 @@ export default function App() {
   const [recapView, setRecapView] = useState(null);
   const [exportState, setExportState] = useState({ exporting: false, progress: 0, url: null, blob: null });
 
-  useEffect(() => { onAuthStateChanged(auth, u => setUser(u)); }, []);
   useEffect(() => {
     onValue(ref(db, 'posts'), s => {
       const v = s.val() || {};
@@ -71,12 +69,13 @@ export default function App() {
   useEffect(() => {
     onValue(ref(db, 'users'), s => {
       const v = s.val() || {};
-      setAllUsers(Object.entries(v).map(([id, u]) => ({ id, ...u, hue: 100, online: true, isPublic: true })));
+      const list = Object.entries(v).map(([id, u]) => ({ id, ...u, hue: 100, online: true, isPublic: true }));
+      if (!list.find(u => u.id === DEMO_USER.uid)) list.unshift({ id: DEMO_USER.uid, ...DEMO_PROFILE, hue: 20, online: true, isPublic: true });
+      setAllUsers(list);
     });
   }, []);
   useEffect(() => {
-    if (!user) return;
-    onValue(ref(db, `users/${user.uid}`), s => setProfile(s.val()));
+    onValue(ref(db, `users/${user.uid}`), s => { if (s.val()) setProfile(s.val()); });
     onValue(ref(db, 'friend_requests'), s => {
       const v = s.val() || {};
       const all = Object.entries(v).map(([id, r]) => ({ id, ...r }));
@@ -111,25 +110,7 @@ export default function App() {
       {(u.name || 'U')[0]}{u.online && <span className="dot" />}
     </div>
   );
-  const signup = async () => {
-    try {
-      if (!uname || !email || !pass) { window.alert('Anni fill chey'); return; }
-      const r = await createUserWithEmailAndPassword(auth, email, pass);
-      await set(ref(db, `users/${r.user.uid}`), { username: uname, name: uname, bio: 'Three moments a day. No filters.', color: COLORS[Math.floor(Math.random() * COLORS.length)], hue: 20 });
-      window.alert('Account created!');
-    } catch (e) {
-      if (e.code === 'auth/email-already-in-use') window.alert('Ee email tho account already undi! LOGIN button kotti login avvu.');
-      else window.alert(e.message);
-    }
-  };
-  const login = async () => {
-    try { await signInWithEmailAndPassword(auth, email, pass); }
-    catch (e) {
-      if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') window.alert('Password thappu! Correct password tho try chey.');
-      else if (e.code === 'auth/user-not-found') window.alert('Ee email tho account ledu! Mundhu SIGN UP chey.');
-      else window.alert(e.message);
-    }
-  };
+  const onLogout = () => { showToast('Login ledu', 'Login page theesesam - Ippudu logout avasaram ledu'); };
 
   const dateKeyOf = (iso) => {
     const d = new Date(iso);
@@ -167,20 +148,6 @@ export default function App() {
     } catch (e) { setExportState({ exporting: false, progress: 0, url: null, blob: null }); window.alert('Export failed: ' + e.message); }
   };
 
-  if (!user) return (
-    <div className="app">
-      <div className="login center">
-        <div className="logo" style={{ fontSize: 48 }}>REAL<i>.</i></div>
-        <p className="tagline">Three moments a day. No filters.</p>
-        <input placeholder="Username" value={uname} onChange={e => setUname(e.target.value)} />
-        <input placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-        <input placeholder="Password" type="password" value={pass} onChange={e => setPass(e.target.value)} />
-        <button className="pill" onClick={signup} style={{ width: '100%', background: 'var(--amber)', color: '#111', padding: 14 }}>SIGN UP</button>
-        <button className="pill" onClick={login} style={{ width: '100%', marginTop: 8 }}>LOGIN</button>
-      </div>
-    </div>
-  );
-
   const allPosts = posts.filter(p => {
     if (mediaFilter === 'Photos' && p.type !== 'photo' && p.type !== 'REAL') return false;
     if (mediaFilter === 'Reels' && p.type !== 'reel' && p.type !== 'REEL') return false;
@@ -207,7 +174,7 @@ export default function App() {
         {tab === 'chat' && <ChatTab user={user} profile={profile} allUsers={allUsers} friends={friends} showToast={showToast} db={db} />}
         {tab === 'capture' && <CaptureTab setTab={setTab} settings={settings} showToast={showToast} db={db} user={user} profile={profile} />}
         {tab === 'friends' && <FriendsTab user={user} profile={profile} allUsers={allUsers} showToast={showToast} db={db} />}
-        {tab === 'profile' && <ProfileTab user={user} profile={profile} friends={friends} posts={posts} stories={stories} onLogout={() => signOut(auth)} settings={settings} setSettings={setSettings} showToast={showToast} db={db} getRecapFor={getRecapFor} getAllRecapDates={getAllRecapDates} formatRecapDate={formatRecapDate} setRecapView={setRecapView} onExport={handleExport} exportState={exportState} />}
+        {tab === 'profile' && <ProfileTab user={user} profile={profile} friends={friends} posts={posts} stories={stories} onLogout={onLogout} settings={settings} setSettings={setSettings} showToast={showToast} db={db} getRecapFor={getRecapFor} getAllRecapDates={getAllRecapDates} formatRecapDate={formatRecapDate} setRecapView={setRecapView} onExport={handleExport} exportState={exportState} />}
       </main>
       <nav className="bnav">
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>🏠<br />Home</button>
@@ -217,7 +184,7 @@ export default function App() {
         <button className={tab === 'profile' ? 'on' : ''} onClick={() => setTab('profile')}>👤<br />Profile</button>
       </nav>
       {storyView && <StoryViewer stories={stories.filter(s => s.userId === storyView)} idx={storyIdx} setIdx={setStoryIdx} onClose={() => setStoryView(null)} U={U} hue={hue} timeAgo={timeAgo} />}
-      {sheet === 'settings' && <SettingsSheet settings={settings} setSettings={setSettings} onClose={() => setSheet(null)} showToast={showToast} onLogout={() => signOut(auth)} />}
+      {sheet === 'settings' && <SettingsSheet settings={settings} setSettings={setSettings} onClose={() => setSheet(null)} showToast={showToast} onLogout={onLogout} />}
       {recapView && <RecapViewer recapView={recapView} onClose={() => setRecapView(null)} getRecapFor={getRecapFor} formatRecapDate={formatRecapDate} U={U} posts={posts} stories={stories} user={user} friends={friends} profile={profile} showToast={showToast} db={db} setTab={setTab} onExport={handleExport} exportState={exportState} />}
     </div>
   );
@@ -257,7 +224,7 @@ function SettingsSheet({ settings, setSettings, onClose, showToast, onLogout }) 
       </div>
     </div>
   );
-        }
+}
 
 function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
   const [chatId, setChatId] = useState(null);
@@ -407,9 +374,9 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile }) {
       )}
     </>
   );
-        }
+                                            }
 
-function FriendsTab({ user, profile, allUsers, showToast, db }) {
+  function FriendsTab({ user, profile, allUsers, showToast, db }) {
   const [seg, setSeg] = useState('Friends');
   const [q, setQ] = useState('');
   const [friends, setFriends] = useState([]);
@@ -453,9 +420,10 @@ function FriendsTab({ user, profile, allUsers, showToast, db }) {
       {showRemove && <div className="backdrop" onClick={() => setShowRemove(null)}><div className="sheet" onClick={e => e.stopPropagation()}><div className="handle" /><h3>Remove {showRemove.name}?</h3><p className="small">They won't be notified.</p><button className="danger" style={{ marginTop: 12 }} onClick={async () => { const s = await new Promise(res => onValue(ref(db, 'friend_requests'), snap => { const v = snap.val() || {}; const f = Object.entries(v).find(([id, r]) => r.status === 'accepted' && ((r.fromId === user.uid && r.toId === showRemove.id) || (r.fromId === showRemove.id && r.toId === user.uid))); res(f ? f[0] : null); }, { onlyOnce: true })); if (s) await remove(ref(db, `friend_requests/${s}`)); setShowRemove(null); }}>Remove friend</button><button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={() => setShowRemove(null)}>Cancel</button></div></div>}
     </>
   );
-      }
+                                            }
 
-      function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
+
+    function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
   const [seg, setSeg] = useState('Photos');
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(profile?.name || '');
@@ -489,7 +457,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db }) {
           </>
         ) : (
           <>
-            <h2 style={{ marginTop: 8 }}>{profile?.name || 'Alex Rivera'}</h2>
+            <h2 style={{ marginTop: 8 }}>{profile?.name || 'Anesh'}</h2>
             <p className="small">@{profile?.username} • {isPublic ? 'Public' : 'Private'}</p>
             <p style={{ margin: '8px 0' }}>{profile?.bio}</p>
             <p><b>{friends.length} Friends • {myPhotos.length} Photos • {myReels.length} Reels</b></p>
@@ -543,9 +511,9 @@ function FriendsTab({ user, profile, allUsers, showToast, db }) {
       )}
     </>
   );
-        }
+                                            }
 
-        function PostCard({ p, user, profile, U, db, showToast, setTab }) {
+function PostCard({ p, user, profile, U, db, showToast, setTab }) {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [reaction, setReaction] = useState('');
@@ -758,9 +726,9 @@ function FriendsTab({ user, profile, allUsers, showToast, db }) {
       )}
     </div>
   );
-                   }
+  }
 
-function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, showToast, db }) {
+  function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, showToast, db }) {
   const [selectedDate, setSelectedDate] = useState(() => {
     const t = new Date();
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
@@ -994,9 +962,9 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
       </div>
     </>
   );
-                    }
+  }
 
-function RecapOverview({ userId, profile, getRecapFor, formatRecapDate, dateKeyOf, onOpen, onExport, exportState }) {
+  function RecapOverview({ userId, profile, getRecapFor, formatRecapDate, dateKeyOf, onOpen, onExport, exportState }) {
   const todayKey = dateKeyOf(new Date().toISOString());
   const recap = getRecapFor(userId, todayKey);
   const { label, tag } = formatRecapDate(todayKey);
@@ -1137,5 +1105,4 @@ async function exportRecapVideo(moments, opts, onProgress) {
   for (let f = 0; f < totalFrames; f++) { drawFrame(f); await new Promise(r => setTimeout(r, 1000 / 30)); }
   rec.stop(); await done;
   return new Blob(chunks, { type: 'video/webm' });
-  }
-        
+                                            }
