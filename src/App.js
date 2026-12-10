@@ -4,13 +4,15 @@ import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/d
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
+  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
   authDomain: "crickclash-d30fe.firebaseapp.com",
   databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.appspot.com",
-  appId: "PASTE_APP_ID"
+  storageBucket: "crickclash-d30fe.firebasestorage.app",
+  messagingSenderId: "595133866613",
+  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
 };
+
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
@@ -254,7 +256,7 @@ export default function App() {
             {stories.filter(s => s.userId !== user.uid && friends.includes(s.userId)).map(s => { const u = U(s.userId); return <div key={s.id} className="story-item" onClick={() => { setStoryView(s.userId); setStoryIdx(0); }}><div className="ring"><div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}</div></div><span>{(u.name || 'User').split(' ')[0]}</span></div>; })}
           </div>
           <div className="chiprow">{['Friends', 'Explore'].map(f => <button key={f} className={`chip ${homeFilter === f ? 'on' : ''}`} onClick={() => setHomeFilter(f)}>{f}</button>)}<span style={{ flex: 1 }} />{['All', 'Photos', 'Reels'].map(f => <button key={f} className={`chip ${mediaFilter === f ? 'on' : ''}`} onClick={() => setMediaFilter(f)}>{f}</button>)}</div>
-          {allPosts.length === 0 ? <div className="center"><p>No real posts yet.</p><p className="small">Notification vachaka - Tap + to post your REAL.</p></div> : allPosts.map(p => <PostCard key={p.id} p={p} user={user} profile={profile} U={U} db={db} showToast={showToast} setTab={setTab} />)}
+          {allPosts.length === 0 ? <div className="center"><p>No real posts yet.</p><p className="small">Notification vachaka - Tap Capture to post your REAL.</p></div> : allPosts.map(p => <PostCard key={p.id} p={p} user={user} profile={profile} U={U} db={db} showToast={showToast} setTab={setTab} />)}
         </>}
         {tab === 'chat' && <ChatTab user={user} profile={profile} allUsers={allUsers} friends={friends} showToast={showToast} db={db} />}
         {tab === 'capture' && <CaptureTab setTab={setTab} settings={settings} showToast={showToast} db={db} user={user} profile={profile} startMode={pendingCaptureMode} onModeUsed={() => setPendingCaptureMode(null)} isWindowOpen={isWindowOpen} windowStatus={windowStatus} hasPostedToday={hasPostedToday} />}
@@ -262,11 +264,26 @@ export default function App() {
         {tab === 'profile' && <ProfileTab user={user} profile={profile} friends={friends} posts={posts} stories={stories} onLogout={onLogout} settings={settings} setSettings={setSettings} showToast={showToast} db={db} getRecapFor={getRecapFor} getAllRecapDates={getAllRecapDates} formatRecapDate={formatRecapDate} setRecapView={setRecapView} onExport={handleExport} exportState={exportState} />}
       </main>
       <nav className="bnav">
-        <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>🏠<br />Home</button>
-        <button className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>💬<br />Chat</button>
-        <button className="plus" onClick={() => { setPendingCaptureMode('photo'); setTab('capture'); }}>+</button>
-        <button className={tab === 'friends' ? 'on' : ''} onClick={() => setTab('friends')}>👥<br />Friends</button>
-        <button className={tab === 'profile' ? 'on' : ''} onClick={() => setTab('profile')}>👤<br />Profile</button>
+        <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9 21v-6h6v6" /></svg>
+          <span>Home</span>
+        </button>
+        <button className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" /></svg>
+          <span>Chat</span>
+        </button>
+        <button className={`capture-btn ${tab === 'capture' ? 'on' : ''}`} onClick={() => { setPendingCaptureMode('photo'); setTab('capture'); }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" /></svg>
+          <span>Capture</span>
+        </button>
+        <button className={tab === 'friends' ? 'on' : ''} onClick={() => setTab('friends')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="8.5" cy="7.5" r="3.5" /><path d="M2.5 20c.8-3.2 3-4.8 6-4.8s5.2 1.6 6 4.8" /><circle cx="17" cy="8.5" r="2.8" /><path d="M16.5 15.4c2.6.2 4.4 1.7 5 4.6" /></svg>
+          <span>Friends</span>
+        </button>
+        <button className={tab === 'profile' ? 'on' : ''} onClick={() => setTab('profile')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="7.5" r="4" /><path d="M4 21c1.2-3.8 4.2-5.5 8-5.5s6.8 1.7 8 5.5" /></svg>
+          <span>Profile</span>
+        </button>
       </nav>
       {storyView && <StoryViewer stories={stories.filter(s => s.userId === storyView)} idx={storyIdx} setIdx={setStoryIdx} onClose={() => setStoryView(null)} U={U} hue={hue} timeAgo={timeAgo} />}
       {sheet === 'settings' && <SettingsSheet settings={settings} setSettings={setSettings} onClose={() => setSheet(null)} showToast={showToast} onLogout={onLogout} user={user} db={db} />}
@@ -315,7 +332,7 @@ function SettingsSheet({ settings, setSettings, onClose, showToast, onLogout, us
       </div>
     </div>
     );
-        }
+    }
 
 function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
   const [chatId, setChatId] = useState(null);
@@ -552,7 +569,7 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
       )}
     </>
   );
-}
+  }
 
 function FriendsTab({ user, profile, allUsers, showToast, db }) {
   const [seg, setSeg] = useState('Friends');
@@ -598,9 +615,9 @@ function FriendsTab({ user, profile, allUsers, showToast, db }) {
       {showRemove && <div className="backdrop" onClick={() => setShowRemove(null)}><div className="sheet" onClick={e => e.stopPropagation()}><div className="handle" /><h3>Remove {showRemove.name}?</h3><p className="small">They won't be notified.</p><button className="danger" style={{ marginTop: 12 }} onClick={async () => { const s = await new Promise(res => onValue(ref(db, 'friend_requests'), snap => { const v = snap.val() || {}; const f = Object.entries(v).find(([id, r]) => r.status === 'accepted' && ((r.fromId === user.uid && r.toId === showRemove.id) || (r.fromId === showRemove.id && r.toId === user.uid))); res(f ? f[0] : null); }, { onlyOnce: true })); if (s) await remove(ref(db, `friend_requests/${s}`)); setShowRemove(null); }}>Remove friend</button><button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={() => setShowRemove(null)}>Cancel</button></div></div>}
     </>
   );
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              }
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
-  function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
+    }
+
+    function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
   const [seg, setSeg] = useState('Photos');
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(profile?.name || '');
@@ -644,7 +661,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db }) {
         )}
       </div>
       <div className="seg2">{['Photos', 'Reels', 'Story archive', 'Recaps'].map(s => <button key={s} className={seg === s ? 'on' : ''} onClick={() => setSeg(s)}>{s}</button>)}</div>
-      {seg === 'Photos' && <>{myPhotos.length === 0 ? <p className="small center">No real photos yet.<br />Tap + to post your first REAL!</p> : <div className="grid3">{myPhotos.map(p => <div key={p.id} className="cell"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }}>{p.media && p.media.startsWith('data:') ? <img src={p.media} alt="real" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div></div>)}</div>}</>}
+      {seg === 'Photos' && <>{myPhotos.length === 0 ? <p className="small center">No real photos yet.<br />Tap Capture to post your first REAL!</p> : <div className="grid3">{myPhotos.map(p => <div key={p.id} className="cell"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }}>{p.media && p.media.startsWith('data:') ? <img src={p.media} alt="real" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div></div>)}</div>}</>}
       {seg === 'Reels' && <>{myReels.length === 0 ? <p className="small center">No real reels yet.</p> : <div className="grid3">{myReels.map(p => <div key={p.id} className="cell tall"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 210) }} /><span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span></div>)}</div>}</>}
       {seg === 'Story archive' && <>{myStories.length === 0 ? <p className="small center">No stories yet.</p> : myStories.map(s => <div key={s.id} className="card row-between"><div className="row"><div style={{ width: 48, height: 64, borderRadius: 12, background: hue(s.hue || 20), flexShrink: 0 }} /><div><b>{Date.now() - new Date(s.createdAt) > 24 * 60 * 60 * 1000 ? 'Archived' : 'Active'}</b><div className="small">{Date.now() - new Date(s.createdAt) > 24 * 60 * 60 * 1000 ? 'Expired • Moved to archive' : 'Active • Expires in 24h'}</div></div></div><span className="small">Viewers · {s.viewers || 0}</span></div>)}</>}
       {seg === 'Recaps' && (
@@ -804,7 +821,7 @@ function PostCard({ p, user, profile, U, db, showToast, setTab }) {
       )}
     </div>
   );
-                                                                            }
+    }
 
 function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, showToast, db }) {
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -903,7 +920,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
       </div>
     </>
   );
-}
+  }
 
 function RecapOverview({ userId, profile, getRecapFor, formatRecapDate, dateKeyOf, onOpen, onExport, exportState }) {
   const todayKey2 = dateKeyOf(new Date().toISOString());
@@ -1032,6 +1049,7 @@ async function exportRecapVideo(moments, opts, onProgress) {
       ctx.fillStyle = '#9b9da8'; ctx.font = '400 22px sans-serif'; ctx.fillText(dateLabel + ' • @' + username, 360, 665);
     } else if (frame >= totalFrames - 45) {
       ctx.fillStyle = '#ffc247'; ctx.font = '800 48px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Made on REAL.', 360, 640);
+      ctx.fillStyle = '#9b9da8'; ctx.font = '400 22```javascript
       ctx.fillStyle = '#9b9da8'; ctx.font = '400 22px sans-serif'; ctx.fillText('Three moments a day. No filters.', 360, 690);
     } else {
       const idx = Math.min(Math.floor((frame - 45) / (durationPer * 30)), moments.length - 1);
@@ -1049,4 +1067,4 @@ async function exportRecapVideo(moments, opts, onProgress) {
   for (let f = 0; f < totalFrames; f++) { drawFrame(f); await new Promise(r => setTimeout(r, 1000 / 30)); }
   rec.stop(); await done;
   return new Blob(chunks, { type: 'video/webm' });
-  }
+}
