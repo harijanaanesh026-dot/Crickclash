@@ -97,3 +97,8 @@ main::-webkit-scrollbar{display:none}
 .bnav button.on{color:#fff}
 .bnav button.on svg{stroke-width:2}
 .bnav .capture-btn svg{width:24px;height:24px}
+
+/* ===== MUSIC SLIDER - KOTHA ADD - CaptureTab Music Volume Kosam Matrame ===== */
+input[type="range"]{-webkit-appearance:none;appearance:none;height:6px;background:var(--s2);border-radius:99px;padding:0;cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--amber);cursor:pointer;border:none}
+input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--amber);cursor:pointer;border:none}
