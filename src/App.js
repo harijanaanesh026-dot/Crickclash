@@ -4,15 +4,13 @@ import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/d
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
-  authDomain: "crickclash-d30fe.firebaseapp.com",
-  databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.firebasestorage.app",
-  messagingSenderId: "595133866613",
-  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
+  apiKey: "PASTE_API_KEY",
+  authDomain: "crickclash-XXXXX.firebaseapp.com",
+  databaseURL: "https://crickclash-XXXXX-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "crickclash-XXXXX",
+  storageBucket: "crickclash-XXXXX.appspot.com",
+  appId: "PASTE_APP_ID"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
@@ -224,157 +222,147 @@ function SettingsSheet({ settings, setSettings, onClose, showToast, onLogout }) 
       </div>
     </div>
   );
-}
+                             }
 
-function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
-  const [chatId, setChatId] = useState(null);
-  const [msgs, setMsgs] = useState([]);
-  const [input, setInput] = useState('');
-  const [replyTo, setReplyTo] = useState(null);
-  const [activeMsg, setActiveMsg] = useState(null);
-  const [menu, setMenu] = useState(false);
-  const [isRec, setIsRec] = useState(false);
-  const fileRef = useRef(null);
-  const U2 = id => allUsers.find(u => u.id === id) || { name: 'User', username: 'user', hue: 100, online: false };
-  const chatUsers = friends.map(fid => ({ cid: [user.uid, fid].sort().join('_'), user: fid }));
-  useEffect(() => {
-    if (!chatId) return;
-    return onValue(ref(db, `chats/${chatId}/messages`), s => {
-      const v = s.val() || {};
-      setMsgs(Object.entries(v).map(([id, m]) => ({ id, ...m })));
-    });
-  }, [chatId, db]);
-  const send = async (extra = {}) => {
-    if (!input.trim() && !extra.type) return;
-    await push(ref(db, `chats/${chatId}/messages`), { from: user.uid, fromName: profile?.username || 'you', text: input.trim(), type: 'text', status: 'sent', react: '', reply: replyTo?.text || null, createdAt: new Date().toISOString(), ...extra });
-    setInput(''); setReplyTo(null);
-  };
-  const sendVoice = async () => {
-    if (!isRec) { setIsRec(true); showToast('Recording voice...', 'Tap mic again to send'); }
-    else {
-      setIsRec(false);
-      await push(ref(db, `chats/${chatId}/messages`), { from: user.uid, fromName: profile?.username, text: '', type: 'voice', status: 'sent', react: '', reply: null, createdAt: new Date().toISOString() });
-      showToast('Voice sent', 'Real voice message sent');
-    }
-  };
-  if (!chatId) return (
-    <>
-      <div className="topbar"><div className="logo">REAL<i>.</i></div><b>Chat</b></div>
-      <h3 style={{ margin: '6px 0 10px' }}>Messages - Real Friends Only</h3>
-      {chatUsers.length === 0 ? (
-        <div className="center"><p>No friends yet.</p><p className="small">Add friends from Friends tab, then chat here.<br />No fake chats.</p></div>
-      ) : chatUsers.map(({ cid, user: fid }) => {
-        const u = U2(fid);
-        return <div key={cid} className="card" onClick={() => setChatId(cid)} style={{ cursor: 'pointer' }}><div className="row"><div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}{u.online && <span className="dot" />}</div><div className="userinfo"><b>{u.name}</b><span className="small">@{u.username} • Tap to chat</span></div><span>›</span></div></div>;
-      })}
-    </>
-  );
-  const otherId = chatId.split('_').find(id => id !== user.uid);
-  const u = U2(otherId);
-  return (
-    <>
-      <div className="topbar"><button className="iconbtn" onClick={() => setChatId(null)}>‹</button><div className="row" style={{ flex: 1 }}><div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}{u.online && <span className="dot" />}</div><div><b>{u.name}</b><div className="small">{u.online ? 'Online' : 'Offline'}</div></div></div><button className="iconbtn" onClick={() => setMenu(!menu)}>⋯</button></div>
-      {menu && <div className="card"><button className="pill" style={{ width: '100%', marginBottom: 8 }} onClick={() => { showToast('Blocked', `${u.name} blocked`); setMenu(false); setChatId(null); }}>Block</button><button className="pill" style={{ width: '100%' }} onClick={() => setMenu('report')}>Report</button>{menu === 'report' && <div style={{ marginTop: 8 }}>{['Spam', 'Harassment', 'Inappropriate content', 'Fake account'].map(r => <button key={r} className="pill" style={{ width: '100%', marginBottom: 6 }} onClick={() => { showToast('Reported', r); setMenu(false); }}>{r}</button>)}</div>}</div>}
-      <div style={{ padding: '10px 0' }}>
-        {msgs.length === 0 ? <p className="small center">No messages yet. Say Hi! 👋<br />Real messages only - No auto fake reply.</p> : msgs.map(m => {
-          const isMe = m.from === user.uid;
-          let body = m.deleted ? <span>Message deleted</span>
-            : m.type === 'photo' ? <div className="media photo" style={{ background: hue(100), margin: 0 }}>{m.media ? <img src={m.media} alt="chat" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
-            : m.type === 'video' ? <div className="media reel" style={{ background: hue(200), margin: 0 }}><div className="play">▶</div></div>
-            : m.type === 'voice' ? <div className="wave">{[12, 20, 8, 22, 14, 18, 10].map((h, i) => <i key={i} style={{ height: h + 'px' }} />)}<span>0:08 ▶</span></div>
-            : m.type === 'recap_video' ? <div><video controls src={m.media} style={{ width: '100%', borderRadius: 12 }} /><p className="small">📅 {m.text}</p></div>
-            : m.text;
-          return (
-            <div key={m.id} className={`bubble ${isMe ? 'me' : 'them'} ${m.deleted ? 'deleted' : ''}`} onClick={() => setActiveMsg(activeMsg === m.id ? null : m.id)}>
-              {m.reply && <div className="quote">Reply: {m.reply}</div>}{body}
-              {m.react && <div style={{ position: 'absolute', bottom: -10, right: 8, background: 'var(--s2)', borderRadius: 12, padding: '1px 6px', fontSize: 12 }}>{m.react}</div>}
-              <div style={{ textAlign: 'right', marginTop: 4 }}>{isMe && <span className="tick read">✓✓</span>}</div>
-              {activeMsg === m.id && <div className="msg-actions" style={{ display: 'flex' }}><button className="act" onClick={async e => { e.stopPropagation(); await update(ref(db, `chats/${chatId}/messages/${m.id}`), { react: '❤️' }); setActiveMsg(null); }}>❤️</button><button className="act" onClick={async e => { e.stopPropagation(); await update(ref(db, `chats/${chatId}/messages/${m.id}`), { react: '🔥' }); setActiveMsg(null); }}>🔥</button><button className="act" onClick={e => { e.stopPropagation(); setReplyTo(m); setActiveMsg(null); }}>Reply</button>{isMe && !m.deleted && <button className="act" onClick={async e => { e.stopPropagation(); await update(ref(db, `chats/${chatId}/messages/${m.id}`), { deleted: true, text: '' }); setActiveMsg(null); }}>Delete</button>}</div>}
-            </div>
-          );
-        })}
-      </div>
-      {replyTo && <div className="quote" style={{ marginBottom: 6 }}>Replying to: {replyTo.text} <button onClick={() => setReplyTo(null)}>✕</button></div>}
-      <div className="chat-input" style={{ position: 'sticky', bottom: 0 }}><input placeholder="Message real friend..." value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} /><button className="send" onClick={() => send()}>➤</button><button className="send" style={{ background: 'var(--s2)', color: 'var(--text)' }} onClick={() => fileRef.current.click()}>📷</button><button className="send" style={{ background: isRec ? 'var(--pink)' : 'var(--s2)', color: 'var(--text)' }} onClick={sendVoice}>🎤</button></div>
-      <input type="file" ref={fileRef} accept="image/*,video/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files[0]; if (!f) return; const reader = new FileReader(); reader.onload = async () => { await push(ref(db, `chats/${chatId}/messages`), { from: user.uid, fromName: profile?.username, text: '', type: f.type.startsWith('video/') ? 'video' : 'photo', media: reader.result, status: 'sent', react: '', reply: null, createdAt: new Date().toISOString() }); }; reader.readAsDataURL(f); }} />
-    </>
-  );
-}
-
-function CaptureTab({ setTab, settings, showToast, db, user, profile }) {
+  function CaptureTab({ setTab, settings, showToast, db, user, profile }) {
   const [mode, setMode] = useState('photo');
   const [captured, setCaptured] = useState(null);
+  const [capturedType, setCapturedType] = useState('photo');
   const [caption, setCaption] = useState('');
   const [recSec, setRecSec] = useState(0);
   const [isRec, setIsRec] = useState(false);
-  const [storyType, setStoryType] = useState('photo');
   const videoRef = useRef(null);
+  const canvasRef = useRef(null);
   const [stream, setStream] = useState(null);
   const [facing, setFacing] = useState('user');
   const timerRef = useRef(null);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const fileRef = useRef(null);
   const cfg = settings[mode];
   const color = mode === 'photo' ? 'var(--amber)' : mode === 'reel' ? 'var(--pink)' : 'var(--cyan)';
   const title = mode === 'photo' ? 'REAL Photo Time' : mode === 'reel' ? 'REAL Reel Time' : 'REAL Story Time';
+
   const openCam = async () => {
     try {
       if (stream) stream.getTracks().forEach(t => t.stop());
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: mode === 'reel' });
       setStream(s);
       if (videoRef.current) videoRef.current.srcObject = s;
-    } catch { showToast('Camera simulated', 'Using simulated preview - Allow camera for real'); }
+    } catch { showToast('Camera permission ivvu', 'Browser lo Allow kotti malli try chey'); }
   };
-  const shutter = () => {
-    if (mode === 'photo' || mode === 'story') { setCaptured(mode); return; }
+
+  // REAL PHOTO - Video nundi nijamaina frame theesukuntundi
+  const capturePhoto = () => {
+    if (!videoRef.current || !stream) { showToast('Mundhu Open Camera kotti', 'Camera open ayyaka capture chey'); return; }
+    const v = videoRef.current;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth || 720;
+    c.height = v.videoHeight || 1280;
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL('image/jpeg', 0.85);
+    setCaptured(dataUrl);
+    setCapturedType('photo');
+  };
+
+  // REAL REEL - 15 sec nijamaina video record
+  const toggleReel = () => {
+    if (!stream) { showToast('Mundhu Open Camera kotti', 'Camera open ayyaka record chey'); return; }
     if (!isRec) {
+      chunksRef.current = [];
+      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      recorderRef.current = rec;
+      rec.ondataavailable = e => { if (e.data.size) chunksRef.current.push(e.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: 'video/webm' });
+        const reader = new FileReader();
+        reader.onload = () => { setCaptured(reader.result); setCapturedType('video'); };
+        reader.readAsDataURL(blob);
+      };
+      rec.start();
       setIsRec(true); setRecSec(0);
       timerRef.current = setInterval(() => {
         setRecSec(s => {
-          if (s + 1 >= 15) { clearInterval(timerRef.current); setIsRec(false); setCaptured('reel'); return 15; }
+          if (s + 1 >= 15) { clearInterval(timerRef.current); rec.stop(); setIsRec(false); return 15; }
           return s + 1;
         });
       }, 1000);
-    } else { clearInterval(timerRef.current); setIsRec(false); setCaptured('reel'); }
+    } else {
+      clearInterval(timerRef.current);
+      recorderRef.current?.stop();
+      setIsRec(false);
+    }
   };
+
+  // GALLERY NUNDI REAL PHOTO / VIDEO
+  const onFilePick = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCaptured(reader.result);
+      setCapturedType(f.type.startsWith('video/') ? 'video' : 'photo');
+      if (f.type.startsWith('video/') && mode === 'photo') setMode('reel');
+    };
+    reader.readAsDataURL(f);
+  };
+
+  const shutter = () => {
+    if (mode === 'reel') toggleReel();
+    else capturePhoto();
+  };
+
   const postNow = async () => {
+    if (!captured) { showToast('Photo / Video ledu', 'Mundhu capture chey leda gallery nundi pick chey'); return; }
     const now = new Date().toTimeString().slice(0, 5);
     const late = now > cfg.to;
     try {
       if (mode === 'story') {
         await push(ref(db, 'stories'), { userId: user.uid, username: profile?.username, type: 'story', media: captured, caption, hue: 20, viewers: 0, createdAt: new Date().toISOString(), expiresAt: Date.now() + 24 * 60 * 60 * 1000 });
-        showToast('Story shared', 'Shared with all friends · expires in 24h');
+        showToast('Story shared', 'Real Story - Shared with friends');
       } else {
-        await push(ref(db, 'posts'), { userId: user.uid, username: profile?.username || 'user', type: mode === 'reel' ? 'REEL' : 'REAL', media: captured, caption: caption || 'My REAL moment ✨', challenge: 'Daily', createdAt: new Date().toISOString(), likes: {}, hue: 20, late });
-        showToast('Posted!', mode === 'reel' ? 'REAL Reel posted to Firebase' : 'REAL Photo posted to Firebase');
+        const isVideo = capturedType === 'video' || mode === 'reel';
+        await push(ref(db, 'posts'), { userId: user.uid, username: profile?.username || 'user', type: isVideo ? 'REEL' : 'REAL', media: captured, caption: caption || 'My REAL moment ✨', challenge: 'Daily', createdAt: new Date().toISOString(), likes: {}, hue: 20, late });
+        showToast('Posted!', isVideo ? 'REAL Reel posted - Real Video' : 'REAL Photo posted - Real Photo');
       }
     } catch (e) { window.alert(e.message); }
     setCaptured(null); setCaption(''); setTab('home');
   };
+
   return (
     <>
       <div className="topbar"><div className="logo">REAL<i>.</i></div><b>Capture</b></div>
       <div className="seg">{['photo', 'reel', 'story'].map(m => <button key={m} className={mode === m ? 'on ' + m : ''} onClick={() => { setMode(m); setCaptured(null); }}>{m === 'photo' ? 'Photo' : m === 'reel' ? 'Reel' : 'Story'}{settings[m].on && <span className="dot2" />}</button>)}</div>
-      <div className="card" style={{ borderTop: `3px solid ${color}` }}><b>{title}</b><div className="small">{cfg.on ? `Alert at ${cfg.alert} • Window ${cfg.from} - ${cfg.to}` : 'Alerts off'} • Late posting allowed</div></div>
+      <div className="card" style={{ borderTop: `3px solid ${color}` }}><b>{title}</b><div className="small">{cfg.on ? `Alert at ${cfg.alert} • Window ${cfg.from} - ${cfg.to}` : 'Alerts off'} • Real Camera Only - No Fake Gradient</div></div>
+
       {captured ? (
         <>
-          <div className="media photo" style={{ background: hue(20) }}><div className="inset" style={{ background: hue(140) }} />{captured === 'reel' && <div className="play">▶</div>}</div>
-          <p className="small center">Preview • No filters • Real only • Will save to Firebase</p>
+          {capturedType === 'video' ? (
+            <video controls src={captured} style={{ width: '100%', borderRadius: 16, background: '#000' }} />
+          ) : (
+            <img src={captured} alt="real" style={{ width: '100%', borderRadius: 16, display: 'block' }} />
+          )}
+          <p className="small center">✅ Real Preview - Idi ne Camera Photo / Video - Fake kadu!</p>
           <input placeholder="Caption..." value={caption} onChange={e => setCaption(e.target.value)} />
           <div style={{ display: 'flex', gap: 8 }}><button className="pill" style={{ flex: 1 }} onClick={() => setCaptured(null)}>Retake</button><button className="pill" style={{ flex: 1, background: color, color: '#111' }} onClick={postNow}>{mode === 'reel' ? 'Post Reel' : mode === 'story' ? 'Share story' : 'Post to Home'}</button></div>
-          {mode === 'story' && <p className="small center">Shared with all friends · expires in 24h</p>}
         </>
       ) : (
         <>
-          <div className="viewfinder"><video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: stream ? 'block' : 'none' }} />{!stream && <div className="sim">Camera preview simulated<br /><span className="small">Tap Open Camera for real camera</span></div>}</div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}><button className="pill" style={{ flex: 1 }} onClick={openCam}>📷 Open Camera</button><button className="pill" style={{ flex: 1 }} onClick={() => { setFacing(f => f === 'user' ? 'environment' : 'user'); showToast('Camera flipped', 'Front ↔ Back'); }}>🔄 Flip</button></div>
-          {mode === 'story' && <div className="chiprow"><button className={`chip ${storyType === 'photo' ? 'on' : ''}`} onClick={() => setStoryType('photo')}>Photo</button><button className={`chip ${storyType === 'video' ? 'on' : ''}`} onClick={() => setStoryType('video')}>Video</button></div>}
-          <div style={{ textAlign: 'center', marginTop: 6 }}><span className="small">{isRec ? `${recSec}s / 15s` : mode === 'reel' ? 'Max 15s • No editing' : 'Front + Back • No filters'}</span></div>
+          <div className="viewfinder"><video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', display: stream ? 'block' : 'none' }} />{!stream && <div className="sim">Camera preview<br /><span className="small">Tap Open Camera for real camera</span></div>}</div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button className="pill" style={{ flex: 1 }} onClick={openCam}>📷 Open Camera</button>
+            <button className="pill" style={{ flex: 1 }} onClick={() => { setFacing(f => f === 'user' ? 'environment' : 'user'); setTimeout(openCam, 200); }}>🔄 Flip</button>
+            <button className="pill" style={{ flex: 1 }} onClick={() => fileRef.current.click()}>🖼️ Gallery</button>
+          </div>
+          <input type="file" ref={fileRef} accept="image/*,video/*" style={{ display: 'none' }} onChange={onFilePick} />
+          <div style={{ textAlign: 'center', marginTop: 6 }}><span className="small">{isRec ? `🔴 Recording ${recSec}s / 15s - Malli tap chesi stop chey` : mode === 'reel' ? 'Tap shutter - Real 15s Video Record avthundi' : 'Tap shutter - Real Photo vasthundi'}</span></div>
           <div className={`shutter ${mode} ${isRec ? 'stop' : ''}`} onClick={shutter}><div /></div>
-          <p className="small center">{mode === 'photo' ? 'Tap to capture dual photo' : mode === 'reel' ? 'Tap to start • Tap square to stop' : 'Tap to capture story'}</p>
+          <p className="small center">{mode === 'photo' ? 'Real Photo - Front Camera nundi' : mode === 'reel' ? 'Real Video - Tap to start • Tap square to stop' : 'Real Story - Photo / Video'}</p>
         </>
       )}
     </>
   );
-                                            }
+    }
 
   function FriendsTab({ user, profile, allUsers, showToast, db }) {
   const [seg, setSeg] = useState('Friends');
@@ -422,8 +410,7 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile }) {
   );
                                             }
 
-
-    function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
+  function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
   const [seg, setSeg] = useState('Photos');
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(profile?.name || '');
@@ -726,7 +713,7 @@ function PostCard({ p, user, profile, U, db, showToast, setTab }) {
       )}
     </div>
   );
-  }
+                                            }
 
   function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, showToast, db }) {
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -962,9 +949,9 @@ function PostCard({ p, user, profile, U, db, showToast, setTab }) {
       </div>
     </>
   );
-  }
+                                            }
 
-  function RecapOverview({ userId, profile, getRecapFor, formatRecapDate, dateKeyOf, onOpen, onExport, exportState }) {
+function RecapOverview({ userId, profile, getRecapFor, formatRecapDate, dateKeyOf, onOpen, onExport, exportState }) {
   const todayKey = dateKeyOf(new Date().toISOString());
   const recap = getRecapFor(userId, todayKey);
   const { label, tag } = formatRecapDate(todayKey);
