@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/database';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import './App.css';
 const firebaseConfig = { apiKey: "PASTE_API_KEY", authDomain: "crickclash-d30fe.firebaseapp.com", databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "crickclash-d30fe", storageBucket: "crickclash-d30fe.appspot.com", appId: "PASTE_APP_ID" };
 const app = initializeApp(firebaseConfig);
@@ -19,49 +19,74 @@ function todayKey() { const t = new Date(); return `${t.getFullYear()}-${String(
 function seededRandom(seed) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; }; }
 function randomTimeInWindow(uid, dateKey, type, from, to) { const rand = seededRandom(`${uid}|${dateKey}|${type}`); const [fh, fm] = from.split(':').map(Number); const [th, tm] = to.split(':').map(Number); const a = fh * 60 + fm, b = th * 60 + tm; const mins = Math.floor(a + rand() * (b - a)); return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'); }
 function LoginScreen({ onLogin }) {
-  const [mode, setMode] = useState('username');
+  const [tab, setTab] = useState('login');
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [name, setName] = useState('');
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const cleanUsername = (u) => u.toLowerCase().trim().replace(/[^a-z0-9._]/g, '');
+  const doLogin = (gUser, uname) => { onLogin({ uid: gUser.uid, email: gUser.email, name: gUser.displayName || uname || 'Anesh', username: cleanUsername(uname || gUser.email?.split('@')[0] || 'user'), photo: gUser.photoURL || '' }); };
   const loginWithGoogle = async () => {
-    if (googleLoading) return;
-    setGoogleLoading(true);
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const gUser = result.user;
-      onLogin({ uid: gUser.uid, email: gUser.email, name: gUser.displayName || name || 'Anesh', username: (gUser.email ? gUser.email.split('@')[0] : (name || 'anesh')).toLowerCase().replace(/[^a-z0-9]/g, ''), photo: gUser.photoURL || '' });
-    } catch (e) {
-      console.log('Google Login Error', e);
-      if (e.code === 'auth/popup-closed-by-user') alert('Popup close chesav - Malli try chey');
-      else if (e.code === 'auth/unauthorized-domain') alert('Vercel Domain - Firebase Authorized domains lo Add chey');
-      else if (e.code === 'auth/operation-not-allowed') alert('Firebase Console lo - Authentication - Google - Enable chey');
-      else alert('Google Login Fail: ' + e.message);
-    } finally { setGoogleLoading(false); }
+    if (loading) return;
+    setLoading(true); setError('');
+    try { const result = await signInWithPopup(auth, googleProvider); doLogin(result.user, result.user.displayName); }
+    catch (e) { if (e.code === 'auth/popup-closed-by-user') setError('Popup close chesav - Malli try chey'); else if (e.code === 'auth/unauthorized-domain') setError('Vercel Domain - Firebase Authorized domains lo Add chey'); else if (e.code === 'auth/operation-not-allowed') setError('Firebase Console lo - Google Enable chey'); else setError(e.message); }
+    finally { setLoading(false); }
   };
-  const sendOtp = () => { if (phone.length < 10) { alert('Valid Phone Number ivvu'); return; } setOtpSent(true); alert('OTP: 123456 - Demo OTP'); };
-  const verifyOtp = () => { if (otp !== '123456') { alert('Wrong OTP'); return; } onLogin({ uid: 'phone-' + phone, email: '', name: name || 'Anesh', username: 'user' + phone.slice(-4) }); };
-  const loginUsername = () => {
-    if (!username || !password) { alert('Username + Password ivvu'); return; }
-    const saved = JSON.parse(localStorage.getItem('real_users') || '{}');
-    if (saved[username]) { if (saved[username].password !== password) { alert('Wrong Password'); return; } onLogin({ uid: saved[username].uid, name: saved[username].name, username }); }
-    else { const uid = 'user-' + Date.now(); saved[username] = { uid, name: name || username, password }; localStorage.setItem('real_users', JSON.stringify(saved)); onLogin({ uid, name: name || username, username }); }
+  const handleSignup = async () => {
+    setError('');
+    const u = cleanUsername(username);
+    if (!u || u.length < 3) { setError('Username - minimum 3 letters'); return; }
+    if (!email.includes('@')) { setError('Valid Email ivvu'); return; }
+    if (password.length < 6) { setError('Password - minimum 6 characters'); return; }
+    setLoading(true);
+    try {
+      const snap = await new Promise(res => onValue(ref(db, `usernames/${u}`), s => res(s.val()), { onlyOnce: true }));
+      if (snap) { setError('Ee username already tiskunnaru - Inkoti try chey'); setLoading(false); return; }
+      const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await updateProfile(result.user, { displayName: u });
+      await set(ref(db, `usernames/${u}`), { uid: result.user.uid, createdAt: new Date().toISOString() });
+      doLogin(result.user, u);
+    } catch (e) { if (e.code === 'auth/email-already-in-use') setError('Ee Email tho already account undi - Login chey'); else if (e.code === 'auth/weak-password') setError('Password weak - 6+ characters pettu'); else setError(e.message); }
+    finally { setLoading(false); }
+  };
+  const handleLogin = async () => {
+    setError('');
+    if (!password) { setError('Password ivvu'); return; }
+    setLoading(true);
+    try {
+      let loginEmail = email.trim();
+      if (!loginEmail.includes('@')) {
+        const u = cleanUsername(loginEmail);
+        const snap = await new Promise(res => onValue(ref(db, `usernames/${u}`), s => res(s.val()), { onlyOnce: true }));
+        if (!snap) { setError('Ee username tho account ledu - Signup chey'); setLoading(false); return; }
+        const userSnap = await new Promise(res => onValue(ref(db, `users/${snap.uid}`), s => res(s.val()), { onlyOnce: true }));
+        loginEmail = userSnap?.email || '';
+        if (!loginEmail) { setError('Ee account ki Email ledu - Email tho login chey'); setLoading(false); return; }
+      }
+      const result = await signInWithEmailAndPassword(auth, loginEmail, password);
+      const userSnap = await new Promise(res => onValue(ref(db, `users/${result.user.uid}`), s => res(s.val()), { onlyOnce: true }));
+      doLogin(result.user, userSnap?.username || result.user.displayName || result.user.email?.split('@')[0]);
+    } catch (e) { if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') setError('Wrong Username / Password'); else if (e.code === 'auth/user-not-found') setError('Account ledu - Signup chey'); else if (e.code === 'auth/too-many-requests') setError('Chala sarlu try chesav - Konchem aagi try chey'); else setError(e.message); }
+    finally { setLoading(false); }
   };
   return (
     <div className="login">
-      <div className="logo" style={{ fontSize: 42 }}>REAL<i>.</i></div>
+      <div className="logo" style={{ fontSize: 52 }}>REAL<i>.</i></div>
       <p className="tagline">Three moments a day. No filters.</p>
       <div className="seg2">
-        <button className={mode === 'google' ? 'on' : ''} onClick={() => setMode('google')}>Google</button>
-        <button className={mode === 'phone' ? 'on' : ''} onClick={() => setMode('phone')}>Phone</button>
-        <button className={mode === 'username' ? 'on' : ''} onClick={() => setMode('username')}>Username</button>
+        <button className={tab === 'login' ? 'on' : ''} onClick={() => { setTab('login'); setError(''); }}>Log in</button>
+        <button className={tab === 'signup' ? 'on' : ''} onClick={() => { setTab('signup'); setError(''); }}>Sign up</button>
       </div>
-      {mode === 'google' && <><input placeholder="Full Name (First Time)" value={name} onChange={e => setName(e.target.value)} /><button className="pill" style={{ width: '100%', background: '#fff', color: '#111', marginTop: 10, padding: 14 }} onClick={loginWithGoogle} disabled={googleLoading}>{googleLoading ? 'Opening Google...' : 'G Continue with Google'}</button><p className="small center">Real Google Login - Nee Gmail Tho</p></>}
-      {mode === 'phone' && <><input placeholder="Phone Number - +91 ..." value={phone} onChange={e => setPhone(e.target.value)} />{!otpSent ? <button className="pill" style={{ width: '100%', background: 'var(--amber)', color: '#111', marginTop: 10, padding: 14 }} onClick={sendOtp}>Send OTP</button> : <><input placeholder="Enter OTP - 123456" value={otp} onChange={e => setOtp(e.target.value)} /><button className="pill" style={{ width: '100%', background: 'var(--amber)', color: '#111', marginTop: 10, padding: 14 }} onClick={verifyOtp}>Verify & Login</button></>}</>}
-      {mode === 'username' && <><input placeholder="Full Name (Signup ki)" value={name} onChange={e => setName(e.target.value)} /><input placeholder="Username - ex: anesh" value={username} onChange={e => setUsername(e.target.value)} /><input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} /><button className="pill" style={{ width: '100%', background: 'var(--amber)', color: '#111', marginTop: 10, padding: 14 }} onClick={loginUsername}>Login / Signup</button><p className="small center">Kotha Username ayithe - Auto Signup avthundi</p></>}
+      {tab === 'signup' && (<><input placeholder="Username - ex: anesh.hq" value={username} onChange={e => setUsername(e.target.value)} autoCapitalize="none" /><input placeholder="Email - ex: anesh@gmail.com" value={email} onChange={e => setEmail(e.target.value)} autoCapitalize="none" style={{ marginTop: 10 }} /><div style={{ position: 'relative', marginTop: 10 }}><input type={showPass ? 'text' : 'password'} placeholder="Password - 6+ characters" value={password} onChange={e => setPassword(e.target.value)} style={{ paddingRight: 60 }} /><button style={{ position: 'absolute', right: 10, top: 12, background: 'none', color: 'var(--amber)', fontWeight: 700 }} onClick={() => setShowPass(!showPass)}>{showPass ? 'Hide' : 'Show'}</button></div></>)}
+      {tab === 'login' && (<><input placeholder="Username or Email - ex: anesh.hq" value={email} onChange={e => setEmail(e.target.value)} autoCapitalize="none" /><div style={{ position: 'relative', marginTop: 10 }}><input type={showPass ? 'text' : 'password'} placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleLogin()} style={{ paddingRight: 60 }} /><button style={{ position: 'absolute', right: 10, top: 12, background: 'none', color: 'var(--amber)', fontWeight: 700 }} onClick={() => setShowPass(!showPass)}>{showPass ? 'Hide' : 'Show'}</button></div></>)}
+      {error && <div className="card" style={{ background: 'var(--danger-bg)', color: 'var(--danger)', marginTop: 12, padding: 10, fontSize: 13 }}>{error}</div>}
+      <button className="pill" style={{ width: '100%', background: 'var(--amber)', color: '#111', marginTop: 14, padding: 14, fontSize: 16 }} onClick={tab === 'signup' ? handleSignup : handleLogin} disabled={loading}>{loading ? 'Please wait...' : tab === 'signup' ? 'Sign up' : 'Log in'}</button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0' }}><div style={{ flex: 1, height: 1, background: 'var(--border)' }} /><span className="small">OR</span><div style={{ flex: 1, height: 1, background: 'var(--border)' }} /></div>
+      <button className="pill" style={{ width: '100%', background: '#fff', color: '#111', padding: 14, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }} onClick={loginWithGoogle} disabled={loading}><span style={{ width: 22, height: 22, background: '#4285F4', color: '#fff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>G</span>{loading ? 'Opening Google...' : 'Continue with Google'}</button>
+      <p className="small center" style={{ marginTop: 16 }}>{tab === 'login' ? <>Account leda? <b style={{ color: 'var(--amber)', cursor: 'pointer' }} onClick={() => setTab('signup')}>Sign up</b></> : <>Already account unda? <b style={{ color: 'var(--amber)', cursor: 'pointer' }} onClick={() => setTab('login')}>Log in</b></>}</p>
     </div>
   );
 }
@@ -88,9 +113,10 @@ export default function App() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (gUser) => {
       if (gUser) {
-        const uname = gUser.email ? gUser.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '') : 'user';
+        const userSnap = await new Promise(res => onValue(ref(db, `users/${gUser.uid}`), s => res(s.val()), { onlyOnce: true }));
+        const uname = userSnap?.username || gUser.displayName || (gUser.email ? gUser.email.split('@')[0] : 'user');
         setUser({ uid: gUser.uid, email: gUser.email });
-        const p = { username: uname, name: gUser.displayName || 'Anesh', bio: 'Three moments a day. No filters.', hue: 20, photo: gUser.photoURL || '' };
+        const p = { username: uname, name: userSnap?.name || gUser.displayName || 'Anesh', bio: userSnap?.bio || 'Three moments a day. No filters.', hue: 20, photo: userSnap?.photo || gUser.photoURL || '', email: gUser.email };
         setProfile(p);
         try { await set(ref(db, `users/${gUser.uid}`), p); } catch (e) { }
       }
@@ -164,7 +190,7 @@ export default function App() {
     if (!moments.length) { showToast('No moments', 'Export cheyadaniki moments levu'); return; }
     setExportState({ exporting: true, progress: 0, url: null, blob: null });
     try { const blob = await exportRecapVideo(moments, { durationPer: opts.durationPer || 3, title: 'My REAL Day', username: safeName(profile), dateLabel: formatRecapDate(dateKey).label, music: opts.music || 'none', watermark: opts.watermark !== false }, (p) => setExportState(s => ({ ...s, progress: p }))); const url = URL.createObjectURL(blob); setExportState({ exporting: false, progress: 100, url, blob }); showToast('Video Ready!', 'Download / Share - Private'); }
-    catch (e) { setExportState({ exporting: false, progress: 0, url: null, blob: null }); window.alert('Export failed: ' + e.message); }
+      catch (e) { setExportState({ exporting: false, progress: 0, url: null, blob: null }); window.alert('Export failed: ' + e.message); }
   };
   const allPosts = posts.filter(p => {
     if (mediaFilter === 'Photos' && p.type !== 'photo' && p.type !== 'REAL') return false;
@@ -172,7 +198,7 @@ export default function App() {
     if (homeFilter === 'Friends' && !friends.includes(p.userId) && p.userId !== user.uid) return false;
     return true;
   });
-  if (!user) return (<div className="app"><LoginScreen onLogin={async (u) => { setUser({ uid: u.uid, email: u.email }); const p = { username: u.username || 'user', name: u.name || 'User', bio: 'Three moments a day. No filters.', hue: 20, photo: u.photo || '' }; setProfile(p); try { await set(ref(db, `users/${u.uid}`), p); } catch (e) { } }} /></div>);
+  if (!user) return (<div className="app"><LoginScreen onLogin={async (u) => { setUser({ uid: u.uid, email: u.email }); const p = { username: u.username || 'user', name: u.name || 'User', bio: 'Three moments a day. No filters.', hue: 20, photo: u.photo || '', email: u.email || '' }; setProfile(p); try { await set(ref(db, `users/${u.uid}`), p); } catch (e) { } }} /></div>);
   return (
     <div className="app">
       {toast && <div className="toast" onClick={onToastClick}><div className="av sm" style={{ background: 'hsl(40 55% 42%)' }}>R</div><div style={{ flex: 1 }}><b>{toast.title}</b><div className="small">{toast.sub} • Tap to open Camera</div></div><span>›</span></div>}
@@ -236,10 +262,9 @@ function SettingsSheet({ settings, setSettings, onClose, showToast, onLogout, us
 }
 function RecapViewer({ recapView, onClose, getRecapFor, formatRecapDate, U, posts, stories, user, friends, profile, showToast, db, setTab, onExport, exportState }) {
   return (<div className="backdrop" onClick={onClose}><div className="sheet" onClick={e => e.stopPropagation()}><div className="handle" /><h3>Recap - {recapView.dateKey}</h3><ProfileRecapSingle user={user} profile={profile} getRecapFor={getRecapFor} getAllRecapDates={(uid) => { const keys = new Set([...posts.filter(p => p.userId === uid).map(p => p.createdAt.slice(0, 10)), ...stories.filter(s => s.userId === uid).map(s => s.createdAt.slice(0, 10))]); return [...keys].sort().reverse(); }} formatRecapDate={formatRecapDate} setRecapView={() => onClose()} onExport={onExport} exportState={exportState} showToast={showToast} db={db} /><button className="pill" style={{ width: '100%', marginTop: 10 }} onClick={onClose}>Close</button></div></div>);
-                                            }
+}
 
-
-  function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
+function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
   const [chatId, setChatId] = useState(null);
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
@@ -263,7 +288,8 @@ function RecapViewer({ recapView, onClose, getRecapFor, formatRecapDate, U, post
   );
                                             }
 
-  function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode, onModeUsed, isWindowOpen, windowStatus, hasPostedToday }) {
+
+function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode, onModeUsed, isWindowOpen, windowStatus, hasPostedToday }) {
   const [mode, setMode] = useState(startMode || 'photo');
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState('photo');
@@ -335,7 +361,7 @@ function RecapViewer({ recapView, onClose, getRecapFor, formatRecapDate, U, post
   );
                                             }
 
-  function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
+    function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   const [seg, setSeg] = useState('Friends');
   const [q, setQ] = useState('');
   const [friends, setFriends] = useState([]);
@@ -368,7 +394,7 @@ function RecapViewer({ recapView, onClose, getRecapFor, formatRecapDate, U, post
   );
                                             }
 
-  function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
+   function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
   const [seg, setSeg] = useState('Photos');
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(profile?.name || '');
@@ -445,7 +471,7 @@ function RecapViewer({ recapView, onClose, getRecapFor, formatRecapDate, U, post
       {showComments && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{comments.length === 0 ? <p className="small">No comments yet.</p> : comments.map(c => (<div key={c.id} style={{ marginTop: 8 }}><b>{c.username}</b> - {c.text}</div>))}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input placeholder="Add comment..." value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendComment()} /><button className="pill" onClick={sendComment}>Send</button></div></div>)}
     </div>
   );
-                     }
+                                                                                                                                                                                                                                   }
 
   function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, showToast, db }) {
   const [selectedDate, setSelectedDate] = useState(() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; });
@@ -486,7 +512,7 @@ function RecapViewer({ recapView, onClose, getRecapFor, formatRecapDate, U, post
   );
                                             }
 
-async function exportRecapVideo(moments, opts, onProgress) {
+  async function exportRecapVideo(moments, opts, onProgress) {
   if (!moments || !moments.length) throw new Error('No moments to export');
   const { durationPer = 3, title = 'My REAL Day', username = 'user', dateLabel = '', watermark = true } = opts || {};
   const canvas = document.createElement('canvas');
@@ -582,4 +608,5 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
       </div>
     </>
   );
-          }
+                                            }
+
