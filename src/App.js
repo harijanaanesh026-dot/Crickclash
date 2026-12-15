@@ -284,7 +284,7 @@ function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
   const chatUsers = (friends || []).map(fid => ({ cid: [user.uid, fid].sort().join('_'), user: fid }));
   useEffect(() => { if (!chatId) return; return onValue(ref(db, `chats/${chatId}/messages`), s => { const v = s.val() || {}; setMsgs(Object.entries(v).map(([id, m]) => ({ id, ...m }))); }); }, [chatId, db]);
   const send = async () => { if (!input.trim()) return; await push(ref(db, `chats/${chatId}/messages`), { from: safeUid(user), fromName: safeName(profile), text: input.trim(), type: 'text', reply: replyTo?.text || null, createdAt: new Date().toISOString() }); setInput(''); setReplyTo(null); };
-  if (!chatId) return (<><div className="topbar"><div className="logo">REAL<i>.</i></div><b>Chat</b></div><h3 style={{ margin: '6px 0 10px' }}>Messages - Real Friends Only</h3>{chatUsers.length === 0 ? (<div className="center"><p>No friends yet.</p><p className="small">Add friends from Friends button, then chat here.</p></div>) : chatUsers.map(({ cid, user: fid }) => { const u = U2(fid); return <div key={cid} className="card" onClick={() => setChatId(cid)} style={{ cursor: 'pointer' }}><div className="row"><div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}{u.online && <span className="dot" />}</div><div className="userinfo"><b>{u.name}</b><span className="small">@{u.username} • Tap to chat</span></div><span>›</span></div></div>; })}</>);
+  if (!chatId) return (<><div className="topbar"><div className="logo-premium">REAL<span>.</span></div><b>Chat</b></div><h3 style={{ margin: '6px 0 10px' }}>Messages - Real Friends Only</h3>{chatUsers.length === 0 ? (<div className="center"><p>No friends yet.</p><p className="small">Add friends from Friends button, then chat here.</p></div>) : chatUsers.map(({ cid, user: fid }) => { const u = U2(fid); return <div key={cid} className="card" onClick={() => setChatId(cid)} style={{ cursor: 'pointer' }}><div className="row"><div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}{u.online && <span className="dot" />}</div><div className="userinfo"><b>{u.name}</b><span className="small">@{u.username} • Tap to chat</span></div><span>›</span></div></div>; })}</>);
   const otherId = chatId.split('_').find(id => id !== user.uid);
   const u = U2(otherId);
   return (
@@ -298,8 +298,8 @@ function ChatTab({ user, profile, allUsers, friends, showToast, db }) {
   );
                                             }
 
-
-function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode, onModeUsed, isWindowOpen, windowStatus, hasPostedToday }) {
+                                                                                                                                                                                                                                   
+  function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode, onModeUsed, isWindowOpen, windowStatus, hasPostedToday }) {
   const [mode, setMode] = useState(startMode || 'photo');
   const [captured, setCaptured] = useState(null);
   const [capturedType, setCapturedType] = useState('photo');
@@ -344,10 +344,10 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
     } catch (e) { window.alert('Post Fail: ' + e.message); return; }
     stopStream(); setCaptured(null); setCaption(''); setTab('home');
   };
-  if (!isOpen) { return (<><div className="topbar"><div className="logo">REAL<i>.</i></div><b>Capture - {mode}</b></div><div className="seg">{['photo', 'reel', 'story'].map(m => <button key={m} className={mode === m ? 'on ' + m : ''} onClick={() => { setMode(m); setCaptured(null); }}>{m === 'photo' ? 'Photo' : m === 'reel' ? 'Reel' : 'Story'}</button>)}</div><div className="card center" style={{ borderTop: `3px solid ${color}`, padding: 24 }}><div style={{ fontSize: 60 }}>{ws.state === 'missed' ? 'Missed' : ws.state === 'done' ? 'Done' : 'Locked'}</div><h2 style={{ marginTop: 10 }}>{ws.state === 'missed' ? 'Missed!' : ws.state === 'done' ? 'Posted Today!' : 'Locked!'}</h2><p style={{ margin: '10px 0' }}>{ws.text}</p>{ws.state === 'locked' && <><p><b>Notification Time: {cfg.alert}</b></p><p><b>Deadline: {cfg.to}</b></p><p className="small">Notification {countdown()} vasthundi</p></>}<button className="pill" style={{ width: '100%', marginTop: 16 }} onClick={() => setTab('home')}>Back to Home</button></div></>); }
+  if (!isOpen) { return (<><div className="topbar"><div className="logo-premium">REAL<span>.</span></div><b>Capture - {mode}</b></div><div className="seg">{['photo', 'reel', 'story'].map(m => <button key={m} className={mode === m ? 'on ' + m : ''} onClick={() => { setMode(m); setCaptured(null); }}>{m === 'photo' ? 'Photo' : m === 'reel' ? 'Reel' : 'Story'}</button>)}</div><div className="card center" style={{ borderTop: `3px solid ${color}`, padding: 24 }}><div style={{ fontSize: 60 }}>{ws.state === 'missed' ? 'Missed' : ws.state === 'done' ? 'Done' : 'Locked'}</div><h2 style={{ marginTop: 10 }}>{ws.state === 'missed' ? 'Missed!' : ws.state === 'done' ? 'Posted Today!' : 'Locked!'}</h2><p style={{ margin: '10px 0' }}>{ws.text}</p>{ws.state === 'locked' && <><p><b>Notification Time: {cfg.alert}</b></p><p><b>Deadline: {cfg.to}</b></p><p className="small">Notification {countdown()} vasthundi</p></>}<button className="pill" style={{ width: '100%', marginTop: 16 }} onClick={() => setTab('home')}>Back to Home</button></div></>); }
   return (
     <>
-      <div className="topbar"><div className="logo">REAL<i>.</i></div><b>Capture - {mode} LIVE</b></div>
+      <div className="topbar"><div className="logo-premium">REAL<span>.</span></div><b>Capture - {mode} LIVE</b></div>
       <div className="seg">{['photo', 'reel', 'story'].map(m => <button key={m} className={mode === m ? 'on ' + m : ''} onClick={() => { setMode(m); setCaptured(null); }}>{m === 'photo' ? 'Photo' : m === 'reel' ? 'Reel' : 'Story'}{settings[m].on && <span className="dot2" />}</button>)}</div>
       <div className="card" style={{ borderTop: `3px solid ${color}` }}><b>{title} - UNLOCKED!</b><div className="small">Live Camera Only • No Gallery • No Filter • Deadline: {cfg.to}</div></div>
       {captured ? (
@@ -369,9 +369,9 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
       )}
     </>
   );
-                                            }
+                                                                                                                                                                                                      }
 
-    function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
+  function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   const [seg, setSeg] = useState('Friends');
   const [q, setQ] = useState('');
   const [friends, setFriends] = useState([]);
@@ -404,7 +404,8 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
   );
                                             }
 
-   function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+ function ProfileTab({ user, profile, friends, posts, stories, onLogout, settings, setSettings, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState }) {
   const [seg, setSeg] = useState('Photos');
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(profile?.name || '');
@@ -424,7 +425,7 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
   const delBtn = { position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.65)', color: '#fff', borderRadius: '50%', width: 26, height: 26, fontSize: 13, zIndex: 2 };
   return (
     <>
-      <div className="topbar"><div className="logo">REAL<i>.</i></div><button className="iconbtn" onClick={() => setShowSettings(true)}>Settings</button></div>
+      <div className="topbar"><div className="logo-premium">REAL<span>.</span></div><button className="iconbtn" onClick={() => setShowSettings(true)}>Settings</button></div>
       <div className="card center">
         <div className="av lg" style={{ background: 'hsl(20 55% 42%)', margin: '0 auto', overflow: 'hidden' }}>{profile?.photo ? <img src={profile.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (profile?.username?.[0] || 'A').toUpperCase()}</div>
         {edit ? (<><input value={name} onChange={e => setName(e.target.value)} placeholder="Full name" style={{ margin: '8px 0' }} /><input value={bio} onChange={e => setBio(e.target.value)} placeholder="Bio" /><div style={{ display: 'flex', gap: 8 }}><button className="pill" style={{ flex: 1, background: 'var(--amber)', color: '#111', marginTop: 8 }} onClick={saveProfile}>Save</button><button className="pill" style={{ flex: 1, marginTop: 8 }} onClick={() => { setEdit(false); setName(profile?.name || ''); setBio(profile?.bio || ''); }}>Cancel</button></div></>) : (<><h2 style={{ marginTop: 8 }}>{profile?.name || 'Anesh'}</h2><p className="small">@{safeName(profile)} • {isPublic ? 'Public' : 'Private'}</p><p style={{ margin: '8px 0' }}>{profile?.bio}</p><p><b>{friendIds.length} Friends • {myPhotos.length} Photos • {myReels.length} Reels</b></p><p className="small">Today's Alerts - Photo: {settings.photo.alert || '...'} • Reel: {settings.reel.alert || '...'} • Story: {settings.story.alert || '...'}</p><button className="pill" style={{ marginTop: 10 }} onClick={() => setEdit(true)}>Edit profile</button></>)}
@@ -439,7 +440,8 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
   );
                                             }
 
-  function PostCard({ p, user, profile, U, db, showToast, setTab }) {
+
+    function PostCard({ p, user, profile, U, db, showToast, setTab }) {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [comments, setComments] = useState([]);
@@ -481,7 +483,8 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
       {showComments && (<div style={{ marginTop: 12, borderTop: '1px solid var(--border)', paddingTop: 10 }}>{comments.length === 0 ? <p className="small">No comments yet.</p> : comments.map(c => (<div key={c.id} style={{ marginTop: 8 }}><b>{c.username}</b> - {c.text}</div>))}<div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input placeholder="Add comment..." value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendComment()} /><button className="pill" onClick={sendComment}>Send</button></div></div>)}
     </div>
   );
-                                                                                                                                                                                                                                   }
+          }
+
 
   function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, showToast, db }) {
   const [selectedDate, setSelectedDate] = useState(() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; });
@@ -522,7 +525,8 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
   );
                                             }
 
-  async function exportRecapVideo(moments, opts, onProgress) {
+
+    async function exportRecapVideo(moments, opts, onProgress) {
   if (!moments || !moments.length) throw new Error('No moments to export');
   const { durationPer = 3, title = 'My REAL Day', username = 'user', dateLabel = '', watermark = true } = opts || {};
   const canvas = document.createElement('canvas');
@@ -579,7 +583,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const togglePause = (id) => setPaused(prev => ({ ...prev, [id]: !prev[id] }));
   const toggleLike = async (p) => { const isLiked = !!likedMap[p.id]; setLikedMap(prev => ({ ...prev, [p.id]: !isLiked })); try { if (isLiked) await remove(ref(db, `posts/${p.id}/likes/${user.uid}`)); else await set(ref(db, `posts/${p.id}/likes/${user.uid}`), true); } catch {} };
   const sendComment = async (p) => { if (!commentText.trim()) return; await push(ref(db, `posts/${p.id}/comments`), { userId: safeUid(user), username: safeName(profile), text: commentText.trim(), createdAt: new Date().toISOString() }); setCommentText(''); showToast('Comment Posted', ''); };
-  if (!clips.length) return (<><div className="topbar"><div className="logo">REAL<i>.</i></div><b>Clips</b></div><div className="center" style={{ padding: 40 }}><div style={{ fontSize: 50 }}>Clips</div><h2>No Live Clips Yet</h2><p className="small">Live Camera tho Clip record cheste ikkada vasthundi.</p><button className="pill" style={{ background: 'var(--pink)', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => { if (setTab) { setTab('capture'); } }}>Record a Clip</button></div></>);
+  if (!clips.length) return (<><div className="topbar"><div className="logo-premium">REAL<span>.</span></div><b>Clips</b></div><div className="center" style={{ padding: 40 }}><div style={{ fontSize: 50 }}>Clips</div><h2>No Live Clips Yet</h2><p className="small">Live Camera tho Clip record cheste ikkada vasthundi.</p><button className="pill" style={{ background: 'var(--pink)', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => { if (setTab) { setTab('capture'); } }}>Record a Clip</button></div></>);
   return (
     <>
       <div className="topbar"><b style={{ fontWeight: 800, fontSize: 18 }}>REAL CLIPS</b><span className="pill" style={{ fontSize: 12 }}>Captured live</span></div>
@@ -618,5 +622,4 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
       </div>
     </>
   );
-                                            }
-
+          }
