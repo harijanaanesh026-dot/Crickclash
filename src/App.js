@@ -219,91 +219,55 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
   await done; const outType = picked && picked.includes('mp4') ? 'video/mp4' : 'video/webm'; return new Blob(chunks, { type: outType });
 }
 function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
-  const [activeId, setActiveId] = useState(null); const [paused, setPaused] = useState({}); const [likedMap, setLikedMap] = useState({}); const [muted, setMuted] = useState(false); const [showCommentsFor, setShowCommentsFor] = useState(null); const [commentText, setCommentText] = useState(''); const [showShareClip, setShowShareClip] = useState(null);
-  const wrapRef = useRef(null); const videoRefs = useRef({});
-  const clips = (posts || []).filter(p => { const isClip = p.type === 'REEL' || p.type === 'reel'; const isReal = p.capturedLive === true || p.isReal === true || p.source === 'live-camera' || p.source === 'dual-camera' || p.media; return isClip && isReal; }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  useEffect(() => { const wrap = wrapRef.current; if (!wrap) return; const obs = new IntersectionObserver((entries) => { entries.forEach(en => { if (en.isIntersecting) setActiveId(en.target.dataset.id); }); }, { root: wrap, threshold: 0.6 }); wrap.querySelectorAll('.clipSec').forEach(el => obs.observe(el)); return () => obs.disconnect(); }, [clips.length]);
-  useEffect(() => { Object.entries(videoRefs.current).forEach(([id, v]) => { if (!v) return; if (id === activeId && !paused[id]) { v.play().catch(() => {}); } else { v.pause(); } v.muted = muted; }); }, [activeId, paused, muted]);
+  const [activeId, setActiveId] = useState(null);
+  const [paused, setPaused] = useState({});
+  const [likedMap, setLikedMap] = useState({});
+  const [muted, setMuted] = useState(false);
+  const [showCommentsFor, setShowCommentsFor] = useState(null);
+  const [commentText, setCommentText] = useState('');
+  const [showShareClip, setShowShareClip] = useState(null);
+  const wrapRef = useRef(null);
+  const videoRefs = useRef({});
+  const clips = (posts || []).filter(p => {
+    const isClip = p.type === 'REEL' || p.type === 'reel';
+    return isClip && p.media;
+  }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(en => { if (en.isIntersecting) setActiveId(en.target.dataset.id); });
+    }, { root: wrap, threshold: 0.6 });
+    wrap.querySelectorAll('.clipSec').forEach(el => obs.observe(el));
+    return () => obs.disconnect();
+  }, [clips.length]);
+
+  useEffect(() => {
+    Object.entries(videoRefs.current).forEach(([id, v]) => {
+      if (!v) return;
+      if (id === activeId && !paused[id]) { v.play().catch(() => {}); } else { v.pause(); }
+      v.muted = muted;
+    });
+  }, [activeId, paused, muted]);
+
   const togglePause = (id) => setPaused(prev => ({ ...prev, [id]: !prev[id] }));
-  const toggleLike = async (p) => { const isLiked = !!likedMap[p.id]; setLikedMap(prev => ({ ...prev, [p.id]: !isLiked })); try { if (isLiked) await remove(ref(db, `posts/${p.id}/likes/${user.uid}`)); else await set(ref(db, `posts/${p.id}/likes/${user.uid}`), true); } catch {} };
-  const sendComment = async (p) => { if (!commentText.trim()) return; await push(ref(db, `posts/${p.id}/comments`), { userId: safeUid(user), username: safeName(profile), text: commentText.trim(), createdAt: new Date().toISOString() }); setCommentText(''); showToast('Comment Posted', ''); };
-  if (!clips.length) return (<><div className="topbar"><div className="logo-premium">REAL<span>.</span></div><b>Clips</b></div><div className="center" style={{ padding: 40 }}><div style={{ fontSize: 50 }}>🎬</div><h2>No Live Clips Yet</h2><p className="small">Live Camera tho Clip record cheste ikkada vasthundi. Fake clips levu.</p><button className="pill" style={{ background: 'var(--pink)', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => { if (setTab) { setTab('capture'); } }}>Record a Clip →</button></div></>);
-  return (<><div className="topbar" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, background: 'transparent' }}><b style={{ fontSize: 20, fontWeight: 900 }}>REAL CLIPS</b><span className="pill" style={{ fontSize: 12, background: 'rgba(0,0,0,0.5)' }}>● Captured live</span></div><div className="clipsWrap" ref={wrapRef}>{clips.map((p) => { const u = U(p.userId); const isPaused = !!paused[p.id]; const isLiked = !!likedMap[p.id]; const isVid = isVidUrl(p.media); return (<section key={p.id} data-id={p.id} className="clipSec" onClick={() => togglePause(p.id)}>{isVid ? (<video ref={el => { if (el) videoRefs.current[p.id] = el; }} src={p.media} loop playsInline muted={muted} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }} />) : (<div className="kb" style={{ position: 'absolute', inset: 0, background: hue(p.hue || 200) }} />)}<div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.85) 100%)', pointerEvents: 'none' }} />{isPaused && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: '#fff' }}>▶</div>}<div className="rail" onClick={e => e.stopPropagation()}><div><div className="av" style={{ width: 48, height: 48, background: `hsl(${u.hue} 55% 42%)`, overflow: 'hidden' }}>{u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}</div></div><button onClick={() => toggleLike(p)} style={{ color: isLiked ? 'var(--pink)' : '#fff', fontSize: 12 }}><div style={{ fontSize: 24 }}>♡</div>{(p.likes ? Object.keys(p.likes).length : 0) + (isLiked ? 1 : 0)}</button><button onClick={() =>```css
-.chip.on { background: #fff; color: #111; border-color: #fff; }
-.av { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #fff; flex-shrink: 0; position: relative; }
-.av.sm { width: 36px; height: 36px; font-size: 14px; }
-.av.lg { width: 96px; height: 96px; font-size: 32px; }
-.dot { position: absolute; bottom: 2px; right: 2px; width: 11px; height: 11px; background: #3ddc84; border: 2.5px solid #0a0a0c; border-radius: 50%; }
-.dot2 { width: 7px; height: 7px; background: #3ddc84; border-radius: 50%; display: inline-block; margin-left: 5px; }
-.home-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-.home-3 .mini { background: #141417; border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; padding: 14px 12px; cursor: pointer; position: relative; overflow: hidden; }
-.home-3 .mini::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
-.home-3 .mini.photo::before { background: var(--amber); }
-.home-3 .mini.reel::before { background: var(--pink); }
-.home-3 .mini.story::before { background: var(--cyan); }
-.home-3 b { font-size: 16px; font-weight: 800; }
-.recap-bar { background: #141417; border: 1px solid rgba(255,255,255,0.06); border-radius: 99px; padding: 14px 18px; font-weight: 700; font-size: 15px; margin-bottom: 16px; cursor: pointer; }
-.stories { display: flex; gap: 14px; overflow-x: auto; padding: 6px 0 16px; scrollbar-width: none; }
-.stories::-webkit-scrollbar { display: none; }
-.story-item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; min-width: 68px; cursor: pointer; color: var(--muted); }
-.ring { padding: 3px; border-radius: 50%; background: conic-gradient(var(--amber), var(--pink), var(--cyan), var(--amber)); }
-.ring .av { border: 2.5px solid #0a0a0c; }
-.grid3 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
-.cell { aspect-ratio: 1 / 1.25; overflow: hidden; position: relative; background: #141417; }
-.cell.tall { aspect-ratio: 3 / 4; }
-.bereal-wrap { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 24px; overflow: hidden; background: #141417; margin-top: 14px; }
-.bereal-wrap > img, .bereal-wrap > video { width: 100%; height: 100%; object-fit: cover; }
-.bereal-mini { position: absolute; top: 12px; left: 12px; width: 28%; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; border: 2.5px solid #000; box-shadow: 0 8px 24px rgba(0,0,0,0.5); background: #222; }
-.bereal-mini img { width: 100%; height: 100%; object-fit: cover; }
-.tag { background: var(--amber); color: #111; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; position: absolute; top: 12px; right: 12px; z-index: 2; }
-.media { width: 100%; border-radius: 24px; overflow: hidden; margin-top: 14px; position: relative; }
-.media.photo { aspect-ratio: 4 / 5; }
-.viewfinder { width: 100%; aspect-ratio: 3 / 4; background: #121214; border-radius: 28px; overflow: hidden; position: relative; }
-.sim { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 17px; font-weight: 700; padding: 20px; line-height: 1.5; }
-.shutter { width: 74px; height: 74px; border-radius: 50%; border: 4px solid #fff; display: flex; align-items: center; justify-content: center; margin: 18px auto 6px; cursor: pointer; }
-.shutter div { width: 56px; height: 56px; border-radius: 50%; background: var(--cyan); }
-.shutter.photo div { background: var(--amber); }
-.shutter.reel div { background: var(--pink); }
-.shutter.stop div { background: var(--danger); border-radius: 12px; width: 28px; height: 28px; }
-.bubble { max-width: 78%; padding: 12px 16px; border-radius: 22px; margin-bottom: 8px; font-size: 15px; font-weight: 500; line-height: 1.5; }
-.bubble.me { background: var(--amber); color: #111; margin-left: auto; border-bottom-right-radius: 6px; }
-.bubble.them { background: #1e1e22; color: #fff; margin-right: auto; border-bottom-left-radius: 6px; }
-.quote { background: rgba(0,0,0,0.18); padding: 7px 11px; border-radius: 11px; font-size: 12px; margin-bottom: 6px; }
-.chat-input { display: flex; gap: 8px; padding: 12px 0; background: #0a0a0c; }
-.chat-input input { flex: 1; }
-.send { background: var(--amber); color: #111; padding: 12px 18px; border-radius: 99px; font-weight: 800; }
-.toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 456px; background: #1e1e22; border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 13px; display: flex; align-items: center; gap: 10px; z-index: 100; cursor: pointer; box-shadow: 0 12px 32px rgba(0,0,0,0.5); }
-.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(4px); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 480px; background: #161618; border-radius: 28px 28px 0 0; padding: 14px 16px 32px; max-height: 88vh; overflow-y: auto; }
-.handle { width: 44px; height: 5px; background: #333; border-radius: 99px; margin: 0 auto 16px; }
-.toggle { width: 52px; height: 30px; background: #333; border-radius: 99px; position: relative; }
-.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 50%; }
-.toggle.on { background: var(--amber); }
-.toggle.on::after { left: 25px; }
-.progress-bar { height: 8px; background: #333; border-radius: 99px; overflow: hidden; margin-top: 6px; }
-.progress-bar b { display: block; height: 100%; background: var(--amber); }
-.story-viewer { position: fixed; inset: 0; background: #000; z-index: 90; display: flex; flex-direction: column; }
-.story-viewer .progress { display: flex; gap: 4px; padding: 10px; }
-.story-viewer .progress i { flex: 1; height: 3px; background: rgba(255,255,255,0.3); border-radius: 99px; overflow: hidden; display: block; }
-.story-viewer .progress b { display: block; height: 100%; background: #fff; }
-.bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; display: flex; justify-content: space-around; align-items: flex-start; background: #000; border-top: 1px solid #1a1a1a; padding: 10px 6px 16px; z-index: 20; }
-.bnav button { background: transparent; color: #8a8a92; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 15px; font-weight: 500; padding: 2px 10px; min-width: 68px; font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: 0; }
-.bnav button svg { width: 28px; height: 28px; }
-.bnav button.on { color: #fff; }
-.bnav button.capture-btn { color: #8a8a92; }
-.bnav button.capture-btn.on { color: #fff; }
-.bnav button.capture-btn svg { width: 32px; height: 32px; }
-.clipsWrap { height: calc(100vh - 120px); overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
-.clipsWrap::-webkit-scrollbar { display: none; }
-.clipSec { height: 100%; scroll-snap-align: start; position: relative; background: #000; overflow: hidden; flex-shrink: 0; }
-.kb { animation: kb 9s ease-in-out infinite alternate; }
-@keyframes kb { from { transform: scale(1); } to { transform: scale(1.14) translate(-8px, -8px); } }
-.prog { position: absolute; bottom: 0; left: 0; height: 3px; background: #fff; width: 0; animation: prog linear infinite; }
-@keyframes prog { from { width: 0; } to { width: 100%; } }
-.rail { position: absolute; right: 12px; bottom: 90px; display: flex; flex-direction: column; gap: 16px; color: #fff; text-align: center; align-items: center; z-index: 5; }
-.rail button { background: none; color: #fff; font-size: 12px; font-weight: 600; }
-.login { padding: 60px 20px 20px; max-width: 420px; margin: 0 auto; text-align: center; }
-.tagline { color: var(--muted); margin: 10px 0 24px; font-weight: 500; }
-.row { display: flex; align-items: center; gap: 10px; }
-.row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.userinfo { display: flex; flex-direction: column; 
+  const toggleLike = async (p) => {
+    const isLiked = !!likedMap[p.id];
+    setLikedMap(prev => ({ ...prev, [p.id]: !isLiked }));
+    try {
+      if (isLiked) await remove(ref(db, `posts/${p.id}/likes/${user.uid}`));
+      else await set(ref(db, `posts/${p.id}/likes/${user.uid}`), true);
+    } catch {}
+  };
+  const sendComment = async (p) => {
+    if (!commentText.trim()) return;
+    await push(ref(db, `posts/${p.id}/comments`), { userId: safeUid(user), username: safeName(profile), text: commentText.trim(), createdAt: new Date().toISOString() });
+    setCommentText('');
+    showToast('Comment Posted', '');
+  };
+
+  if (!clips.length) return (<><div className="topbar"><div className="logo-premium">REAL<span>.</span></div><b>Clips</b></div><div className="center" style={{ padding: 40 }}><div style={{ fontSize: 50 }}>🎬</div><h2>No Live Clips Yet</h2><p className="small">Live Camera tho Clip record cheste ikkada vasthundi.</p><button className="pill" style={{ background: 'var(--pink)', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => { if (setTab) setTab('capture'); }}>Record a Clip →</button></div></>);
+
+  return (<><div className="topbar" style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, background: 'transparent' }}><b style={{ fontSize: 20, fontWeight: 900 }}>REAL CLIPS</b><span className="pill" style={{ fontSize: 12, background: 'rgba(0,0,0,0.5)' }}>Captured live</span></div><div className="clipsWrap" ref={wrapRef}>{clips.map((p) => { const u = U(p.userId); const isPaused = !!paused[p.id]; const isLiked = !!likedMap[p.id]; const isVid = isVidUrl(p.media); return (<section key={p.id} data-id={p.id} className="clipSec" onClick={() => togglePause(p.id)}>{isVid ? (<video ref={el => { if (el) videoRefs.current[p.id] = el; }} src={p.media} loop playsInline muted={muted} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }} />) : (<div className="kb" style={{ position: 'absolute', inset: 0, background: hue(p.hue || 200) }} />)}<div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.85) 100%)', pointerEvents: 'none' }} />{isPaused && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: '#fff' }}>▶</div>}<div className="rail" onClick={e => e.stopPropagation()}><div><div className="av" style={{ width: 48, height: 48, background: `hsl(${u.hue} 55% 42%)`, overflow: 'hidden' }}>{u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}</div></div><button onClick={() => toggleLike(p)} style={{ color: isLiked ? 'var(--pink)' : '#fff', fontSize: 12 }}><div style={{ fontSize: 24 }}>♡</div>{(p.likes ? Object.keys(p.likes).length : 0) + (isLiked ? 1 : 0)}</button><button onClick={() => setShowCommentsFor(showCommentsFor === p.id ? null : p.id)} style={{ color: '#fff', fontSize: 12 }}><div style={{ fontSize: 24 }}>💬</div>Comments</button><button onClick={() => setShowShareClip(p)} style={{ color: '#fff', fontSize: 12 }}><div style={{ fontSize: 24 }}>↗</div>Share</button><button onClick={() => { setMuted(!muted); showToast(muted ? 'Sound on' : 'Sound off', ''); }} style={{ color: '#fff', fontSize: 18 }}>{muted ? '🔇' : '🔊'}</button></div><div style={{ position: 'absolute', left: 14, right: 84, bottom: 90, color: '#fff' }} onClick={e => e.stopPropagation()}><div className="row"><b>@{u.username}</b><span className="pill" style={{ background: 'transparent', border: '1px solid #fff', fontSize: 12, padding: '6px 12px' }}>Follow</span></div><p style={{ margin: '6px 0' }}>{p.caption || 'My REAL Clip'}</p><p className="small" style={{ color: '#ddd' }}>{timeAgo(p.createdAt)} ago</p>{showCommentsFor === p.id && <div className="card" style={{ background: '#1c1e24', marginTop: 10 }} onClick={e => e.stopPropagation()}><b>Comments</b><div style={{ display: 'flex', gap: 6, marginTop: 8 }}><input placeholder="Add comment..." value={commentText} onChange={e => setCommentText(e.target.value)} /><button className="pill" onClick={() => sendComment(p)}>Post</button></div></div>}</div><div className="prog" style={{ animationDuration: '9s', animationPlayState: isPaused ? 'paused' : 'running' }} /></section>); })}<section className="clipSec" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center', background: '#101114' }}><h2>You are all caught up.</h2><p className="small">Every Clip here was posted by a real person, newest first.</p><button className="pill" style={{ background: 'var(--pink)', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => { if (setTab) setTab('capture'); }}>Record a Clip</button></section></div>{showShareClip && <ShareSheet item={showShareClip} type="clip" user={user} profile={profile} db={db} onClose={() => setShowShareClip(null)} showToast={showToast} />}</>);
+    }
