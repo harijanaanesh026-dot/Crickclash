@@ -3,7 +3,17 @@ import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/database';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import './App.css';
-const firebaseConfig = { apiKey: "PASTE_API_KEY", authDomain: "crickclash-d30fe.firebaseapp.com", databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "crickclash-d30fe", storageBucket: "crickclash-d30fe.appspot.com", appId: "PASTE_APP_ID" };
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  authDomain: "crickclash-d30fe.firebaseapp.com",
+  databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "crickclash-d30fe",
+  storageBucket: "crickclash-d30fe.firebasestorage.app",
+  messagingSenderId: "595133866613",
+  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
+};
+
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
