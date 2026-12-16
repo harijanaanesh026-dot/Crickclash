@@ -1,11 +1,11 @@
 {
-  "name": "Gather - CrickClash",
-  "short_name": "Gather",
-  "description": "People near you. Things happening today.",
+  "name": "REAL. - Three moments a day. No filters.",
+  "short_name": "REAL.",
+  "description": "Three moments a day. No filters. Only real.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f5fa",
-  "theme_color": "#3d3dff",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/2111/2111463.png",
