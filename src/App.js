@@ -2030,7 +2030,6 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
   );
 }
 
-
 async function exportRecapVideo(moments, opts, onProgress) {
   if (!moments || !moments.length) throw new Error('No moments to export');
   const { durationPer = 3, title = 'My REAL Day', watermark = true } = opts || {};
@@ -2084,7 +2083,6 @@ async function exportRecapVideo(moments, opts, onProgress) {
   const drawFrame = (frame) => {
     ctx.fillStyle = '#101114';
     ctx.fillRect(0, 0, 720, 1280);
-
     if (frame < 45) {
       ctx.fillStyle = '#ffc247';
       ctx.font = '800 64px "Bricolage Grotesque", sans-serif';
@@ -2103,7 +2101,6 @@ async function exportRecapVideo(moments, opts, onProgress) {
       const m = moments[idx] || {};
       const im = imgs[idx];
       const vd = vids[idx];
-
       if (vd) {
         try { if (vd.paused) vd.play().catch(() => {}); } catch (e) {}
         const scale = Math.max(720 / (vd.videoWidth || 720), 1280 / (vd.videoHeight || 1280));
@@ -2116,7 +2113,6 @@ async function exportRecapVideo(moments, opts, onProgress) {
         const h = im.height * scale;
         ctx.drawImage(im, (720 - w) / 2, (1280 - h) / 2, w, h);
       }
-
       ctx.fillStyle = 'rgba(0,0,0,.55)';
       ctx.fillRect(0, 1080, 720, 200);
       ctx.fillStyle = '#fff';
@@ -2124,7 +2120,6 @@ async function exportRecapVideo(moments, opts, onProgress) {
       ctx.textAlign = 'left';
       ctx.fillText((m.type || '').toUpperCase(), 30, 1130);
     }
-
     if (onProgress) onProgress(Math.round((frame / totalFrames) * 100));
   };
 
@@ -2158,15 +2153,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const videoRefs = useRef({});
   const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const obs = new IntersectionObserver((entries) => {
-      entries.forEach(en => {
-        if (en.isIntersecting) {
-          setActiveId(en.target.dataset.id);
-          const pid = en.target.dataset.id;
-          if (pid) push(ref(db```javascript
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
@@ -2279,7 +2265,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
           const views = c.views || 0;
           const saves = c.saves || 0;
           const reposts = c.reposts || 0;
-
           return (
             <section key={p.id} data-id={p.id} className="clipSec" onClick={() => togglePause(p.id)} style={{ background: '#000', position: 'relative' }}>
               {isVid ? (
@@ -2287,34 +2272,28 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               ) : (
                 <div style={{ position: 'absolute', inset: 0, background: hue(p.hue || 200) }} />
               )}
-
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.75) 100%)', pointerEvents: 'none' }} />
               {isPaused && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: '#fff' }}>▶</div>}
-
               <div className="clips-overlay-top">
                 <div className="clips-overlay-title">REAL CLIPS</div>
                 <div className="captured-live-pill"><span className="live-dot" /> Captured live</div>
               </div>
-
               <div className="clip-rail" onClick={e => e.stopPropagation()}>
                 <div className="clip-rail-avatar" style={{ background: `hsl(${u.hue} 55% 42%)`, cursor: 'pointer' }} onClick={() => setViewUser(p.userId)}>
                   {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'M').slice(0, 2).toUpperCase()}
                 </div>
-
                 <button className="clip-rail-btn" onClick={() => toggleLike(p)}>
                   <svg viewBox="0 0 24 24" width="32" height="32" fill={isLiked ? '#ff5a5a' : 'none'} stroke={isLiked ? '#ff5a5a' : '#fff'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 20.5 C6 16.5 3 13.2 3 9.5 C3 6.2 5.5 4 8 4 C9.8 4 11.2 5 12 6.5 C12.8 5 14.2 4 16 4 C18.5 4 21 6.2 21 9.5 C21 13.2 18 16.5 12 20.5 Z" />
                   </svg>
                   <span>{fmtNum(likes)}</span>
                 </button>
-
                 <button className="clip-rail-btn" onClick={() => setShowCommentsFor(showCommentsFor === p.id ? null : p.id)}>
                   <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 4 H21 V16 H8 L3 20 Z" />
                   </svg>
                   <span>{fmtNum(commentsCount)}</span>
                 </button>
-
                 <button className="clip-rail-btn" onClick={() => setShowShareClip(p)}>
                   <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 11.5 L21 3 L14 21 L11 14 Z" />
@@ -2322,14 +2301,12 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   </svg>
                   <span>Share</span>
                 </button>
-
                 <button className="clip-rail-btn" onClick={() => toggleSave(p)}>
                   <svg viewBox="0 0 24 24" width="32" height="32" fill={isSaved ? '#ffc247' : 'none'} stroke={isSaved ? '#ffc247' : '#fff'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 3 H18 V21 L12 16.5 L6 21 Z" />
                   </svg>
                   <span>{fmtNum(saves)}</span>
                 </button>
-
                 <button className="clip-rail-btn" onClick={() => doRepost(p)}>
                   <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 7 H14 L10 3.5" />
@@ -2339,7 +2316,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   </svg>
                   <span>{fmtNum(reposts)}</span>
                 </button>
-
                 <div className="clip-rail-btn" style={{ cursor: 'default' }}>
                   <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2 12 C5 6 9 4 12 4 C15 4 19 6 22 12 C19 18 15 20 12 20 C9 20 5 18 2 12 Z" />
@@ -2347,7 +2323,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   </svg>
                   <span>{fmtNum(views)}</span>
                 </div>
-
                 <button className="clip-rail-btn" onClick={() => setMuted(!muted)}>
                   <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 10 V14 H7 L13 19 V5 L7 10 Z" />
@@ -2356,7 +2331,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   </svg>
                 </button>
               </div>
-
               <div className="clip-bottom" onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <b className="clip-username" style={{ cursor: 'pointer' }} onClick={() => setViewUser(p.userId)}>@{u.username}</b>
@@ -2371,22 +2345,19 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   </div>
                 )}
               </div>
-
               <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: 'rgba(255,255,255,0.2)' }}>
                 <div style={{ height: '100%', background: '#fff', width: '30%' }} />
               </div>
             </section>
           );
         })}
-
         <section className="clipSec" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center', background: '#101114' }}>
           <h2>You are all caught up.</h2>
           <button className="pill large" style={{ background: '#ff5a8a', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => setTab('capture')}>Record a Clip</button>
         </section>
       </div>
-
       {showShareClip && <ShareSheet item={showShareClip} type="clip" user={user} profile={profile} db={db} onClose={() => setShowShareClip(null)} showToast={showToast} />}
       {viewUser && <UserProfileSheet userId={viewUser} U={U} posts={posts} onClose={() => setViewUser(null)} user={user} profile={profile} showToast={showToast} />}
     </>
   );
-                              }
+          }
