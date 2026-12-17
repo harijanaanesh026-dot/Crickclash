@@ -87,7 +87,7 @@ function LoginScreen({ onLogin }) {
       </button>
     </div>
   );
-    }
+  }
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -277,7 +277,7 @@ export default function App() {
     </div>
   );
 
-  const onToastClick = () => {
+    const onToastClick = () => {
     if (toast?.mode) { setTab('capture'); setPendingCaptureMode(toast.mode); }
     setToast(null);
   };
@@ -355,7 +355,7 @@ export default function App() {
                 </div>
               </div>
             ) : allPosts.map(p => (
-              <PostCard key={p.id} p={p} user={user} profile={profile} U={U} db={db} showToast={showToast} setTab={setTab} />
+              <PostCard key={p.id} p={p} user={user} profile={profile} U={U} db={db} showToast={showToast} setTab={setTab} posts={posts} />
             ))}
           </>
         )}
@@ -407,9 +407,126 @@ export default function App() {
       {recapView && <RecapViewer recapView={recapView} onClose={() => setRecapView(null)} getRecapFor={getRecapFor} formatRecapDate={formatRecapDate} U={U} posts={posts} stories={stories} user={user} friends={friends} profile={profile} showToast={showToast} db={db} setTab={setTab} onExport={handleExport} exportState={exportState} />}
     </div>
   );
-                                }
+                                                                                    }
 
-  function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, profile, db }) {
+ function NestedComments({ postId, user, profile, db }) {
+  const [comments, setComments] = useState([]);
+  const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  useEffect(() => {
+    return onValue(ref(db, `posts/${postId}/comments`), s => {
+      const v = s.val() || {};
+      setComments(Object.entries(v).map(([id, c]) => ({ id, ...c })).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)));
+    });
+  }, [postId, db]);
+  const send = async (parentId) => {
+    const t = parentId ? replyText : text;
+    if (!t.trim()) return;
+    await push(ref(db, `posts/${postId}/comments`), { userId: safeUid(user), username: safeName(profile), text: t.trim(), parentId: parentId || null, createdAt: new Date().toISOString() });
+    if (parentId) { setReplyText(''); setReplyTo(null); } else { setText(''); }
+  };
+  const top = comments.filter(c => !c.parentId);
+  const repliesOf = (pid) => comments.filter(c => c.parentId === pid);
+  return (
+    <div className="nested-wrap">
+      {top.length === 0 ? <p className="small">No comments yet. First comment chey!</p> : top.map(c => (
+        <div key={c.id} className="nested-item">
+          <div className="row" style={{ gap: 8 }}>
+            <div className="av" style={{ width: 30, height: 30, fontSize: 11, background: 'hsl(200 55% 42%)' }}>{(c.username || 'U')[0].toUpperCase()}</div>
+            <div style={{ flex: 1 }}>
+              <b style={{ fontSize: 14 }}>@{c.username}</b>
+              <span className="small" style={{ marginLeft: 8 }}>{timeAgo(c.createdAt)} ago</span>
+            </div>
+          </div>
+          <p style={{ margin: '6px 0 4px 38px', fontSize: 15 }}>{c.text}</p>
+          <button className="reply-btn" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>Reply</button>
+          {repliesOf(c.id).map(r => (
+            <div key={r.id} className="nested-reply">
+              <div className="row" style={{ gap: 8 }}>
+                <div className="av" style={{ width: 26, height: 26, fontSize: 10, background: 'hsl(320 55% 42%)' }}>{(r.username || 'U')[0].toUpperCase()}</div>
+                <b style={{ fontSize: 14 }}>@{r.username}</b>
+                <span className="small">{timeAgo(r.createdAt)} ago</span>
+              </div>
+              <p style={{ margin: '4px 0 0 34px', fontSize: 15 }}>{r.text}</p>
+            </div>
+          ))}
+          {replyTo === c.id && (
+            <div style={{ display: 'flex', gap: 6, margin: '8px 0 0 38px' }}>
+              <input placeholder={`Reply to @${c.username}...`} value={replyText} onChange={e => setReplyText(e.target.value)} />
+              <button className="pill" onClick={() => send(c.id)}>Send</button>
+            </div>
+          )}
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+        <input placeholder="Add comment..." value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && send(null)} />
+        <button className="pill" onClick={() => send(null)}>Send</button>
+      </div>
+    </div>
+  );
+}
+function UserProfileSheet({ userId, U, posts, onClose, db, user, profile, showToast }) {
+  const u = U(userId);
+  const isMe = userId === user?.uid;
+  const myPosts = posts.filter(p => p.userId === userId);
+  const photos = myPosts.filter(p => p.type === 'REAL' || p.type === 'photo');
+  const clips = myPosts.filter(p => p.type === 'REEL' || p.type === 'reel');
+  const [following, setFollowing] = useState(false);
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <div className="sheet" onClick={e => e.stopPropagation()}>
+        <div className="handle" />
+        <div className="row-between">
+          <b style={{ fontSize: 18 }}>@{u.username} - Profile</b>
+          <button className="iconbtn" onClick={onClose}>X</button>
+        </div>
+        <div className="center" style={{ padding: '16px 0 8px' }}>
+          <div className="av lg" style={{ background: `hsl(${u.hue} 55% 42%)`, margin: '0 auto', overflow: 'hidden' }}>
+            {u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}
+          </div>
+          <h2 style={{ marginTop: 12 }}>{u.name}</h2>
+          <p className="small">@{u.username}</p>
+          <p style={{ marginTop: 8 }}>{u.bio || 'Catching the unfiltered bits.'}</p>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 28, margin: '14px 0' }}>
+            <div><div className="stat-num">{photos.length}</div><div className="stat-label">Photos</div></div>
+            <div><div className="stat-num">{clips.length}</div><div className="stat-label">Clips</div></div>
+            <div><div className="stat-num">{myPosts.length}</div><div className="stat-label">Posts</div></div>
+          </div>
+          {!isMe && (
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="pill" style={{ flex: 1, background: following ? '#1a1a1a' : '#fff', color: following ? '#fff' : '#111', padding: 13 }} onClick={() => setFollowing(!following)}>{following ? 'Following' : 'Follow'}</button>
+              <button className="pill" style={{ flex: 1, padding: 13 }} onClick={() => { onClose(); showToast('Share - Chat lo - Pampinchachu', ''); }}>Share Profile</button>
+            </div>
+          )}
+        </div>
+        <h3 style={{ margin: '14px 0 10px' }}>Photos</h3>
+        {photos.length === 0 ? <p className="small">No photos yet.</p> : (
+          <div className="grid3">
+            {photos.map(p => (
+              <div key={p.id} className="cell">
+                {isImgUrl(p.media) ? <img src={p.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }} />}
+              </div>
+            ))}
+          </div>
+        )}
+        <h3 style={{ margin: '14px 0 10px' }}>Clips</h3>
+        {clips.length === 0 ? <p className="small">No clips yet.</p> : (
+          <div className="grid3">
+            {clips.map(p => (
+              <div key={p.id} className="cell tall">
+                <div style={{ width: '100%', height: '100%', background: hue(p.hue || 210) }} />
+                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <button className="pill" style={{ width: '100%', marginTop: 16 }} onClick={onClose}>Close</button>
+      </div>
+    </div>
+  );
+}
+function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, profile, db }) {
   const s = stories[idx];
   const [showShareStory, setShowShareStory] = useState(false);
   useEffect(() => {
@@ -592,7 +709,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
             ['report', '🚩', 'Report a problem'],
             ['terms', '📄', 'Terms & policies'],
             ['about', 'ℹ️', 'About REAL']
-          ].map(([key, icon, title]) => (
+                 ].map(([key, icon, title]) => (
             <div key={key} className="set-row" onClick={() => setView(key)} style={{ padding: '16px 14px' }}>
               <span style={{ fontSize: 24 }}>{icon}</span>
               <b style={{ flex: 1, fontSize: 21 }}>{title}</b>
@@ -693,12 +810,12 @@ function ExploreTab({ posts, U, user, profile, db, showToast, setTab }) {
     <>
       <div className="topbar"><button className="iconbtn" onClick={() => setTab('home')}>‹</button><b>Explore - All Real</b><span style={{ width: 38 }} /></div>
       <input placeholder="Search posts / people..." value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 12 }} />
-      {explorePosts.length === 0 ? <div className="center"><p>No posts yet.</p><button className="pill" style={{ background: '#ffc247', color: '#111', marginTop: 10 }} onClick={() => setTab('capture')}>Post Now</button></div> : explorePosts.map(p => (<PostCard key={p.id} p={p} user={user} profile={profile} U={U} db={db} showToast={showToast} setTab={setTab} />))}
+      {explorePosts.length === 0 ? <div className="center"><p>No posts yet.</p><button className="pill" style={{ background: '#ffc247', color: '#111', marginTop: 10 }} onClick={() => setTab('capture')}>Post Now</button></div> : explorePosts.map(p => (<PostCard key={p.id} p={p} user={user} profile={profile} U={U} db={db} showToast={showToast} setTab={setTab} posts={posts} />))}
     </>
-  );
-       }
+       );
+      }
 
-  function ChatTab({ user, profile, allUsers, friends, db }) {
+function ChatTab({ user, profile, allUsers, friends, db }) {
   const [chatId, setChatId] = useState(null);
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
@@ -941,9 +1058,9 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
       )}
     </>
   );
-                                            }
+                                                           }
 
-  function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
+function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   const [seg, setSeg] = useState('Friends');
   const [q, setQ] = useState('');
   const [friends, setFriends] = useState([]);
@@ -1153,11 +1270,9 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
       )}
     </>
   );
-                                                                                                                                                                                                  }
+        }
 
-
-
-    function PostCard({ p, user, profile, U, db, showToast }) {
+ function PostCard({ p, user, profile, U, db, showToast, posts }) {
   const [comments, setComments] = useState([]);
   const [showComments, setShowComments] = useState(false);
   const [comment, setComment] = useState('');
@@ -1169,6 +1284,7 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
   const [myReaction, setMyReaction] = useState('');
   const [reactionCounts, setReactionCounts] = useState({});
   const [likeCount, setLikeCount] = useState(0);
+  const [viewUser, setViewUser] = useState(null);
   const u = U(p.userId);
   const isMe = p.userId === user.uid;
   useEffect(() => {
@@ -1206,7 +1322,7 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
   return (
     <div className="card">
       <div className="row-between">
-        <div className="row"><div className="av" style={{ background: `hsl(${u.hue} 55% 42%)`, overflow: 'hidden' }}>{u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small">{timeAgo(p.createdAt)} ago • @{u.username}</div></div></div>
+        <div className="row"><div className="av" style={{ background: `hsl(${u.hue} 55% 42%)`, overflow: 'hidden', cursor: 'pointer' }} onClick={() => setViewUser(p.userId)}>{u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}</div><div><b style={{ cursor: 'pointer' }} onClick={() => setViewUser(p.userId)}>{u.name}</b><div className="small">{timeAgo(p.createdAt)} ago • @{u.username}</div></div></div>
         <button className="iconbtn" onClick={() => setShowMenu(!showMenu)}>...</button>
       </div>
       {showMenu && (
@@ -1235,11 +1351,11 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
       </div>
       {showComments && (
         <div style={{ marginTop: 12, borderTop: '1px solid #222', paddingTop: 10 }}>
-          {comments.map(c => (<div key={c.id} style={{ marginTop: 8 }}><b>{c.username}</b> - {c.text}</div>))}
-          <div style={{ display: 'flex', gap: 6, marginTop: 10 }}><input placeholder="Add comment..." value={comment} onChange={e => setComment(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendComment()} /><button className="pill" onClick={sendComment}>Send</button></div>
+          <NestedComments postId={p.id} user={user} profile={profile} db={db} />
         </div>
       )}
       {showShare && <ShareSheet item={p} type={isVideo ? 'clip' : 'post'} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
+      {viewUser && <UserProfileSheet userId={viewUser} U={U} posts={posts || []} onClose={() => setViewUser(null)} db={db} user={user} profile={profile} showToast={showToast} />}
     </div>
   );
 }
@@ -1343,7 +1459,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
       </div>
     </>
   );
-                                            }
+    }
 
 async function exportRecapVideo(moments, opts, onProgress) {
   if (!moments || !moments.length) throw new Error('No moments to export');
@@ -1445,6 +1561,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const [showShareClip, setShowShareClip] = useState(null);
   const [commentsMap, setCommentsMap] = useState({});
   const [viewsMap, setViewsMap] = useState({});
+  const [viewUser, setViewUser] = useState(null);
   const wrapRef = useRef(null);
   const videoRefs = useRef({});
   const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -1530,7 +1647,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                 <div className="captured-live-pill"><span className="live-dot" /> Captured live</div>
               </div>
               <div className="clip-rail" onClick={e => e.stopPropagation()}>
-                <div className="clip-rail-avatar" style={{ background: `hsl(${u.hue} 55% 42%)` }}>
+                <div className="clip-rail-avatar" style={{ background: `hsl(${u.hue} 55% 42%)`, cursor: 'pointer' }} onClick={() => setViewUser(p.userId)}>
                   {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'M').slice(0, 2).toUpperCase()}
                 </div>
                 <button className="clip-rail-btn" onClick={() => toggleLike(p)}>
@@ -1584,12 +1701,12 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               </div>
               <div className="clip-bottom" onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <b className="clip-username">@{u.username}</b>
+                  <b className="clip-username" style={{ cursor: 'pointer' }} onClick={() => setViewUser(p.userId)}>@{u.username}</b>
                   <span className="clip-friends-pill">Friends</span>
                 </div>
                 {p.caption ? <p className="clip-caption" style={{ margin: '10px 0 6px' }}>{p.caption}</p> : null}
                 <p className="clip-meta" style={{ margin: 0 }}>{timeAgo(p.createdAt)} ago · 11s</p>
-                {showCommentsFor === p.id && <div className="card" style={{ background: '#1c1e24', marginTop: 12 }}><b>Comments</b><div style={{ display: 'flex', gap: 6, marginTop: 8 }}><input placeholder="Add comment..." value={commentText} onChange={e => setCommentText(e.target.value)} /><button className="pill" onClick={() => sendComment(p)}>Post</button></div></div>}
+                {showCommentsFor === p.id && <div className="card" style={{ background: '#1c1e24', marginTop: 12 }}><b>Comments</b><NestedComments postId={p.id} user={user} profile={profile} db={db} /></div>}
               </div>
               <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: 'rgba(255,255,255,0.2)' }}><div style={{ height: '100%', background: '#fff', width: '30%' }} /></div>
             </section>
@@ -1598,7 +1715,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
         <section className="clipSec" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center', background: '#101114' }}><h2>You are all caught up.</h2><button className="pill large" style={{ background: '#ff5a8a', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => setTab('capture')}>Record a Clip</button></section>
       </div>
       {showShareClip && <ShareSheet item={showShareClip} type="clip" user={user} profile={profile} db={db} onClose={() => setShowShareClip(null)} showToast={showToast} />}
+      {viewUser && <UserProfileSheet userId={viewUser} U={U} posts={posts} onClose={() => setViewUser(null)} db={db} user={user} profile={profile} showToast={showToast} />}
     </>
   );
-                                                                                                     }
-  
+              }
