@@ -2153,7 +2153,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
 
   const wrapRef = useRef(null);
   const videoRefs = useRef({});
-  const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date```javascript
   const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   useEffect(() => {
@@ -2378,4 +2377,4 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
       {viewUser && <UserProfileSheet userId={viewUser} U={U} posts={posts} onClose={() => setViewUser(null)} user={user} profile={profile} showToast={showToast} />}
     </>
   );
-        }
+          }
