@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap');
+
 html, body {
   font: 15px/1.4 'Bricolage Grotesque', system-ui, sans-serif;
   color: #f4f1ec;
@@ -74,6 +75,26 @@ p {
   padding-bottom: 78px;
   overflow-x: hidden;
 }
+.app.splash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: #000;
+}
+.logo-letters {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 10px;
+  margin-top: 8px;
+  color: #fff;
+}
+.splash-sub {
+  color: #9b9da8;
+  font-size: 15px;
+  margin-top: 16px;
+}
 main {
   padding: 12px 14px 20px;
 }
@@ -81,20 +102,12 @@ main {
   font-size: 26px;
   font-weight: 800;
   letter-spacing: -1px;
-  font-style: normal;
   color: #f4f1ec;
   line-height: 1;
 }
 .logo-premium span {
   color: #ffc247;
   font-weight: 800;
-  font-style: normal;
-}
-.logo-premium.recap {
-  font-size: 22px;
-}
-.logo-premium.logout {
-  font-size: 54px;
 }
 .screen-title {
   font-size: 26px;
@@ -124,6 +137,16 @@ main {
   flex-direction: column;
   justify-content: center;
 }
+.login-outline {
+  width: 100%;
+  background: transparent;
+  border: 1px solid #2a2a2a;
+  color: #fff;
+  padding: 15px;
+  border-radius: 999px;
+  margin-top: 10px;
+  font-size: 15px;
+}
 .pill {
   background: #1a1a1a;
   color: #f4f1ec;
@@ -150,6 +173,7 @@ main {
   justify-content: center;
   font-size: 16px;
   font-weight: 600;
+  position: relative;
 }
 .topbar {
   display: flex;
@@ -184,6 +208,12 @@ main {
   color: #fff;
   position: relative;
   flex-shrink: 0;
+  overflow: hidden;
+}
+.av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .av.sm {
   width: 32px;
@@ -195,24 +225,21 @@ main {
   height: 92px;
   font-size: 32.8px;
 }
-.dot {
+.story-plus {
   position: absolute;
-  bottom: 2px;
-  right: 2px;
-  width: 11px;
-  height: 11px;
-  background: #3ddc84;
-  border: 2px solid #000;
+  bottom: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  background: #ffc247;
+  color: #111;
   border-radius: 50%;
-}
-.badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
-  color: #000;
-  background: #ff6b8b;
-  padding: 2px 6px;
-  border-radius: 999px;
-  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #000;
 }
 .stories {
   display: flex;
@@ -334,7 +361,6 @@ main {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.5px;
-  font-style: normal;
 }
 .tag.clip {
   background: #ff5a8a;
@@ -349,17 +375,77 @@ main {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-}
-.bn {
-  font-size: 13px;
-  font-weight: 400;
-  color: #f4f1ec;
-}
-.bn b {
-  font-weight: 600;
-  color: #f4f1ec;
-}
+  }
 
+.capture-choose {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #111;
+  border: 1px solid #1e1e1e;
+  border-radius: 18px;
+  padding: 18px 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.capture-choose-icon {
+  width: 52px;
+  height: 52px;
+  background: #1a1a1a;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+.capture-choose div {
+  flex: 1;
+}
+.rec-timer {
+  background: #ff3b30;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.zoom-row {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+.zoom-row button {
+  background: none;
+  color: #9b9da8;
+  font-size: 15px;
+  font-weight: 600;
+}
+.zoom-row button.on {
+  color: #fff;
+  background: #1a1a1a;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.camera-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px 0;
+}
+.camera-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.camera-seg {
+  margin-top: 14px;
+}
 .toggle {
   width: 52px;
   height: 28px;
@@ -386,15 +472,6 @@ main {
 .toggle.on:after {
   left: 27px;
 }
-.danger {
-  background: rgba(255,90,90,0.12);
-  color: #ff5a5a;
-  width: 100%;
-  padding: 14px;
-  border-radius: 12px;
-  font-weight: 600;
-  font-size: 13px;
-}
 .bnav {
   position: fixed;
   bottom: 0;
@@ -417,10 +494,9 @@ main {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-  padding: 4px 12px;
+  padding: 4px 8px;
   line-height: 1;
   flex: 1;
 }
@@ -433,8 +509,10 @@ main {
 .bnav button.capture-btn {
   color: #9b9da8;
 }
-.bnav button.capture-btn.on {
-  color: #f4f1ec;
+.bnav-center {
+  font-size: 32px;
+  line-height: 1;
+  color: #fff;
 }
 .bnav button:active {
   transform: scale(0.96);
@@ -468,15 +546,6 @@ main {
 }
 .seg button.on.story {
   background: #3ad1ff;
-}
-.dot2 {
-  position: absolute;
-  top: 6px;
-  right: 14px;
-  width: 7px;
-  height: 7px;
-  background: #3ddc84;
-  border-radius: 50%;
 }
 .seg2 {
   display: flex;
@@ -638,11 +707,6 @@ main {
   margin-right: auto;
   border-bottom-left-radius: 6px;
 }
-.bubble-time {
-  font-size: 10.5px;
-  color: #9b9da8;
-  margin-top: 4px;
-}
 .quote {
   background: rgba(255,255,255,0.08);
   padding: 6px 10px;
@@ -650,11 +714,6 @@ main {
   font-size: 12px;
   color: #9b9da8;
   margin-bottom: 6px;
-}
-.msg-deleted {
-  font-style: italic;
-  font-size: 15px;
-  color: #9b9da8;
 }
 .chat-input {
   display: flex;
@@ -700,50 +759,6 @@ main {
   height: 100%;
   background: #fff;
 }
-.media {
-  width: 100%;
-  aspect-ratio: 1/1;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.progress-bar {
-  height: 8px;
-  background: #222;
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: 6px;
-}
-.progress-bar b {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #ffc247, #ff5a8a);
-}
-.set-profile-card {
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 22px;
-  padding: 20px;
-  margin-top: 16px;
-}
-.set-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.set-tile {
-  background: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 20px;
-  padding: 20px 16px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 170px;
-}
-.set-tile:active {
-  transform: scale(0.97);
-}
 .set-list {
   background: #1a1a1a;
   border: 1px solid #2a2a2a;
@@ -764,24 +779,10 @@ main {
 .set-row:active {
   background: #222;
 }
-.set-icon {
-  width: 52px;
-  height: 52px;
-  background: #2a2a2a;
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  flex-shrink: 0;
-}
 .stat-num {
   font-size: 19px;
   font-weight: 800;
   color: #f4f1ec;
-}
-.stat-num.recap {
-  font-size: 20px;
 }
 .stat-label {
   font-size: 12px;
@@ -797,18 +798,6 @@ main {
   font-size: 18px;
   font-weight: 800;
   color: #f4f1ec;
-}
-.moment-type {
-  font-size: 13px;
-  font-weight: 600;
-}
-.moment-sub {
-  font-size: 11px;
-  color: #9b9da8;
-}
-.timeline-time {
-  font-size: 12px;
-  color: #9b9da8;
 }
 .timeline-caption {
   font-size: 13px;
@@ -838,7 +827,7 @@ main {
   background: #1a1a1a;
   border-radius: 14px;
   border-left: 2px solid #333;
-}
+  }
 
 .clipsWrap {
   height: calc(100vh - 78px);
@@ -979,38 +968,6 @@ main {
   font-size: 12px;
   color: #9b9da8;
   text-shadow: 0 1px 4px #000;
-}
-.follow-pill {
-  font-size: 12px;
-  font-weight: 600;
-}
-.prog {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: #fff;
-  animation: clipprog 9s linear infinite;
-  width: 0;
-}
-@keyframes clipprog {
-  from {
-    width: 0;
-  }
-  to {
-    width: 100%;
-  }
-}
-@keyframes pop {
-  0% {
-    transform: scale(0.6);
-  }
-  60% {
-    transform: scale(1.25);
-  }
-  100% {
-    transform: scale(1);
-  }
 }
 @media (max-width: 380px) {
   .av {
