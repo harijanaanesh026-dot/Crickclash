@@ -195,7 +195,6 @@ main {
   height: 92px;
   font-size: 32.8px;
 }
-.dot```css
 .dot {
   position: absolute;
   bottom: 2px;
@@ -814,6 +813,31 @@ main {
 .timeline-caption {
   font-size: 13px;
   color: #9b9da8;
+}
+.nested-wrap {
+  margin-top: 8px;
+}
+.nested-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #222;
+}
+.nested-item:last-child {
+  border-bottom: none;
+}
+.reply-btn {
+  background: none;
+  color: #9b9da8;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 2px 0 0 38px;
+  padding: 0;
+}
+.nested-reply {
+  margin: 10px 0 0 38px;
+  padding: 10px;
+  background: #1a1a1a;
+  border-radius: 14px;
+  border-left: 2px solid #333;
 }
 
 .clipsWrap {
