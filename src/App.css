@@ -375,7 +375,7 @@ main {
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
-  }
+}
 
 .capture-choose {
   display: flex;
@@ -479,12 +479,12 @@ main {
   transform: translateX(-50%);
   width: 100%;
   max-width: 480px;
-  background: #141414;
+  background: #0a0a0a;
   border-top: 1px solid #1e1e1e;
   display: flex;
   justify-content: space-around;
   align-items: flex-start;
-  padding: 10px 8px calc(12px + env(safe-area-inset-bottom));
+  padding: 10px 8px calc(14px + env(safe-area-inset-bottom));
   z-index: 50;
 }
 .bnav button {
@@ -493,9 +493,9 @@ main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 400;
   padding: 4px 8px;
   line-height: 1;
   flex: 1;
@@ -504,15 +504,7 @@ main {
   display: block;
 }
 .bnav button.on {
-  color: #f4f1ec;
-}
-.bnav button.capture-btn {
-  color: #9b9da8;
-}
-.bnav-center {
-  font-size: 32px;
-  line-height: 1;
-  color: #fff;
+  color: #ffffff;
 }
 .bnav button:active {
   transform: scale(0.96);
@@ -827,7 +819,7 @@ main {
   background: #1a1a1a;
   border-radius: 14px;
   border-left: 2px solid #333;
-  }
+}
 
 .clipsWrap {
   height: calc(100vh - 78px);
