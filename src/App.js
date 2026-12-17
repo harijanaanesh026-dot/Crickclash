@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/database';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, deleteUser } from 'firebase/auth';
 import './App.css';
 
 const firebaseConfig = {
@@ -35,7 +35,6 @@ const isVidUrl = (s) => isDataUrl(s) && s.indexOf('video') > -1;
 const safeName = (profile) => profile?.username || profile?.name || 'user';
 const safeUid = (user) => user?.uid || 'anon';
 
-// IDE - IMPORTANT - fmtNum - Ikkade Undhi - Deeni Valla Error Ravadu
 const fmtNum = (n) => {
   if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'K';
   return String(n || 0);
@@ -112,7 +111,7 @@ function LoginScreen({ onLogin }) {
       </button>
     </div>
   );
-  }
+    }
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -445,9 +444,9 @@ export default function App() {
       {recapView && <RecapViewer recapView={recapView} onClose={() => setRecapView(null)} getRecapFor={getRecapFor} formatRecapDate={formatRecapDate} U={U} posts={posts} stories={stories} user={user} friends={friends} profile={profile} showToast={showToast} db={db} setTab={setTab} onExport={handleExport} exportState={exportState} />}
     </div>
   );
-    }
+}
 
-   function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, profile, db }) {
+function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, profile, db }) {
   const s = stories[idx];
   const [showShareStory, setShowShareStory] = useState(false);
 
@@ -495,10 +494,55 @@ export default function App() {
 }
 
 function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db }) {
+  const [showDanger, setShowDanger] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+
   const updateWindow = (k, nf, nt) => {
     const na = randomTimeInWindow(user.uid, todayKey(), k, nf, nt);
     setSettings(prev => ({ ...prev, [k]: { ...prev[k], from: nf, to: nt, alert: na } }));
     set(ref(db, `users/${user.uid}/notif/${todayKey()}/${k}`), { from: nf, to: nt, alert: na });
+  };
+
+  const deactivateAccount = async () => {
+    if (!window.confirm('Deactivate cheyala? Nee profile friends ki kanipinchadhu. Malli login cheste restore avthundi.')) return;
+    try {
+      await update(ref(db, `users/${user.uid}`), { deactivated: true, deactivatedAt: new Date().toISOString() });
+      onLogout();
+    } catch (e) {
+      window.alert('Deactivate Fail: ' + e.message);
+    }
+  };
+
+  const deleteAccount = async () => {
+    if (deleteText !== 'DELETE') {
+      window.alert('Delete cheyali ante - DELETE ani type chey');
+      return;
+    }
+    if (!window.confirm('FINAL WARNING: Nee posts, stories, friends - Anni pothayi. Malli ravu. Confirm cheyala?')) return;
+    try {
+      const postsSnap = await new Promise(res => onValue(ref(db, 'posts'), s => res(s.val()), { onlyOnce: true }));
+      const allPosts = postsSnap || {};
+      for (const pid of Object.keys(allPosts)) {
+        if (allPosts[pid].userId === user.uid) await remove(ref(db, `posts/${pid}`));
+      }
+      const storiesSnap = await new Promise(res => onValue(ref(db, 'stories'), s => res(s.val()), { onlyOnce: true }));
+      const allStories = storiesSnap || {};
+      for (const sid of Object.keys(allStories)) {
+        if (allStories[sid].userId === user.uid) await remove(ref(db, `stories/${sid}`));
+      }
+      await remove(ref(db, `users/${user.uid}`));
+      if (auth.currentUser) await deleteUser(auth.currentUser);
+      localStorage.clear();
+      onLogout();
+      window.alert('Account Deleted');
+    } catch (e) {
+      if (e.code === 'auth/requires-recent-login') {
+        window.alert('Security kosam - Malli Login chesi - Malli Delete try chey');
+        onLogout();
+      } else {
+        window.alert('Delete Fail: ' + e.message);
+      }
+    }
   };
 
   return (
@@ -526,7 +570,56 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db }) {
             </div>
           );
         })}
-        <button className="danger" onClick={onLogout} style={{ marginTop: 16 }}>Log out</button>
+
+        <button className="danger" onClick={onLogout} style={{ marginTop: 16 }}>
+          Log out
+        </button>
+
+        <div className="card" style={{ marginTop: 12, borderColor: 'rgba(255,90,90,0.3)' }}>
+          <b style={{ color: '#ff5a5a' }}>Deactivate or Delete Account</b>
+          <p className="small" style={{ marginTop: 6 }}>
+            Deactivate - Hide avthundi - Malli vastundi. Delete - Mottam pothundi - Malli raadu.
+          </p>
+          {!showDanger ? (
+            <button
+              className="pill"
+              style={{ width: '100%', marginTop: 12, background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }}
+              onClick={() => setShowDanger(true)}
+            >
+              Deactivate or Delete Account ›
+            </button>
+          ) : (
+            <>
+              <button
+                className="pill"
+                style={{ width: '100%', marginTop: 12, background: '#ffc247', color: '#111' }}
+                onClick={deactivateAccount}
+              >
+                Deactivate Account
+              </button>
+              <p className="small" style={{ marginTop: 14 }}>
+                Delete cheyali ante - Kindha - <b style={{ color: '#fff' }}>DELETE</b> ani type chey:
+              </p>
+              <input
+                placeholder="Type DELETE"
+                value={deleteText}
+                onChange={e => setDeleteText(e.target.value)}
+                style={{ marginTop: 8, borderColor: 'rgba(255,90,90,0.4)' }}
+              />
+              <button
+                className="pill"
+                style={{ width: '100%', marginTop: 8, background: '#ff3b30', color: '#fff' }}
+                onClick={deleteAccount}
+              >
+                Delete My Account Forever
+              </button>
+              <button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={() => setShowDanger(false)}>
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+        <p className="small center" style={{ marginTop: 8 }}>REAL • Version 1.0.0</p>
       </div>
     </div>
   );
@@ -661,7 +754,7 @@ function ExploreTab({ posts, U, user, profile, db, showToast, setTab }) {
       ))}
     </>
   );
-       }
+        }
 
   function ChatTab({ user, profile, allUsers, friends, db }) {
   const [chatId, setChatId] = useState(null);
@@ -983,7 +1076,6 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
         <div className="logo-premium">REAL<span>.</span></div>
         <b>Capture - {mode}</b>
       </div>
-
       <div className="seg">
         {['photo', 'reel', 'story'].map(m => (
           <button key={m} className={mode === m ? 'on ' + m : ''} onClick={() => { setMode(m); setCaptured(null); }}>
@@ -991,18 +1083,15 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
           </button>
         ))}
       </div>
-
       <div className="card" style={{ borderTop: `3px solid ${color}` }}>
         <b>{title} - Front / Back - User Choice!</b>
         <div className="small">Normal ga open avthundi - Permission Allow cheste chalu</div>
       </div>
-
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <button className="pill" style={{ flex: 1, background: facingMode === 'user' ? '#fff' : '#1a1a1a', color: facingMode === 'user' ? '#111' : '#fff', padding: 13 }} onClick={() => switchCamera('user')}>Front Camera</button>
         <button className="pill" style={{ flex: 1, background: facingMode === 'environment' ? '#fff' : '#1a1a1a', color: facingMode === 'environment' ? '#111' : '#fff', padding: 13 }} onClick={() => switchCamera('environment')}>Back Camera</button>
         <button className="pill" style={{ flex: 1, background: '#ffc247', color: '#111', padding: 13 }} onClick={() => switchCamera()}>Flip</button>
       </div>
-
       {captured ? (
         <>
           <video controls src={captured} style={{ width: '100%', borderRadius: 16, background: '#000', display: capturedType === 'video' ? 'block' : 'none' }} />
@@ -1100,7 +1189,6 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
         ))}
       </div>
       <input placeholder="Search friends..." value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 10 }} />
-
       {seg === 'Friends' && (
         <>
           {friends.length === 0 ? (
@@ -1122,7 +1210,6 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
           })}
         </>
       )}
-
       {seg === 'Requests' && (
         <>
           <h4>Received</h4>
@@ -1150,7 +1237,6 @@ function CaptureTab({ setTab, settings, showToast, db, user, profile, startMode,
           ))}
         </>
       )}
-
       {seg === 'Find' && (
         <>
           <h4>Suggested</h4>
@@ -1217,7 +1303,6 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
         <b style={{ fontSize: 26, fontWeight: 900 }}>Profile</b>
         <button className="iconbtn" onClick={() => setShowSettings(true)}>☀</button>
       </div>
-
       <div className="center" style={{ padding: '10px 10px 16px' }}>
         <div className="av lg" style={{ background: 'hsl(20 55% 42%)', margin: '0 auto', overflow: 'hidden' }}>
           {profile?.photo ? <img src={profile.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (profile?.username?.slice(0, 2).toUpperCase() || 'AR')}
@@ -1248,13 +1333,11 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
           </>
         )}
       </div>
-
       <div className="seg2">
         {['Photos', 'Clips', 'Story archive', 'Recaps'].map(s => (
           <button key={s} className={seg === s ? 'on' : ''} onClick={() => setSeg(s)}>{s}</button>
         ))}
       </div>
-
       {seg === 'Photos' && (
         <>
           {myPhotos.length === 0 ? <p className="small center">No photos yet.</p> : (
@@ -1271,7 +1354,6 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
           )}
         </>
       )}
-
       {seg === 'Clips' && (
         <>
           {myReels.length === 0 ? <p className="small center">No clips yet.</p> : (
@@ -1287,7 +1369,6 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
           )}
         </>
       )}
-
       {seg === 'Story archive' && (
         <>
           {myStories.length === 0 ? <p className="small center">No stories yet.</p> : myStories.map(s => (
@@ -1303,7 +1384,6 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
           ))}
         </>
       )}
-
       {seg === 'Recaps' && (
         <>
           <div className="card" style={{ borderTop: '3px solid #ff5a8a' }}>
@@ -1337,7 +1417,6 @@ function ProfileTab({ user, profile, friends, posts, stories, onLogout, showToas
           />
         </>
       )}
-
       {showSettings && (
         <div className="backdrop" onClick={() => setShowSettings(false)}>
           <div className="sheet" onClick={e => e.stopPropagation()}>
@@ -1439,7 +1518,6 @@ function PostCard({ p, user, profile, U, db, showToast }) {
         </div>
         <button className="iconbtn" onClick={() => setShowMenu(!showMenu)}>...</button>
       </div>
-
       {showMenu && (
         <div className="card" style={{ marginTop: 10, padding: 8 }}>
           {isMe ? (
@@ -1452,7 +1530,6 @@ function PostCard({ p, user, profile, U, db, showToast }) {
           )}
         </div>
       )}
-
       <div className="bereal-wrap">
         {isVideo ? (
           <video controls src={p.media} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -1464,7 +1541,6 @@ function PostCard({ p, user, profile, U, db, showToast }) {
         <div className="bereal-mini">{isImageMedia ? <img src={p.media} alt="" /> : null}</div>
         <span className="tag">{isVideo ? 'CLIP' : 'PHOTO'}</span>
       </div>
-
       {editMode ? (
         <>
           <input value={editCaption} onChange={e => setEditCaption(e.target.value)} style={{ marginTop: 8 }} />
@@ -1476,7 +1552,6 @@ function PostCard({ p, user, profile, U, db, showToast }) {
       ) : (
         <p style={{ marginTop: 8 }}>{p.caption}</p>
       )}
-
       <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
         <div style={{ position: 'relative', flex: 1 }}>
           <button className="act" style={{ width: '100%', background: myReaction ? '#ffc247' : '#1a1a1a', color: myReaction ? '#111' : '#fff' }} onClick={() => setShowReactions(!showReactions)}>
@@ -1493,7 +1568,6 @@ function PostCard({ p, user, profile, U, db, showToast }) {
         <button className="pill" style={{ flex: 1 }} onClick={() => setShowComments(!showComments)}>💬 {comments.length}</button>
         <button className="pill" style={{ flex: 1, background: '#ffc247', color: '#111' }} onClick={() => setShowShare(true)}>Share</button>
       </div>
-
       {showComments && (
         <div style={{ marginTop: 12, borderTop: '1px solid #222', paddingTop: 10 }}>
           {comments.map(c => (
@@ -1505,7 +1579,6 @@ function PostCard({ p, user, profile, U, db, showToast }) {
           </div>
         </div>
       )}
-
       {showShare && <ShareSheet item={p} type={isVideo ? 'clip' : 'post'} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
     </div>
   );
@@ -1666,7 +1739,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
   );
     }
 
-  async function exportRecapVideo(moments, opts, onProgress) {
+async function exportRecapVideo(moments, opts, onProgress) {
   if (!moments || !moments.length) throw new Error('No moments to export');
   const { durationPer = 3, title = 'My REAL Day', watermark = true } = opts || {};
   const canvas = document.createElement('canvas');
@@ -1696,7 +1769,6 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
   const imgs = await Promise.all(moments.map(m => loadImg(m.media)));
   const vids = await Promise.all(moments.map(m => loadVideo(m.media)));
   const stream = canvas.captureStream(30);
-
   let rec = null;
   const tryTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
   let picked = '';
@@ -1720,15 +1792,15 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
     ctx.fillRect(0, 0, 720, 1280);
     if (frame < 45) {
       ctx.fillStyle = '#ffc247';
-      ctx.font = '800 64px sans-serif';
+      ctx.font = '800 64px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('REAL.', 360, 560);
       ctx.fillStyle = '#fff';
-      ctx.font = '600 28px sans-serif';
+      ctx.font = '600 28px Inter, sans-serif';
       ctx.fillText(title, 360, 620);
     } else if (frame >= totalFrames - 45) {
       ctx.fillStyle = '#ffc247';
-      ctx.font = '800 48px sans-serif';
+      ctx.font = '800 48px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(watermark ? 'Made on REAL.' : 'REAL.', 360, 640);
     } else {
@@ -1751,7 +1823,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
       ctx.fillStyle = 'rgba(0,0,0,.55)';
       ctx.fillRect(0, 1080, 720, 200);
       ctx.fillStyle = '#fff';
-      ctx.font = '600 26px sans-serif';
+      ctx.font = '600 26px Inter, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText((m.type || '').toUpperCase(), 30, 1130);
     }
@@ -1784,7 +1856,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const [showShareClip, setShowShareClip] = useState(null);
   const [commentsMap, setCommentsMap] = useState({});
   const [viewsMap, setViewsMap] = useState({});
-
   const wrapRef = useRef(null);
   const videoRefs = useRef({});
 
@@ -1800,9 +1871,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
         if (en.isIntersecting) {
           setActiveId(en.target.dataset.id);
           const pid = en.target.dataset.id;
-          if (pid) {
-            push(ref(db, `posts/${pid}/views`), { viewer: safeUid(user), at: new Date().toISOString() }).catch(() => {});
-          }
+          if (pid) push(ref(db, `posts/${pid}/views`), { viewer: safeUid(user), at: new Date().toISOString() }).catch(() => {});
         }
       });
     }, { root: wrap, threshold: 0.6 });
@@ -1918,45 +1987,35 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               ) : (
                 <div style={{ position: 'absolute', inset: 0, background: hue(p.hue || 200) }} />
               )}
-
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.75) 100%)', pointerEvents: 'none' }} />
+              {isPaused && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: '#fff' }}>▶</div>}
 
-              {isPaused && (
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, color: '#fff' }}>▶</div>
-              )}
-
-              {/* PREMIUM RAIL */}
               <div onClick={e => e.stopPropagation()} style={{ position: 'absolute', right: 12, bottom: 115, background: 'rgba(20,20,22,0.72)', backdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.14)', boxShadow: '0 12px 32px rgba(0,0,0,0.45)', borderRadius: 999, padding: '14px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, width: 76, zIndex: 10 }}>
                 <button style={railBtn(isLiked, '#ff5a5a')} onClick={() => toggleLike(p)}>
                   <div style={{ fontSize: 28 }}>{isLiked ? '❤️' : '♡'}</div>
                   <div style={{ fontSize: 16, fontWeight: 800 }}>{fmtNum(likes)}</div>
                   <div style={{ fontSize: 11, opacity: 0.65 }}>Like</div>
                 </button>
-
                 <button style={railBtn(false, '#fff')} onClick={() => setShowCommentsFor(showCommentsFor === p.id ? null : p.id)}>
                   <div style={{ fontSize: 26 }}>💬</div>
                   <div style={{ fontSize: 16, fontWeight: 800 }}>{fmtNum(commentsCount)}</div>
                   <div style={{ fontSize: 11, opacity: 0.65 }}>Comment</div>
                 </button>
-
                 <button style={railBtn(false, '#fff')} onClick={() => setShowShareClip(p)}>
                   <div style={{ fontSize: 26 }}>↗</div>
                   <div style={{ fontSize: 16, fontWeight: 800 }}>{fmtNum(sends)}</div>
                   <div style={{ fontSize: 11, opacity: 0.65 }}>Send</div>
                 </button>
-
                 <button style={railBtn(isSaved, '#ffc247')} onClick={() => toggleSave(p)}>
                   <div style={{ fontSize: 26 }}>{isSaved ? '🔖' : '📑'}</div>
                   <div style={{ fontSize: 16, fontWeight: 800 }}>{fmtNum(saves)}</div>
                   <div style={{ fontSize: 11, opacity: 0.65 }}>Save</div>
                 </button>
-
-                <button style={railBtn(false, '#fff')} onClick={() => setShowShareClip(p)}>
+                <button style={railBtn(false, '#fff')} onClick={() => { setShowShareClip(p); }}>
                   <div style={{ fontSize: 26 }}>🔁</div>
                   <div style={{ fontSize: 16, fontWeight: 800 }}>{fmtNum(reposts)}</div>
                   <div style={{ fontSize: 11, opacity: 0.65 }}>Repost</div>
                 </button>
-
                 <div style={{ textAlign: 'center', color: '#fff', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.12)', width: '100%' }}>
                   <div style={{ fontSize: 24 }}>👁️</div>
                   <div style={{ fontSize: 16, fontWeight: 800 }}>{fmtNum(views)}</div>
@@ -1964,7 +2023,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                 </div>
               </div>
 
-              {/* LEFT BOTTOM */}
               <div style={{ position: 'absolute', left: 14, right: 100, bottom: 100, color: '#fff', zIndex: 5 }} onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div className="av" style={{ width: 44, height: 44, background: `hsl(${u.hue} 55% 42%)`, overflow: 'hidden' }}>
@@ -1984,21 +2042,18 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   </div>
                 )}
               </div>
-
               <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 3, background: 'rgba(255,255,255,0.2)' }}>
                 <div style={{ height: '100%', background: '#fff', width: '30%' }} />
               </div>
             </section>
           );
         })}
-
         <section className="clipSec" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, textAlign: 'center', background: '#101114' }}>
           <h2>You are all caught up.</h2>
           <button className="pill" style={{ background: '#ff5a8a', color: '#fff', marginTop: 14, padding: 12 }} onClick={() => setTab('capture')}>Record a Clip</button>
         </section>
       </div>
-
       {showShareClip && <ShareSheet item={showShareClip} type="clip" user={user} profile={profile} db={db} onClose={() => setShowShareClip(null)} showToast={showToast} />}
     </>
   );
-              }
+}
