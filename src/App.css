@@ -690,8 +690,6 @@ main {
 }
 
 .media {
-  width```css
-.media {
   width: 100%;
   aspect-ratio: 1/1;
   border-radius: 14px;
@@ -710,9 +708,7 @@ main {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #ffc247, #ff5a8a);
-  }
-
-/* CLIPS - PREMIUM */
+}
 
 .clipsWrap {
   height: calc(100vh - 78px);
@@ -845,14 +841,24 @@ main {
 }
 
 @keyframes clipprog {
-  from { width: 0; }
-  to { width: 100%; }
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 @keyframes pop {
-  0% { transform: scale(0.6); }
-  60% { transform: scale(1.25); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (max-width: 380px) {
