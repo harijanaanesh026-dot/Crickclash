@@ -337,7 +337,7 @@ main {
   border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
-}
+  }
 
 .toggle {
   width: 52px;
@@ -409,8 +409,6 @@ main {
   color: #fff;
 }
 
-.bnav button.capture-btn {
-  color```css
 .bnav button.capture-btn {
   color: #ffc247;
 }
@@ -778,7 +776,7 @@ main {
   flex-shrink: 0;
   }
 
-  .clipsWrap {
+.clipsWrap {
   height: calc(100vh - 78px);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
