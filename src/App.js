@@ -142,7 +142,7 @@ function LoginScreen({ onLogin }) {
       <p className="small" style={{ marginTop: 16 }}>Don&apos;t have an account? <b style={{ color: '#fff' }}>Sign Up</b></p>
     </div>
   );
-  }
+                                       }
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -520,8 +520,7 @@ function PostMenuSheet({ post, onClose, showToast, onHide, onDelete }) {
       </div>
     </div>
   );
-                 }
-
+    }
 
 function NestedComments({ postId, user, profile, db }) {
   const [comments, setComments] = useState([]);
@@ -930,8 +929,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
               <span>›</span>
             </div>
           ))}
-
-        </div>
+    </div>
 
         <div className="set-list" style={{ marginTop: 16 }}>
           <div className="set-row" onClick={onLogout} style={{ padding: '18px 14px' }}>
@@ -1216,8 +1214,7 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
       </div>
     </>
   );
-                      }
-
+}
 
 function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUsed }) {
   const [mode, setMode] = useState(startMode || null);
@@ -1640,12 +1637,12 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
           {profile?.photo ? <img src={profile.photo} alt="" /> : (profile?.username?.slice(0, 2).toUpperCase() || 'AR')}
         </div>
 
-        {edit ? (
+                {edit ? (
           <>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Full name" style={{ margin: '12px 0 8px' }} />
             <input value={bio} onChange={e => setBio(e.target.value)} placeholder="Bio" />
             <div style={{ display: 'flex', gap: 8 }}>
-                         <button className="pill" style={{ flex: 1, background: '#ffc247', color: '#111', marginTop: 8 }} onClick={saveProfile}>Save</button>
+              <button className="pill" style={{ flex: 1, background: '#ffc247', color: '#111', marginTop: 8 }} onClick={saveProfile}>Save</button>
               <button className="pill" style={{ flex: 1, marginTop: 8 }} onClick={() => setEdit(false)}>Cancel</button>
             </div>
           </>
@@ -2156,6 +2153,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
 
   const wrapRef = useRef(null);
   const videoRefs = useRef({});
+  const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date```javascript
   const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   useEffect(() => {
@@ -2174,8 +2172,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
     return () => obs.disconnect();
   }, [clips.length]);
 
-  useEffect(() => {
-    Object.entries(videoRefs.current).forEach```javascript
   useEffect(() => {
     Object.entries(videoRefs.current).forEach(([id, v]) => {
       if (!v) return;
@@ -2382,4 +2378,4 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
       {viewUser && <UserProfileSheet userId={viewUser} U={U} posts={posts} onClose={() => setViewUser(null)} user={user} profile={profile} showToast={showToast} />}
     </>
   );
-}
+        }
