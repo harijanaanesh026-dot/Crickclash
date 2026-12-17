@@ -410,6 +410,8 @@ main {
 }
 
 .bnav button.capture-btn {
+  color```css
+.bnav button.capture-btn {
   color: #ffc247;
 }
 
@@ -708,9 +710,75 @@ main {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #ffc247, #ff5a8a);
+}
+
+.set-profile-card {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 22px;
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.set-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.set-tile {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 20px;
+  padding: 20px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 170px;
+}
+
+.set-tile:active {
+  transform: scale(0.97);
+}
+
+.set-list {
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.set-row:last-child {
+  border-bottom: none;
+}
+
+.set-row:active {
+  background: #222;
+}
+
+.set-icon {
+  width: 52px;
+  height: 52px;
+  background: #2a2a2a;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
   }
 
-.clipsWrap {
+  .clipsWrap {
   height: calc(100vh - 78px);
   overflow-y: auto;
   scroll-snap-type: y mandatory;
