@@ -142,7 +142,7 @@ function LoginScreen({ onLogin }) {
       <p className="small" style={{ marginTop: 16 }}>Don&apos;t have an account? <b style={{ color: '#fff' }}>Sign Up</b></p>
     </div>
   );
-                                       }
+  }
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -443,38 +443,38 @@ export default function App() {
 
       <nav className="bnav">
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 11.5 L12 3 L21 11.5" />
             <path d="M5.5 10.5 V20 H18.5 V10.5" />
             <path d="M9.5 20 V14.5 H14.5 V20" />
           </svg>
-          <span>REAL</span>
+          <span>Home</span>
         </button>
 
-        <button className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" />
+        <button className={tab === 'clips' ? 'on' : ''} onClick={() => setTab('clips')}>
+          <svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor">
+            <path d="M7 4.5 L20 12 L7 19.5 Z" />
           </svg>
-          <span>Home Chat</span>
+          <span>Clips</span>
         </button>
 
-        <button className="capture-btn" onClick={() => setTab('capture')}>
-          <span className="bnav-center">◎</span>
+        <button className={tab === 'capture' ? 'on' : ''} onClick={() => setTab('capture')}>
+          <svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
           <span>Capture</span>
         </button>
 
-        <button className={tab === 'friends' ? 'on' : ''} onClick={() => setTab('friends')}>
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="9" cy="8" r="3" />
-            <path d="M3 19 C3 15 6 13 9 13 C12 13 15 15 15 19" />
-            <path d="M16 5.5 C17.5 5.5 18.5 6.5 18.5 8 C18.5 9.5 17.5 10.5 16 10.5" />
-            <path d="M16.5 13.5 C18.5 14 20 16 20 19" />
+        <button className={tab === 'chat' ? 'on' : ''} onClick={() => setTab('chat')}>
+          <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" />
           </svg>
-          <span>Friends</span>
+          <span>Chat</span>
         </button>
 
         <button className={tab === 'profile' ? 'on' : ''} onClick={() => setTab('profile')}>
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="7.5" r="3.8" />
             <path d="M4.5 20.5 C5.5 15.8 8.5 14.2 12 14.2 C15.5 14.2 18.5 15.8 19.5 20.5" />
           </svg>
@@ -520,7 +520,7 @@ function PostMenuSheet({ post, onClose, showToast, onHide, onDelete }) {
       </div>
     </div>
   );
-    }
+}
 
 function NestedComments({ postId, user, profile, db }) {
   const [comments, setComments] = useState([]);
@@ -929,7 +929,8 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
               <span>›</span>
             </div>
           ))}
-    </div>
+
+        </div>
 
         <div className="set-list" style={{ marginTop: 16 }}>
           <div className="set-row" onClick={onLogout} style={{ padding: '18px 14px' }}>
@@ -1214,7 +1215,7 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
       </div>
     </>
   );
-}
+            }
 
 function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUsed }) {
   const [mode, setMode] = useState(startMode || null);
@@ -1637,7 +1638,9 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
           {profile?.photo ? <img src={profile.photo} alt="" /> : (profile?.username?.slice(0, 2).toUpperCase() || 'AR')}
         </div>
 
-                {edit ? (
+        {edit ? (
+
+          
           <>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Full name" style={{ margin: '12px 0 8px' }} />
             <input value={bio} onChange={e => setBio(e.target.value)} placeholder="Bio" />
@@ -2025,7 +2028,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
       </div>
     </>
   );
-              }
+}
 
 
 async function exportRecapVideo(moments, opts, onProgress) {
@@ -2155,6 +2158,15 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const videoRefs = useRef({});
   const clips = (posts || []).filter(p => (p.type === 'REEL' || p.type === 'reel') && p.media).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          setActiveId(en.target.dataset.id);
+          const pid = en.target.dataset.id;
+          if (pid) push(ref(db```javascript
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
@@ -2377,4 +2389,4 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
       {viewUser && <UserProfileSheet userId={viewUser} U={U} posts={posts} onClose={() => setViewUser(null)} user={user} profile={profile} showToast={showToast} />}
     </>
   );
-          }
+                              }
