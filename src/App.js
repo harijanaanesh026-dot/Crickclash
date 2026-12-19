@@ -40,9 +40,9 @@ const timeAgo = (t) => {
   if (h < 24) return h + 'h';
   return Math.floor(h / 24) + 'd';
 };
-const isImgUrl = (s) => typeof s === 'string' && (s.startsWith('data:image') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(s));
-const isVidUrl = (s) => typeof s === 'string' && (s.startsWith('data:video') || /\.(mp4|webm|mov)(\?|$)/i.test(s) || s.startsWith('data:[STRIPPED]
-const isDataUrl = (s) => typeof s === 'string' && s.startsWith('data:[STRIPPED]
+const isImgUrl = (s) => typeof s === 'string' && (s.startsWith('data:' + 'image') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(s));
+const isVidUrl = (s) => typeof s === 'string' && (s.startsWith('data:' + 'video') || /\.(mp4|webm|mov)(\?|$)/i.test(s));
+const isDataUrl = (s) => typeof s === 'string' && s.startsWith('data:');
 
 const MUSIC_CATEGORIES = ['All','Telugu','Hindi','English','Trending'];
 const MUSIC_TRACKS = [
