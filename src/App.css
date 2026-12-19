@@ -85,7 +85,8 @@ input[type="time"] { width: auto; padding: 8px; }
 .shutter.reel div { background: #ff5a8a; border-radius: 12px; width: 48px; height: 48px; }
 .shutter.story div { background: #3ad1ff; }
 .shutter.stop div { background: #ff3b30; border-radius: 12px; width: 40px; height: 40px; }
-.seg.camera-seg { justify-content: center; margin-top: 10px; }
+.seg.camera-seg { justify-content: center; margin-top: 10px; display: flex; gap: 6px; }
+.seg.camera-seg button { background: #1a1a1a; border: none; color: #fff; padding: 9px 16px; border-radius: 99px; cursor: pointer; }
 .seg.camera-seg button.on.photo { background: #ffc247; color: #111; }
 .seg.camera-seg button.on.reel { background: #ff5a8a; color: #fff; }
 .seg.camera-seg button.on.story { background: #3ad1ff; color: #111; }
@@ -96,7 +97,6 @@ input[type="time"] { width: auto; padding: 8px; }
 .bubble { max-width: 78%; padding: 10px 14px; border-radius: 18px; margin: 6px 14px; font-size: 15px; line-height: 1.4; word-break: break-word; cursor: pointer; }
 .bubble.me { background: #ffc247; color: #111; margin-left: auto; border-bottom-right-radius: 4px; }
 .bubble.them { background: #1a1a1a; border-bottom-left-radius: 4px; }
-.quote { background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 10px; font-size: 13px; margin-bottom: 6px; }
 .chat-input { display: flex; gap: 8px; padding: 10px 14px; background: #000; border-top: 1px solid #1a1a1a; align-items: center; }
 .chat-input input { margin-top: 0; flex: 1; }
 .send { width: 44px; height: 44px; border-radius: 50%; background: #ffc247; border: none; font-size: 18px; cursor: pointer; flex-shrink: 0; }
@@ -106,8 +106,16 @@ input[type="time"] { width: auto; padding: 8px; }
 .reply-btn { background: none; border: none; color: #aaa; font-size: 13px; margin: 4px 0 0 38px; cursor: pointer; }
 .clips-wrap { padding-bottom: 10px; }
 .clip-card { margin: 0 14px; aspect-ratio: 9/16; border-radius: 20px; overflow: hidden; position: relative; background: #111; }
-.clip-right { position: absolute; right: 12px; bottom: 110px; display: flex; flex-direction: column; gap: 16px; }
-.clip-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
 .clip-meta { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
 .timeline-caption { font-size: 13px; color: #aaa; }
 @media (max-width: 380px) { .app { padding-bottom: 80px; } .tagline { font-size: 26px; } }
+
+/* ---- WISHES CSS - POST ACTIONS + CLIPS VERTICAL PILL ---- */
+.post-actions-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 14px 4px; }
+.post-act { background: none; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; padding: 0; min-width: 52px; }
+.post-act b { font-size: 15px; font-weight: 800; line-height: 1.1; }
+.act-label { font-size: 12px; color: #aaa; }
+.clip-side-pill { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.65); backdrop-filter: blur(10px); border-radius: 99px; padding: 14px 10px; display: flex; flex-direction: column; gap: 14px; align-items: center; z-index: 5; border: 1px solid rgba(255,255,255,0.12); }
+.side-item { background: none; border: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; padding: 0; }
+.side-item b { font-size: 15px; font-weight: 800; line-height: 1.1; }
+.side-label { font-size: 12px; color: #aaa; }
