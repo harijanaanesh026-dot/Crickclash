@@ -77,6 +77,7 @@ input[type="time"] { width: auto; padding: 8px; }
 .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 50%; transition: .2s; }
 .toggle.on { background: #3ddc84; }
 .toggle.on::after { left: 25px; }
+.story-viewer { position: fixed; inset: 0; background: #000; z-index: 90; display: flex; flex-direction: column; max-width: 430px; margin:```css
 .story-viewer { position: fixed; inset: 0; background: #000; z-index: 90; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }
 .progress { display: flex; gap: 4px; padding: 10px; }
 .progress i { flex: 1; height: 3px; background: rgba(255,255,255,.3); border-radius: 99px; overflow: hidden; display: block; }
@@ -117,10 +118,7 @@ input[type="time"] { width: auto; padding: 8px; }
 .nested-reply { margin: 8px 0 0 38px; background: #1a1a1a; padding: 8px; border-radius: 12px; }
 .reply-btn { background: none; border: none; color: #aaa; font-size: 13px; margin: 4px 0 0 38px; cursor: pointer; }
 .clips-wrap { padding-bottom: 10px; }
-.clip-card { margin: 0 14px; aspect-ratio: 9/16; border-radius: 20px; overflow: hidden; position: relative; background: #111; }
-.clip-right { position: absolute; right: 12px; bottom: 110px; display: flex; flex-direction: column; gap: 16px; }
-.clip-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
-.clip-meta { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
-.reels-btn { background: #fff !important; color: #111 !important; width: 52px !important; height: 52px !important; font-size: 26px !important; border-radius: 50% !important; }
+.clip-card { margin: 0 10px; aspect-ratio: 9/16; border-radius: 18px; overflow: hidden; position: relative; background: #111; }
+.clip-meta { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 12px 12px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
 .timeline-caption { font-size: 13px; color: #aaa; }
 @media (max-width: 380px) { .app { padding-bottom: 80px; } .tagline { font-size: 26px; } }
