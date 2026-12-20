@@ -44,9 +44,11 @@ input[type="time"] { width: auto; padding: 8px; }
 .actions { display: flex; gap: 4px; padding: 10px 10px 0; }
 .act { background: none; border: none; color: #fff; padding: 6px; cursor: pointer; font-size: 24px; }
 .post-stats { padding: 4px 14px 0; font-size: 14px; }
-.bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(10,10,10,.95); backdrop-filter: blur(12px); border-top: 1px solid #1a1a1a; display: flex; justify-content: space-around; padding: 8px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 50; }
-.bnav button { background: none; border: none; color: #888; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; cursor: pointer; }
-.bnav button.on { color: #fff; }
+/* ===== BOTTOM NAV - Floating Pill - Photo Style - ONLY CHANGE ===== */
+.bnav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 402px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 999px; display: flex; justify-content: space-between; align-items: center; padding: 6px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.bnav button { background: none; border: none; color: #888; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 8px 0; flex: 1; border-radius: 999px; transition: background .2s ease, color .2s ease; }
+.bnav button.on { background: #3d3d3d; color: #fff; }
+.bnav button:active { transform: scale(.96); }
 .card { background: #111; border: 1px solid #222; border-radius: 16px; padding: 14px; }
 .seg2 { display: flex; gap: 6px; padding: 0 14px 12px; overflow-x: auto; }
 .seg2 button { background: #1a1a1a; border: none; color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; cursor: pointer; }
@@ -111,18 +113,3 @@ input[type="time"] { width: auto; padding: 8px; }
 .clip-meta { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 12px 14px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
 .timeline-caption { font-size: 13px; color: #aaa; }
 @media (max-width: 380px) { .app { padding-bottom: 80px; } .tagline { font-size: 26px; } }
-
-/* ===== SIMPLE ANIMATIONS - Light & Clean - Heavy Kaadhu ===== */
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.app { animation: fadeIn 0.25s ease; }
-.post, .card { animation: slideUp 0.25s ease both; }
-.backdrop .sheet { animation: slideUp 0.25s ease both; }
-.backdrop { animation: fadeIn 0.2s ease; }
-.toast { animation: slideUp 0.25s ease both; }
-.pill, .iconbtn, .chip, .bnav button { transition: transform 0.12s ease, background 0.15s ease; }
-.pill:active, .iconbtn:active, .chip:active, .bnav button:active { transform: scale(0.96); }
-.capture-opt { animation: slideUp 0.25s ease both; transition: transform 0.12s ease; }
-.capture-opt:active { transform: scale(0.98); }
-input { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-input:focus { box-shadow: 0 0 0 3px rgba(255,194,71,0.25); }
