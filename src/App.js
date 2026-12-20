@@ -1182,30 +1182,87 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
 
 function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const clips = posts.filter(p => p.type === 'REEL' || p.type === 'reel');
-  const [i, setI] = useState(0); const [commentsOpen, setCommentsOpen] = useState(false); const [showShare, setShowShare] = useState(false); const [muted, setMuted] = useState(true);
-  const cur = clips[i];
+  const [commentsOpen, setCommentsOpen] = useState(null);
+  const [showShare, setShowShare] = useState(null);
+  const [activeId, setActiveId] = useState(null);
+  const [likedIds, setLikedIds] = useState({});
+  const [showHeart, setShowHeart] = useState(null);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (clips.length > 0 && !activeId) setActiveId(clips[0].id);
+  }, [clips, activeId]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) setActiveId(e.target.dataset.id);
+      });
+    }, { threshold: 0.6 });
+    el.querySelectorAll('.reel-item').forEach(n => obs.observe(n));
+    return () => obs.disconnect();
+  }, [clips.length]);
+
+  const toggleLike = async (clip) => {
+    const likes = clip.likes || {};
+    const liked = likes[user.uid];
+    await update(ref(db, `posts/${clip.id}/likes`), { [user.uid]: !liked ? true : null });
+  };
+
+  const doubleTapLike = async (clip) => {
+    const likes = clip.likes || {};
+    if (!likes[user.uid]) await toggleLike(clip);
+    setShowHeart(clip.id);
+    setTimeout(() => setShowHeart(null), 800);
+  };
+
   if (clips.length === 0) {
-    return (<><div className="topbar"><b className="screen-title">Clips</b></div><div className="center" style={{ paddingTop: 40 }}><div style={{ fontSize: 56 }}>🎬</div><h2 style={{ marginTop: 10 }}>No clips yet</h2><p className="small">Capture lo Clip record chesi Post chey - Fake clips chupincham.</p><button className="pill large" style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff', padding: 14, marginTop: 14 }} onClick={() => setTab('capture')}>Record First Clip</button></div></>);
+    return (<><div className="topbar"><b className="screen-title">Clips</b></div><div className="center" style={{ paddingTop: 40 }}><div style={{ fontSize: 56 }}>🎬</div><h2 style={{ marginTop: 10 }}>No clips yet</h2><p className="small">Capture lo Clip record chesi Post chey - Fake clips chupincham. Real clips matrame ikkada vasthayi.</p><button className="pill large" style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff', padding: 14, marginTop: 14 }} onClick={() => setTab('capture')}>Record First Clip</button></div></>);
   }
-  if (!cur) return (<div className="center"><p>No more clips</p></div>);
-  const u = U(cur.userId); const likes = cur.likes || {}; const count = Object.keys(likes).length; const liked = likes[user.uid];
-  const toggleLike = async () => { await update(ref(db, `posts/${cur.id}/likes`), { [user.uid]: !liked ? true : null }); };
-  const isVid = isVidUrl(cur.media);
+
   return (
-    <div className="clips-wrap">
-      <div className="clips-top" style={{ display: 'flex', justifyContent: 'space-between', padding: 12 }}><button className="iconbtn">📷</button><b>Clips</b><span style={{ width: 38 }} /></div>
-      <div className="clip-card" style={{ background: hue(cur.hue || 210) }}>
-        {isVid ? <video src={cur.media} controls autoPlay muted={muted} loop playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onClick={() => setMuted(!muted)} /> : <div style={{ width: '100%', height: '100%', background: hue(cur.hue || 210) }} />}
-        <div className="clip-right">
-          <div className="clip-btn"><button className="iconbtn" onClick={toggleLike} style={{ background: '#fff', color: liked ? '#ff3b30' : '#111', width: 52, height: 52, fontSize: 26, borderRadius: '50%' }}>{liked ? '♥' : '♡'}</button><span>{fmtNum(count)}</span></div>
-          <div className="clip-btn"><button className="iconbtn" onClick={() => setCommentsOpen(!commentsOpen)} style={{ background: '#fff', color: '#111', width: 52, height: 52, fontSize: 22, borderRadius: '50%' }}>💬</button><span>Comments</span></div>
-          <div className="clip-btn"><button className="iconbtn" onClick={() => setShowShare(true)} style={{ background: '#fff', color: '#111', width: 52, height: 52, fontSize: 22, borderRadius: '50%' }}>↗</button><span>Share</span></div>
-        </div>
-        <div className="clip-meta"><div className="row"><div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}</div><b>@{u.username}</b><span className="small">{timeAgo(cur.createdAt)} ago</span></div><p style={{ marginTop: 8 }}>{cur.caption}</p></div>
+    <div className="reels-wrap">
+      <div className="reels-top"><b>Clips</b><span className="small">{clips.length} Real Clips</span></div>
+      <div className="reels-scroll" ref={containerRef}>
+        {clips.map((cur) => {
+          const u = U(cur.userId);
+          const likes = cur.likes || {};
+          const count = Object.keys(likes).length;
+          const liked = likes[user.uid];
+          const isVid = isVidUrl(cur.media);
+          const isActive = activeId === cur.id;
+          return (
+            <div key={cur.id} className="reel-item" data-id={cur.id} onDoubleClick={() => doubleTapLike(cur)}>
+              <div className="reel-media" style={{ background: hue(cur.hue || 210) }}>
+                {isVid ? <video src={cur.media} autoPlay={isActive} muted loop playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <div style={{ width: '100%', height: '100%', background: hue(cur.hue || 210) }} />}
+                {showHeart === cur.id && <div className="reel-big-heart">♥</div>}
+                <div className="reel-gradient" />
+              </div>
+              <div className="reel-right">
+                <button className="reel-action" onClick={() => toggleLike(cur)}><span style={{ fontSize: 30, color: liked ? '#ff3b30' : '#fff' }}>{liked ? '♥' : '♡'}</span><b>{fmtNum(count)}</b></button>
+                <button className="reel-action" onClick={() => setCommentsOpen(commentsOpen === cur.id ? null : cur.id)}><span style={{ fontSize: 28 }}>💬</span><b>Comments</b></button>
+                <button className="reel-action" onClick={() => setShowShare(cur)}><span style={{ fontSize: 28 }}>↗</span><b>Share</b></button>
+                <div className="reel-avatar" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}</div>
+              </div>
+              <div className="reel-meta">
+                <div className="row"><b>@{u.username}</b><span className="small" style={{ color: '#ddd' }}>• {timeAgo(cur.createdAt)} ago • REAL</span></div>
+                <p style={{ marginTop: 6, fontSize: 15, lineHeight: 1.4 }}>{cur.caption}</p>
+                <div className="small" style={{ marginTop: 6, color: '#ffc247' }}>🎵 {cur.musicName || 'Original Sound'}</div>
+              </div>
+              {commentsOpen === cur.id && (
+                <div className="reel-comments" onClick={e => e.stopPropagation()}>
+                  <div className="row-between"><b>Comments</b><button className="iconbtn" onClick={() => setCommentsOpen(null)}>X</button></div>
+                  <NestedComments postId={cur.id} user={user} profile={profile} db={db} />
+                </div>
+              )}
+              {showShare && showShare.id === cur.id && <ShareSheet item={cur} type="clip" user={user} profile={profile} db={db} onClose={() => setShowShare(null)} showToast={showToast} />}
+            </div>
+          );
+        })}
       </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}><button className="pill" style={{ flex: 1 }} onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0}>Prev</button><button className="pill" style={{ flex: 1, background: '#fff', color: '#111' }} onClick={() => setI(Math.min(clips.length - 1, i + 1))} disabled={i >= clips.length - 1}>Next Clip</button></div>
-      {commentsOpen && <div className="card" style={{ marginTop: 10 }}><NestedComments postId={cur.id} user={user} profile={profile} db={db} /></div>}
-      {showShare && <ShareSheet item={cur} type="clip" user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
+      <div className="reels-hint">↑ Scroll for next Real Clip ↑</div>
     </div>
   );
 }
