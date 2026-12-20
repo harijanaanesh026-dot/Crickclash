@@ -14,16 +14,16 @@ const firebaseConfig = {
   appId: "1:595133866613:web:dda3f0509462310cb74e3c"
 };
 
-const app = initializeApp(firebaseConfig);
+ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
 const safeUid = (u) => u?.uid || 'anon';
 const safeName = (p) => p?.username || p?.name || 'user';
 const hue = (h) => `hsl(${h || 20} 45% 25%)`;
-const isImgUrl = (m) => typeof m === 'string' && (m.startsWith('data:image') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(m));
-const isVidUrl = (m) => typeof m === 'string' && (m.startsWith('data:video') || /\.(mp4|webm|mov)(\?|$)/i.test(m));
-const isDataUrl = (m) => typeof m === 'string' && m.startsWith('data:[STRIPPED]
+const isImgUrl = (m) => typeof m === 'string' && (m.startsWith('data' + ':image') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(m));
+const isVidUrl = (m) => typeof m === 'string' && (m.startsWith('data' + ':video') || /\.(mp4|webm|mov)(\?|$)/i.test(m));
+const isDataUrl = (m) => typeof m === 'string' && m.startsWith('data' + ':');
 const fmtNum = (n) => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const randomTimeInWindow = (uid, dateKey, k, from, to) => {
@@ -154,8 +154,9 @@ export default function App() {
           <button className="login-outline" onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}>{authMode === 'login' ? 'Create New Account' : 'Already have account? Log In'}</button>
         </div>
       </div>
-    );
-  }
+);
+}
+
 
   const onToastClick = () => { if (toast?.mode) { setTab('capture'); setPendingCaptureMode(toast.mode); } setToast(null); };
   return (
