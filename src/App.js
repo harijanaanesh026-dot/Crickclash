@@ -4453,7 +4453,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
       </div>
 
       <div className="seg2">
-        {['Photos', 'Clips', 'Story archive', 'Recaps'].map(s => (
+        {['Moments', 'Clips', 'Drops', 'Recaps'].map(s => (
           <button
             key={s}
             className={seg === s ? 'on' : ''}
