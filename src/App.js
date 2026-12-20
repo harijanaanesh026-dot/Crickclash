@@ -1074,7 +1074,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
 ### ✅ PART 6 / 9 - Continued - ProfileTab migilina part
 
 ```javascript
-            <h2 style={{ marginTop: 14 }}>{profile?.name || 'Your Name'}</h2>
+                        <h2 style={{ marginTop: 14 }}>{profile?.name || 'Your Name'}</h2>
             <p className="small">@{safeName(profile)} • {isPublic ? 'Public' : 'Private'}</p>
             <p style={{ margin: '12px 0' }}>{profile?.bio || 'Catching the unfiltered bits.'}</p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 36, margin: '14px 0' }}>
@@ -1089,44 +1089,56 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
           </>
         )}
       </div>
+
       <div className="seg2">{['Photos', 'Clips', 'Story archive', 'Recaps'].map(s => (<button key={s} className={seg === s ? 'on' : ''} onClick={() => setSeg(s)}>{s}</button>))}</div>
+
       {seg === 'Photos' && (
         <>
           {myPhotos.length === 0 ? <p className="small center">No photos yet. Capture lo Photo theesi Post chey - Rawly photo vasthundi.</p> : (
             <div className="grid3">{myPhotos.map(p => (
-              <div key={p.id} className="cell"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }}>{isImgUrl(p.media) ? <img src={p.media} alt="rawly" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
-              <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button></div>
+              <div key={p.id} className="cell">
+                <div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }}>{isImgUrl(p.media) ? <img src={p.media} alt="rawly" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
+                <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button>
+              </div>
             ))}</div>
           )}
         </>
       )}
+
       {seg === 'Clips' && (
         <>
           {myReels.length === 0 ? <p className="small center">No clips yet. Capture lo Clip record chesi Post chey.</p> : (
             <div className="grid3">{myReels.map(p => (
-              <div key={p.id} className="cell tall"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 210) }} />
-              <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span>
-              <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button></div>
+              <div key={p.id} className="cell tall">
+                <div style={{ width: '100%', height: '100%', background: hue(p.hue || 210) }} />
+                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span>
+                <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button>
+              </div>
             ))}</div>
           )}
         </>
       )}
+
       {seg === 'Story archive' && (
         <>
           {myStories.length === 0 ? <p className="small center">No stories yet.</p> : myStories.map(s => (
-            <div key={s.id} className="card row-between"><div className="row"><div style={{ width: 48, height: 64, borderRadius: 12, background: hue(s.hue || 20), overflow: 'hidden' }}>{isDataUrl(s.media) ? <img src={s.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
-            <div><b>Story</b><div className="timeline-caption">{timeAgo(s.createdAt)} ago</div></div></div>
-            <button className="pill" style={{ background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }} onClick={() => deleteStory(s)}>Del</button></div>
+            <div key={s.id} className="card row-between">
+              <div className="row"><div style={{ width: 48, height: 64, borderRadius: 12, background: hue(s.hue || 20), overflow: 'hidden' }}>{isDataUrl(s.media) ? <img src={s.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
+              <div><b>Story</b><div className="timeline-caption">{timeAgo(s.createdAt)} ago</div></div></div>
+              <button className="pill" style={{ background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }} onClick={() => deleteStory(s)}>Del</button>
+            </div>
           ))}
         </>
       )}
+
       {seg === 'Recaps' && (
         <>
           <div className="card" style={{ borderTop: '3px solid #ff5a8a' }}>
             <b>Recap Video - Rawly Moments Only</b>
             <p className="small" style={{ marginTop: 6 }}>Nee rawly posts + stories nunchi matrame video vasthundi. Fake moments levu.</p>
             <button className="pill large" style={{ width: '100%', marginTop: 10, background: '#ff5a8a', color: '#fff' }} onClick={() => {
-              const today = new Date(); const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+              const today = new Date();
+              const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
               const r = getRecapFor(user.uid, key);
               if (!r.moments.length) { showToast('No moments today', 'Post chesi try chey'); return; }
               onExport(r.moments, key);
@@ -1137,8 +1149,9 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         </>
       )}
     </>
-);
+  );
 }
+
 
 function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
