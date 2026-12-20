@@ -945,7 +945,7 @@ function ChatTab({ user, profile, allUsers, friends, db, openChatUserId, clearOp
 }
 
 function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUsed }) {
-  const [mode, setMode] = useState('photo');
+  const [mode, setMode] = useState(null); // null = Selection Screen - Indhaka laaga
   const [facingMode, setFacingMode] = useState('user');
   const [captured, setCaptured] = useState(null);
   const [recording, setRecording] = useState(false);
@@ -973,8 +973,10 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     }
   }, [startMode, onModeUsed]);
 
+  // Camera - Mode select chesaka matrame start avvali
   useEffect(() => {
-    if (!captured) startCamera();
+    if (!mode || captured) return;
+    startCamera();
     return () => stopCamera();
     // eslint-disable-next-line
   }, [facingMode, mode, captured]);
@@ -1053,16 +1055,52 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     } else {
       await push(ref(db, 'posts'), post);
     }
-    showToast(mode === 'reel' ? 'RAWLY Clip Posted!' : mode === 'story' ? 'RAWLY Drop Posted!' : 'RAWLY Moment Posted!', '24h lo chuse - Real ga capture chesav 🔥');
+    showToast(mode === 'reel' ? 'RAWLY Clip Posted!' : mode === 'story' ? 'RAWLY Drop Posted!' : 'RAWLY Moment Posted!', 'Real ga capture chesav 🔥');
     setCaptured(null); setCaption(''); setIsCapsule(false); setCapsuleDate(''); setSelectedMusic(null);
     setTab('home');
   };
 
   const filteredMusic = MUSIC_TRACKS.filter(t => musicCat === 'All' || t.cat === musicCat);
 
+  // ===== SELECTION SCREEN - Capture click chesaka - Indhaka laaga =====
+  if (!mode) {
+    return (
+      <div style={{ padding: 14 }}>
+        <h2 style={{ marginBottom: 4 }}>Capture</h2>
+        <p className="small" style={{ marginBottom: 16 }}>Emi capture chesthav? - Real Camera Only 📸</p>
+
+        <div className="capture-opt" onClick={() => setMode('photo')} style={{ background: 'linear-gradient(135deg,#ffc247,#ff5a8a)', borderRadius: 20, padding: 20, marginBottom: 12, cursor: 'pointer' }}>
+          <div style={{ fontSize: 40 }}>📸</div>
+          <b style={{ fontSize: 20 }}>RAWLY Moment</b>
+          <div style={{ fontSize: 13, opacity: 0.9 }}>Photo - Live Camera - Feed lo untundi</div>
+          <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700 }}>Tap to Capture →</div>
+        </div>
+
+        <div className="capture-opt" onClick={() => setMode('reel')} style={{ background: 'linear-gradient(135deg,#a855f7,#ff5a8a)', borderRadius: 20, padding: 20, marginBottom: 12, cursor: 'pointer' }}>
+          <div style={{ fontSize: 40 }}>🎬</div>
+          <b style={{ fontSize: 20 }}>RAWLY Clip</b>
+          <div style={{ fontSize: 13, opacity: 0.9 }}>15s Video + Music - Clips lo untundi</div>
+          <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700 }}>Tap to Record →</div>
+        </div>
+
+        <div className="capture-opt" onClick={() => setMode('story')} style={{ background: 'linear-gradient(135deg,#00e07a,#00bfff)', borderRadius: 20, padding: 20, cursor: 'pointer' }}>
+          <div style={{ fontSize: 40 }}>💧</div>
+          <b style={{ fontSize: 20 }}>RAWLY Drops</b>
+          <div style={{ fontSize: 13, opacity: 0.9 }}>Photo / Video - 24h lo pothundi - Archive lo untundi</div>
+          <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700 }}>Tap to Drop →</div>
+        </div>
+
+        <p className="small center" style={{ marginTop: 16 }}>Gallery nunchi upload cheyaleru - Only Live Camera ✅</p>
+      </div>
+    );
+  }
+
   return (
     <div style={{ padding: 14 }}>
-      <h2 style={{ marginBottom: 4 }}>Capture</h2>
+      <div className="row" style={{ marginBottom: 4 }}>
+        <button className="iconbtn" onClick={() => { stopCamera(); setMode(null); setCaptured(null); }}>←</button>
+        <h2>Capture</h2>
+      </div>
       <p className="small" style={{ marginBottom: 12 }}>Real Camera Only - Gallery nunchi upload cheyaleru 📸</p>
 
       <div className="chiprow" style={{ marginBottom: 12 }}>
