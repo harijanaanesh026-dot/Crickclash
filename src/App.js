@@ -5,13 +5,12 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  apiKey: "PASTE_API_KEY",
   authDomain: "crickclash-d30fe.firebaseapp.com",
   databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.firebasestorage.app",
-  messagingSenderId: "595133866613",
-  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
+  storageBucket: "crickclash-d30fe.appspot.com",
+  appId: "PASTE_APP_ID"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -384,6 +383,7 @@ export default function App() {
 
       {/* ===== BOTTOM NAV - Floating Pill - Photo Style - ONLY CHANGE ===== */}
       <nav className="bnav">
+        <div className={`bnav-pill tab-${tab}`} />
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>
           <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11.5 L12 3 L21 11.5" /><path d="M5.5 10.5 V20 H18.5 V10.5" /><path d="M9.5 20 V14.5 H14.5 V20" /></svg><span>Home</span>
         </button>
@@ -1085,56 +1085,44 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
           </>
         )}
       </div>
-
       <div className="seg2">{['Photos', 'Clips', 'Story archive', 'Recaps'].map(s => (<button key={s} className={seg === s ? 'on' : ''} onClick={() => setSeg(s)}>{s}</button>))}</div>
-
       {seg === 'Photos' && (
         <>
           {myPhotos.length === 0 ? <p className="small center">No photos yet. Capture lo Photo theesi Post chey - Rawly photo vasthundi.</p> : (
             <div className="grid3">{myPhotos.map(p => (
-              <div key={p.id} className="cell">
-                <div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }}>{isImgUrl(p.media) ? <img src={p.media} alt="rawly" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
-                <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button>
-              </div>
+              <div key={p.id} className="cell"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }}>{isImgUrl(p.media) ? <img src={p.media} alt="rawly" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
+              <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button></div>
             ))}</div>
           )}
         </>
       )}
-
       {seg === 'Clips' && (
         <>
           {myReels.length === 0 ? <p className="small center">No clips yet. Capture lo Clip record chesi Post chey.</p> : (
             <div className="grid3">{myReels.map(p => (
-              <div key={p.id} className="cell tall">
-                <div style={{ width: '100%', height: '100%', background: hue(p.hue || 210) }} />
-                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span>
-                <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button>
-              </div>
+              <div key={p.id} className="cell tall"><div style={{ width: '100%', height: '100%', background: hue(p.hue || 210) }} />
+              <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span>
+              <button style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', borderRadius: '50%', width: 26, height: 26 }} onClick={() => deletePost(p)}>×</button></div>
             ))}</div>
           )}
         </>
       )}
-
       {seg === 'Story archive' && (
         <>
           {myStories.length === 0 ? <p className="small center">No stories yet.</p> : myStories.map(s => (
-            <div key={s.id} className="card row-between">
-              <div className="row"><div style={{ width: 48, height: 64, borderRadius: 12, background: hue(s.hue || 20), overflow: 'hidden' }}>{isDataUrl(s.media) ? <img src={s.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
-              <div><b>Story</b><div className="timeline-caption">{timeAgo(s.createdAt)} ago</div></div></div>
-              <button className="pill" style={{ background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }} onClick={() => deleteStory(s)}>Del</button>
-            </div>
+            <div key={s.id} className="card row-between"><div className="row"><div style={{ width: 48, height: 64, borderRadius: 12, background: hue(s.hue || 20), overflow: 'hidden' }}>{isDataUrl(s.media) ? <img src={s.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}</div>
+            <div><b>Story</b><div className="timeline-caption">{timeAgo(s.createdAt)} ago</div></div></div>
+            <button className="pill" style={{ background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }} onClick={() => deleteStory(s)}>Del</button></div>
           ))}
         </>
       )}
-
       {seg === 'Recaps' && (
         <>
           <div className="card" style={{ borderTop: '3px solid #ff5a8a' }}>
             <b>Recap Video - Rawly Moments Only</b>
             <p className="small" style={{ marginTop: 6 }}>Nee rawly posts + stories nunchi matrame video vasthundi. Fake moments levu.</p>
             <button className="pill large" style={{ width: '100%', marginTop: 10, background: '#ff5a8a', color: '#fff' }} onClick={() => {
-              const today = new Date();
-              const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+              const today = new Date(); const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
               const r = getRecapFor(user.uid, key);
               if (!r.moments.length) { showToast('No moments today', 'Post chesi try chey'); return; }
               onExport(r.moments, key);
@@ -1145,11 +1133,11 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         </>
       )}
     </>
-  );
-}
+    );
+    }
 
 
-function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
+ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -1282,7 +1270,7 @@ async function exportRecapVideo(moments, opts, onProgress) {
     const mi = Math.floor(f / (durationPer * fps)); const m = moments[mi]; const elapsed = (f % (durationPer * fps)) / fps;
     await drawFrame(m, elapsed);
     if (onProgress) onProgress(Math.floor((f / totalFrames) * 100));
-    await new Promise(r => setTimeout(r, 1000 / fps));
+    await new Promise(r => setTimeout(r, 1000 / fps```javascript
   }
   rec.stop(); const blob = await done; return blob;
 }
