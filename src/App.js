@@ -1069,12 +1069,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
           </>
         ) : (
           <>
-            <**Continue - Part 6 migilina + Part 7 - Ikkada nunchi paste chey - App Complete avuthundhi:**
-
-### ✅ PART 6 / 9 - Continued - ProfileTab migilina part
-
-```javascript
-                        <h2 style={{ marginTop: 14 }}>{profile?.name || 'Your Name'}</h2>
+            <h2 style={{ marginTop: 14 }}>{profile?.name || 'Your Name'}</h2>
             <p className="small">@{safeName(profile)} • {isPublic ? 'Public' : 'Private'}</p>
             <p style={{ margin: '12px 0' }}>{profile?.bio || 'Catching the unfiltered bits.'}</p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 36, margin: '14px 0' }}>
