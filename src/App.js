@@ -1265,13 +1265,13 @@ async function exportRecapVideo(moments, opts, onProgress) {
     const cap = (m.caption || 'My RAWLY moment').slice(0, 32);
     ctx.fillText(cap, 40, c.height - 84); ctx.fillText(title, 40, c.height - 40);
   };
-  rec.start();
+    rec.start();
   const fps = 30; const totalFrames = moments.length * durationPer * fps;
   for (let f = 0; f < totalFrames; f++) {
     const mi = Math.floor(f / (durationPer * fps)); const m = moments[mi]; const elapsed = (f % (durationPer * fps)) / fps;
     await drawFrame(m, elapsed);
     if (onProgress) onProgress(Math.floor((f / totalFrames) * 100));
-    await new Promise(r => setTimeout(r, 1000 / fps);
+    await new Promise(r => setTimeout(r, 1000 / fps));
   }
   rec.stop(); const blob = await done; return blob;
 }
