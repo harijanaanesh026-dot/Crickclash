@@ -3561,7 +3561,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
           </span>
           <div>
             <b>
-              RAWLY Photo
+              RAWLY Moment
             </b>
             <div className="small">
               Share a moment
@@ -3584,7 +3584,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
               RAWLY Clip
             </b>
             <div className="small">
-              Record a video
+              Share a Clip
             </div>
           </div>
           <span>
@@ -3601,10 +3601,10 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
           </span>
           <div>
             <b>
-              RAWLY Story
+              RAWLY Drops 
             </b>
             <div className="small">
-              Share for 24h
+              Share a Drop
             </div>
           </div>
           <span>
