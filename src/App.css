@@ -77,3 +77,18 @@ input[type="date"] { color-scheme: dark; }
 .set-list { display: flex; flex-direction: column; }
 .set-row { display: flex; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #222; cursor: pointer; font-size: 15px; }
 .set-row:last-child { border-bottom: none; }
+
+/* ===== SIMPLE ANIMATIONS - Light & Clean - Heavy Kaadhu ===== */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.app { animation: fadeIn 0.25s ease; }
+.post, .card { animation: slideUp 0.25s ease both; }
+.backdrop .sheet { animation: slideUp 0.25s ease both; }
+.backdrop { animation: fadeIn 0.2s ease; }
+.toast { animation: slideUp 0.25s ease both; }
+.pill, .iconbtn, .chip, .bnav button { transition: transform 0.12s ease, background 0.15s ease; }
+.pill:active, .iconbtn:active, .chip:active, .bnav button:active { transform: scale(0.96); }
+.capture-opt { animation: slideUp 0.25s ease both; transition: transform 0.12s ease; }
+.capture-opt:active { transform: scale(0.98); }
+input { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+input:focus { box-shadow: 0 0 0 3px rgba(255,194,71,0.25); }
