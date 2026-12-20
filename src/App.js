@@ -4464,7 +4464,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         ))}
       </div>
 
-      {seg === 'Photos' && (
+      {seg === 'Moments' && (
         <>
           {myPhotos.length === 0 ? (
             <p className="small center">
@@ -4565,7 +4565,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         </>
       )}
 
-      {seg === 'Story archive' && (
+      {seg === 'Drops' && (
         <>
           {myStories.length === 0 ? (
             <p className="small center">
