@@ -3,24 +3,20 @@ import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/database';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, deleteUser } from 'firebase/auth';
 import './App.css';
-
 const firebaseConfig = {
-  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  apiKey: "PASTE_API_KEY",
   authDomain: "crickclash-d30fe.firebaseapp.com",
   databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.firebasestorage.app",
-  messagingSenderId: "595133866613",
-  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
+  storageBucket: "crickclash-d30fe.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
-
 const hue = (h) => `radial-gradient(circle at 28% 24%, hsl(${h} 85% 64%), transparent 52%), radial-gradient(circle at 78% 82%, hsl(${h + 70} 75% 46%), transparent 58%), hsl(${h} 45% 17%)`;
-
 const timeAgo = (t) => {
   const d = (Date.now() - new Date(t)) / 60000;
   if (d < 1) return 'now';
@@ -28,23 +24,19 @@ const timeAgo = (t) => {
   if (d < 1440) return Math.floor(d / 60) + 'h';
   return Math.floor(d / 1440) + 'd';
 };
-
 const isDataUrl = (s) => typeof s === 'string' && s.indexOf('data:') === 0;
 const isImgUrl = (s) => isDataUrl(s) && s.indexOf('image') > -1;
 const isVidUrl = (s) => isDataUrl(s) && s.indexOf('video') > -1;
 const safeName = (p) => p?.username || p?.name || 'user';
 const safeUid = (u) => u?.uid || 'anon';
-
 const fmtNum = (n) => {
   if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'K';
   return String(n || 0);
 };
-
 function todayKey() {
   const t = new Date();
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 }
-
 function seededRandom(seed) {
   let h = 0;
   for (let i = 0; i < seed.length; i++) {
@@ -55,7 +47,6 @@ function seededRandom(seed) {
     return h / 4294967296;
   };
 }
-
 function randomTimeInWindow(uid, dateKey, type, from, to) {
   const rand = seededRandom(`${uid}|${dateKey}|${type}`);
   const [fh, fm] = from.split(':').map(Number);
@@ -65,19 +56,7 @@ function randomTimeInWindow(uid, dateKey, type, from, to) {
   const mins = Math.floor(a + rand() * (b - a));
   return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
 }
-
-const MUSIC_CATEGORIES = [
-  'All',
-  'Mass',
-  'Love',
-  'Chill',
-  'Sad',
-  'Party',
-  'Devotional',
-  'LoFi',
-  'Trending'
-];
-
+const MUSIC_CATEGORIES = ['All','Mass','Love','Chill','Sad','Party','Devotional','LoFi','Trending'];
 const MUSIC_TRACKS = [
   { id: 'mass1', name: 'Mass Beat - Entry', artist: 'RAWLY Beats', cat: 'Mass', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
   { id: 'mass2', name: 'Power Intro', artist: 'RAWLY Beats', cat: 'Mass', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
@@ -94,7 +73,6 @@ const MUSIC_TRACKS = [
   { id: 'trend1', name: 'Trending Reel Beat', artist: 'RAWLY Beats', cat: 'Trending', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3' },
   { id: 'none', name: 'No Music', artist: 'Original Sound', cat: 'All', url: '' },
 ];
-
 function RawlyLogo({ size }) {
   return (
     <div style={{ textAlign: 'center' }}>
@@ -106,14 +84,12 @@ function RawlyLogo({ size }) {
     </div>
   );
 }
-
 function LoginScreen({ onLogin }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mode, setMode] = useState('main');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-
   const loginWithGoogle = async () => {
     if (loading) return;
     setLoading(true);
@@ -132,14 +108,12 @@ function LoginScreen({ onLogin }) {
       else setError(e.message);
     } finally { setLoading(false); }
   };
-
   const loginDemo = () => {
     const uid = 'demo_' + Date.now();
     localStorage.setItem('rawly_user', JSON.stringify({ uid, email: email || phone + '@rawly.app' }));
     localStorage.setItem('rawly_onboard', 'done');
     onLogin({ uid, email: email || phone, name: 'Anesh', username: 'anesh', photo: '' });
   };
-
   if (mode !== 'main') {
     return (
       <div className="login">
@@ -152,7 +126,6 @@ function LoginScreen({ onLogin }) {
       </div>
     );
   }
-
   return (
     <div className="login">
       <RawlyLogo size={90} />
@@ -199,11 +172,9 @@ export default function App() {
   const [postMenu, setPostMenu] = useState(null);
   const [showNotif, setShowNotif] = useState(false);
   const [hiddenPosts, setHiddenPosts] = useState([]);
-
   useEffect(() => {
     setTimeout(() => { setSplash(false); if (!localStorage.getItem('rawly_onboard')) setOnboard(true); }, 1800);
   }, []);
-
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (gUser) => {
       if (gUser) {
@@ -222,14 +193,12 @@ export default function App() {
     });
     return () => unsub();
   }, []);
-
   useEffect(() => {
     onValue(ref(db, 'posts'), s => {
       const v = s.val() || {};
       setPosts(Object.entries(v).map(([id, p]) => ({ id, ...p })).reverse());
     });
   }, []);
-
   useEffect(() => {
     onValue(ref(db, 'users'), s => {
       const v = s.val() || {};
@@ -240,7 +209,6 @@ export default function App() {
       setAllUsers(list);
     });
   }, [user, profile]);
-
   useEffect(() => {
     if (!user) return;
     onValue(ref(db, `users/${user.uid}`), s => { if (s.val()) setProfile(prev => ({ ...prev, ...s.val() })); });
@@ -251,14 +219,12 @@ export default function App() {
       setFriends(acc.map(r => (r.fromId === user.uid ? r.toId : r.fromId)));
     });
   }, [user]);
-
   useEffect(() => {
     onValue(ref(db, 'stories'), s => {
       const v = s.val() || {};
       setStories(Object.entries(v).map(([id, st]) => ({ id, ...st })).filter(st => Date.now() - new Date(st.createdAt) < 24 * 60 * 60 * 1000));
     });
   }, []);
-
   const showToast = (title, sub, mode) => { setToast({ title, sub, mode }); setTimeout(() => setToast(null), 8000); };
   const U = (id) => {
     if (id === 'me' || id === user?.uid) return { name: profile?.name || profile?.username || 'You', username: profile?.username || 'you', hue: 20, online: true, photo: profile?.photo || '' };
@@ -304,7 +270,6 @@ export default function App() {
     if (homeFilter === 'Friends' && !friends.includes(p.userId) && p.userId !== user.uid) return false;
     return true;
   });
-
   if (authLoading) return (<div className="app splash"><RawlyLogo size={100} /><p className="small" style={{ marginTop: 14 }}>Loading...</p></div>);
   if (splash) return (<div className="app splash"><RawlyLogo size={110} /><p className="splash-sub">Capture. Share. Be Rawly.</p></div>);
   if (onboard && !user) {
@@ -330,7 +295,6 @@ export default function App() {
   }
 
   const onToastClick = () => { if (toast?.mode) { setTab('capture'); setPendingCaptureMode(toast.mode); } setToast(null); };
-
   return (
     <div className="app">
       {toast && (
@@ -381,8 +345,6 @@ export default function App() {
         {tab === 'friends' && <FriendsTab user={user} profile={profile} allUsers={allUsers} showToast={showToast} db={db} setTab={setTab} />}
         {tab === 'profile' && <ProfileTab user={user} profile={profile} friends={friends} posts={posts} stories={stories} showToast={showToast} db={db} getRecapFor={getRecapFor} getAllRecapDates={getAllRecapDates} formatRecapDate={formatRecapDate} setRecapView={setRecapView} onExport={handleExport} exportState={exportState} onOpenSettings={() => setSheet('settings')} />}
       </main>
-
-      {/* ===== BOTTOM NAV - Floating Pill - Photo Style - ONLY CHANGE ===== */}
       <nav className="bnav">
         <div className={`bnav-pill tab-${tab}`} />
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>
@@ -401,7 +363,6 @@ export default function App() {
           <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="7.5" r="3.8" /><path d="M4.5 20.5 C5.5 15.8 8.5 14.2 12 14.2 C15.5 14.2 18.5 15.8 19.5 20.5" /></svg><span>Profile</span>
         </button>
       </nav>
-
       {storyView && <StoryViewer stories={stories.filter(s => s.userId === storyView)} idx={storyIdx} setIdx={setStoryIdx} onClose={() => setStoryView(null)} U={U} hue={hue} timeAgo={timeAgo} user={user} profile={profile} db={db} />}
       {sheet && <SettingsSheet settings={settings} setSettings={setSettings} onClose={() => setSheet(null)} onLogout={onLogout} user={user} db={db} profile={profile} initial={sheet} />}
       {recapView && <RecapViewer recapView={recapView} onClose={() => setRecapView(null)} getRecapFor={getRecapFor} posts={posts} stories={stories} user={user} profile={profile} db={db} onExport={handleExport} exportState={exportState} />}
@@ -410,7 +371,6 @@ export default function App() {
     </div>
   );
 }
-
 function PostMenuSheet({ post, onClose, showToast, onHide, onDelete }) {
   const [saved, setSaved] = useState(false);
   return (
@@ -430,7 +390,6 @@ function PostMenuSheet({ post, onClose, showToast, onHide, onDelete }) {
     </div>
   );
 }
-
 function NotificationsSheet({ onClose, user, db, U, setTab }) {
   const [items, setItems] = useState([]);
   useEffect(() => {
@@ -509,7 +468,6 @@ function NestedComments({ postId, user, profile, db }) {
     </div>
   );
 }
-
 function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast }) {
   const u = U(userId);
   const isMe = userId === user?.uid;
@@ -546,7 +504,6 @@ function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast 
     </div>
   );
 }
-
 function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, profile, db }) {
   const s = stories[idx];
   const [showShareStory, setShowShareStory] = useState(false);
@@ -584,7 +541,6 @@ function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, pro
     </div>
   );
 }
-
 function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, profile, initial }) {
   const [view, setView] = useState(initial && initial !== 'settings' ? initial : 'main');
   const [showDanger, setShowDanger] = useState(false);
@@ -736,7 +692,6 @@ function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
     </>
   );
 }
-
 function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, profile, db, onExport, exportState }) {
   const recap = getRecapFor(recapView.userId || user.uid, recapView.dateKey);
   return (
@@ -753,7 +708,6 @@ function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, pr
     </div></div>
   );
 }
-
 function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   const [friends, setFriends] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
@@ -792,7 +746,6 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
     </div></div>
   );
 }
-
 function ChatTab({ user, profile, allUsers, friends, db }) {
   const [chatId, setChatId] = useState(null);
   const [msgs, setMsgs] = useState([]);
@@ -988,7 +941,6 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     </>
   );
 }
-
 function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   const [seg, setSeg] = useState('Friends');
   const [q, setQ] = useState('');
@@ -1042,7 +994,6 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
     </>
   );
 }
-
 function ProfileTab({ user, profile, friends, posts, stories, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, onOpenSettings }) {
   const [seg, setSeg] = useState('Photos');
   const [edit, setEdit] = useState(false);
@@ -1137,6 +1088,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
     );
     }
 
+
     function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -1178,7 +1130,6 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
     </article>
   );
 }
-
 function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const clips = posts.filter(p => p.type === 'REEL' || p.type === 'reel');
   const [i, setI] = useState(0); const [commentsOpen, setCommentsOpen] = useState(false); const [showShare, setShowShare] = useState(false); const [muted, setMuted] = useState(true);
@@ -1208,7 +1159,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
     </div>
   );
 }
-
 function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, showToast, db }) {
   const [openDate, setOpenDate] = useState(null); const [exportingDate, setExportingDate] = useState(null);
   const dates = getAllRecapDates(user.uid);
@@ -1270,7 +1220,7 @@ async function exportRecapVideo(moments, opts, onProgress) {
     const mi = Math.floor(f / (durationPer * fps)); const m = moments[mi]; const elapsed = (f % (durationPer * fps)) / fps;
     await drawFrame(m, elapsed);
     if (onProgress) onProgress(Math.floor((f / totalFrames) * 100));
-    await new Promise(r => setTimeout(r, 1000 / fps```))
+    await new Promise(r => setTimeout(r, 1000 / fps));
   }
   rec.stop(); const blob = await done; return blob;
 }
