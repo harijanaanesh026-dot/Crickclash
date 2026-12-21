@@ -1128,7 +1128,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
     }
 
 
-   function ReactionBar({ postId, user, db }) {
+   function ReactionBar({ postId, user, db, side }) {
   const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
   const [showPicker, setShowPicker] = useState(false);
@@ -1137,6 +1137,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const EMOJIS = ['❤️', '🔥', '😂', '😮', '😢', '👏'];
+  const isRight = side === 'right';
   useEffect(() => {
     const off1 = onValue(ref(db, `posts/${postId}/reactions`), s => { setReactions(s.val() || {}); });
     const off2 = onValue(ref(db, `posts/${postId}/realmojis`), s => { setRealmojis(s.val() || {}); });
@@ -1189,9 +1190,9 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
       <button className="act" onClick={() => setShowPicker(!showPicker)} style={{ fontSize: 26, padding: 0, background: 'transparent', border: 'none' }}>
         {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffc247' }} /> : (myReaction || '🤍')}
       </button>
-      {top3.length > 0 && (<div style={{ display: 'flex', gap: 2, marginTop: 2 }}>{top3.map(([e, c]) => (<span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>{e} {c}</span>))}</div>)}
+      {top3.length > 0 && (<div style={{ display: 'flex', gap: 2, marginTop: 2, justifyContent: isRight ? 'flex-end' : 'flex-start' }}>{top3.map(([e, c]) => (<span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>{e} {c}</span>))}</div>)}
       {Object.keys(realmojis).length > 0 && (
-        <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap', justifyContent: isRight ? 'flex-end' : 'flex-start' }}>
           {Object.entries(realmojis).map(([uid, r]) => (
             <div key={uid} style={{ position: 'relative' }} onClick={() => { if (uid === user.uid) deleteRealmoji(); }}>
               <img src={r.image} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid #333' }} />
@@ -1201,7 +1202,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         </div>
       )}
       {showPicker && (
-        <div style={{ position: 'absolute', bottom: 45, left: 0, background: '#1a1a1a', border: '1px solid #333', borderRadius: 20, padding: '10px', zIndex: 20, width: 240, boxShadow: '0 8px 20px rgba(0,0,0,0.5)' }}>
+        <div style={{ position: 'absolute', bottom: 45, left: isRight ? 'auto' : 0, right: isRight ? 0 : 'auto', background: '#1a1a1a', border: '1px solid #333', borderRadius: 20, padding: '10px', zIndex: 20, width: 240, boxShadow: '0 8px 20px rgba(0,0,0,0.5)' }}>
           <b style={{ fontSize: 12 }}>Normal Reaction</b>
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>{EMOJIS.map(e => (<span key={e} onClick={() => react(e)} style={{ fontSize: 26, cursor: 'pointer' }}>{e}</span>))}</div>
           <b style={{ fontSize: 12, display: 'block', marginTop: 12 }}>RealMoji - Face Selfie 📸</b>
@@ -1241,8 +1242,6 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
     if (videoRef.current.paused) { videoRef.current.play(); setPaused(false); }
     else { videoRef.current.pause(); setPaused(true); }
   };
-  const likes = p.likes || {}; const count = Object.keys(likes).length; const liked = likes[user.uid];
-  const toggleLike = async () => { try { await update(ref(db, `posts/${p.id}/likes`), { [user.uid]: !liked ? true : null }); } catch (e) {} };
   const u = U(p.userId); const isVideo = isVidUrl(p.media);
   return (
     <article className="post">
@@ -1266,10 +1265,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
         <div className="media-cap">{p.caption}</div>
       </div>
       <div className="actions">
-        <button className={`act ${liked ? 'on' : ''}`} onClick={toggleLike}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill={liked ? '#ff5a5a' : 'none'} stroke={liked ? '#ff5a5a' : '#fff'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21 C5.5 16.5 2.8 13 3.2 9.4 C3.7 5.8 7 4 9.5 5.6 C10.6 6.3 11.3 7 12 7.8 C12.7 7 13.4 6.3 14.5 5.6 C17 4 20.3 5.8 20.8 9.4 C21.2 13 18.5 16.5 12 21 Z" /></svg>
-        </button>
-        <ReactionBar postId={p.id} user={user} db={db} />
+        <ReactionBar postId={p.id} user={user} db={db} side="left" />
         <button className="act" onClick={() => setCommentsOpen(!commentsOpen)} style={{ position: 'relative' }}>
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" /></svg>
           <span style={{ position: 'absolute', top: -6, right: -8, background: '#ffc247', color: '#111', fontSize: 11, fontWeight: 800, minWidth: 18, height: 18, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}><CommentsCount postId={p.id} db={db} /></span>
@@ -1278,7 +1274,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 L20 3 L15.5 21 L11.5 14 Z" /><path d="M20 3 L11.5 14" /></svg>
         </button>
       </div>
-      <div className="post-stats">{count > 0 ? <b>{fmtNum(count)} likes</b> : <span className="small">Be the first to like</span>} • <b><CommentsCount postId={p.id} db={db} /> comments</b></div>
+      <div className="post-stats"><b><CommentsCount postId={p.id} db={db} /> comments</b></div>
       {commentsOpen && <div style={{ padding: '0 12px 14px' }}><NestedComments postId={p.id} user={user} profile={profile} db={db} /></div>}
       {profileOpen && <UserProfileSheet userId={p.userId} U={U} posts={posts} onClose={() => setProfileOpen(false)} user={user} profile={profile} showToast={showToast} />}
       {showShare && <ShareSheet item={p} type={p.type === 'REEL' || p.type === 'reel' ? 'clip' : 'photo'} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
@@ -1306,11 +1302,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
       <div style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', justifyContent: 'center', padding: '10px 0', background: 'rgba(0,0,0,0.4)' }}><b>Clips</b></div>
       {clips.map((cur) => {
         const u = U(cur.userId);
-        const likes = cur.likes || {};
-        const count = Object.keys(likes).length;
-        const liked = likes[user.uid];
         const isVid = isVidUrl(cur.media);
-        const toggleLike = async () => { await update(ref(db, `posts/${cur.id}/likes`), { [user.uid]: !liked ? true : null }); };
         return (
           <div key={cur.id} style={{ height: 'calc(100vh - 130px)', scrollSnapAlign: 'start', position: 'relative', background: hue(cur.hue || 210), overflow: 'hidden', marginBottom: 8, borderRadius: 16 }}>
             {isVid ? (
@@ -1321,11 +1313,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
             ) : <div style={{ width: '100%', height: '100%', background: hue(cur.hue || 210) }} />}
             <div style={{ position: 'absolute', right: 10, bottom: 110, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 3 }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <button onClick={toggleLike} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: liked ? '#ff3b30' : '#fff', width: 52, height: 52, fontSize: 28, borderRadius: '50%' }}>{liked ? '♥' : '♡'}</button>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>{fmtNum(count)}</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '50%', padding: 4 }}><ReactionBar postId={cur.id} user={user} db={db} /></div>
+                <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '50%', padding: 4 }}><ReactionBar postId={cur.id} user={user} db={db} side="right" /></div>
                 <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>React</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
