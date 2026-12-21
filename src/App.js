@@ -697,7 +697,6 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
 );
 }
 
-
 function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
   const [seg, setSeg] = useState('For You');
   const [q, setQ] = useState('');
@@ -859,9 +858,9 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
   const backStream = useRef(null); const frontStream = useRef(null);
   const timerRef = useRef(null); const recorderRef = useRef(null); const chunksRef = useRef([]); const drawRef = useRef(null);
   const color = mode === 'photo' ? '#ffc247' : mode === 'reel' ? '#ff5a8a' : '#3ad1ff';
+  const stopAll = () => { [backStream, frontStream].forEach(r => { if (r.current) { r.current.getTracks().forEach(t => t.stop()); r.current = null; } }); };
   useEffect(() => { if (startMode) { setMode(startMode); setCaptured(null); if (onModeUsed) onModeUsed(); } }, [startMode, onModeUsed]);
   useEffect(() => { return () => { stopAll(); if (timerRef.current) clearInterval(timerRef.current); if (drawRef.current) cancelAnimationFrame(drawRef.current); }; }, []);
-  const stopAll = () => { [backStream, frontStream].forEach(r => { if (r.current) { r.current.getTracks().forEach(t => t.stop()); r.current = null; } }); };
   const drawDual = () => {
     const c = canvasRef.current; const bv = backRef.current; const fv = frontRef.current;
     if (!c || !bv) return;
@@ -1128,7 +1127,31 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
     );
     }
 
-  function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
+   function ReactionBar({ postId, user, db }) {
+  const [reactions, setReactions] = useState({});
+  const [showPicker, setShowPicker] = useState(false);
+  const EMOJIS = ['❤️', '🔥', '😂', '😮', '😢', '👏'];
+  useEffect(() => {
+    return onValue(ref(db, `posts/${postId}/reactions`), s => { setReactions(s.val() || {}); });
+  }, [postId, db]);
+  const myReaction = reactions[user?.uid];
+  const counts = {};
+  Object.values(reactions).forEach(e => { counts[e] = (counts[e] || 0) + 1; });
+  const top3 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const react = async (emoji) => {
+    if (myReaction === emoji) { await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: null }); }
+    else { await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: emoji }); }
+    setShowPicker(false);
+  };
+  return (
+    <div style={{ position: 'relative' }}>
+      <button className="act" onClick={() => setShowPicker(!showPicker)} style={{ fontSize: 26 }}>{myReaction || '🤍'}</button>
+      {top3.length > 0 && (<div style={{ display: 'flex', gap: 2, marginTop: 2 }}>{top3.map(([e, c]) => (<span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>{e} {c}</span>))}</div>)}
+      {showPicker && (<div style={{ position: 'absolute', bottom: 45, left: 0, background: '#1a1a1a', border: '1px solid #333', borderRadius: 99, padding: '8px 10px', display: 'flex', gap: 8, zIndex: 20, boxShadow: '0 8px 20px rgba(0,0,0,0.5)' }}>{EMOJIS.map(e => (<span key={e} onClick={() => react(e)} style={{ fontSize: 26, cursor: 'pointer', transform: myReaction === e ? 'scale(1.3)' : 'scale(1)' }}>{e}</span>))}</div>)}
+    </div>
+  );
+}
+function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -1168,6 +1191,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         <button className={`act ${liked ? 'on' : ''}`} onClick={toggleLike}>
           <svg viewBox="0 0 24 24" width="28" height="28" fill={liked ? '#ff5a5a' : 'none'} stroke={liked ? '#ff5a5a' : '#fff'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21 C5.5 16.5 2.8 13 3.2 9.4 C3.7 5.8 7 4 9.5 5.6 C10.6 6.3 11.3 7 12 7.8 C12.7 7 13.4 6.3 14.5 5.6 C17 4 20.3 5.8 20.8 9.4 C21.2 13 18.5 16.5 12 21 Z" /></svg>
         </button>
+        <ReactionBar postId={p.id} user={user} db={db} />
         <button className="act" onClick={() => setCommentsOpen(!commentsOpen)} style={{ position: 'relative' }}>
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" /></svg>
           <span style={{ position: 'absolute', top: -6, right: -8, background: '#ffc247', color: '#111', fontSize: 11, fontWeight: 800, minWidth: 18, height: 18, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}><CommentsCount postId={p.id} db={db} /></span>
@@ -1223,6 +1247,10 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                 <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>{fmtNum(count)}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '50%', padding: 4 }}><ReactionBar postId={cur.id} user={user} db={db} /></div>
+                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>React</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <button onClick={() => setCommentsOpenId(commentsOpenId === cur.id ? null : cur.id)} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', width: 52, height: 52, fontSize: 24, borderRadius: '50%' }}>💬</button>
                 <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}><CommentsCount postId={cur.id} db={db} /></span>
               </div>
@@ -1270,6 +1298,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
   );
 }
 
+
 async function exportRecapVideo(moments, opts, onProgress) {
   const { durationPer = 3, title = 'My RAWLY Day' } = opts || {};
   const c = document.createElement('canvas'); c.width = 720; c.height = 1280;
@@ -1309,4 +1338,3 @@ async function exportRecapVideo(moments, opts, onProgress) {
   }
   rec.stop(); const blob = await done; return blob;
 }
-
