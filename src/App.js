@@ -1129,175 +1129,118 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
 
    function ReactionBar({ postId, user, db }) {
   const [reactions, setReactions] = useState({});
+  const [realmojis, setRealmojis] = useState({});
   const [showPicker, setShowPicker] = useState(false);
+  const [showCam, setShowCam] = useState(false);
+  const [pickEmoji, setPickEmoji] = useState('❤️');
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
   const EMOJIS = ['❤️', '🔥', '😂', '😮', '😢', '👏'];
+
   useEffect(() => {
-    return onValue(ref(db, `posts/${postId}/reactions`), s => { setReactions(s.val() || {}); });
+    const off1 = onValue(ref(db, `posts/${postId}/reactions`), s => { setReactions(s.val() || {}); });
+    const off2 = onValue(ref(db, `posts/${postId}/realmojis`), s => { setRealmojis(s.val() || {}); });
+    return () => { off1(); off2(); };
   }, [postId, db]);
+
   const myReaction = reactions[user?.uid];
+  const myRealmoji = realmojis[user?.uid];
+
   const counts = {};
   Object.values(reactions).forEach(e => { counts[e] = (counts[e] || 0) + 1; });
   const top3 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
   const react = async (emoji) => {
     if (myReaction === emoji) { await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: null }); }
     else { await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: emoji }); }
     setShowPicker(false);
   };
+
+  const openRealmojiCam = async (emoji) => {
+    setPickEmoji(emoji);
+    setShowPicker(false);
+    setShowCam(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 360 }, height: { ideal: 360 } }, audio: false });
+      streamRef.current = stream;
+      setTimeout(() => { if (videoRef.current) videoRef.current.srcObject = stream; }, 200);
+    } catch (e) { window.alert('Camera Allow Chey - RealMoji Kosam'); setShowCam(false); }
+  };
+
+  const closeCam = () => {
+    if (streamRef.current) { streamRef.current.getTracks().forEach(t => t.stop()); streamRef.current = null; }
+    setShowCam(false);
+  };
+
+  const captureRealmoji = async () => {
+    if (!videoRef.current) return;
+    const c = document.createElement('canvas');
+    c.width = 200; c.height = 200;
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.beginPath(); ctx.arc(100, 100, 100, 0, Math.PI * 2); ctx.clip();
+    ctx.drawImage(videoRef.current, 0, 0, 200, 200);
+    ctx.restore();
+    const img = c.toDataURL('image/jpeg', 0.7);
+    await set(ref(db, `posts/${postId}/realmojis/${user.uid}`), { image: img, emoji: pickEmoji, userId: user.uid, createdAt: new Date().toISOString() });
+    await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: pickEmoji });
+    closeCam();
+  };
+
+  const deleteRealmoji = async () => {
+    await remove(ref(db, `posts/${postId}/realmojis/${user.uid}`));
+    await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: null });
+  };
+
   return (
     <div style={{ position: 'relative' }}>
-      <button className="act" onClick={() => setShowPicker(!showPicker)} style={{ fontSize: 26 }}>{myReaction || '🤍'}</button>
-      {top3.length > 0 && (<div style={{ display: 'flex', gap: 2, marginTop: 2 }}>{top3.map(([e, c]) => (<span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>{e} {c}</span>))}</div>)}
-      {showPicker && (<div style={{ position: 'absolute', bottom: 45, left: 0, background: '#1a1a1a', border: '1px solid #333', borderRadius: 99, padding: '8px 10px', display: 'flex', gap: 8, zIndex: 20, boxShadow: '0 8px 20px rgba(0,0,0,0.5)' }}>{EMOJIS.map(e => (<span key={e} onClick={() => react(e)} style={{ fontSize: 26, cursor: 'pointer', transform: myReaction === e ? 'scale(1.3)' : 'scale(1)' }}>{e}</span>))}</div>)}
-    </div>
-  );
-}
-function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [showShare, setShowShare] = useState(false);
-  const [muted, setMuted] = useState(true);
-  const [paused, setPaused] = useState(false);
-  const videoRef = useRef(null);
-  const togglePlayPause = () => {
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) { videoRef.current.play(); setPaused(false); }
-    else { videoRef.current.pause(); setPaused(true); }
-  };
-  const likes = p.likes || {}; const count = Object.keys(likes).length; const liked = likes[user.uid];
-  const toggleLike = async () => { try { await update(ref(db, `posts/${p.id}/likes`), { [user.uid]: !liked ? true : null }); } catch (e) {} };
-  const u = U(p.userId); const isVideo = isVidUrl(p.media);
-  return (
-    <article className="post">
-      <div className="post-head">
-        <div className="row" style={{ flex: 1, cursor: 'pointer' }} onClick={() => setProfileOpen(true)}>
-          <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-          <div><b>{u.username}</b><div className="small">{timeAgo(p.createdAt)} ago</div></div>
-        </div>
-        <button className="iconbtn" onClick={onOpenMenu}>...</button>
-      </div>
-      <div className="media" style={{ background: hue(p.hue || 20), position: 'relative' }}>
-        {isVideo ? (
-          <>
-            <video ref={videoRef} src={p.media} autoPlay loop playsInline muted={muted} controlsList="nodownload" disablePictureInPicture onContextMenu={e => e.preventDefault()} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onClick={() => togglePlayPause()} />
-            {paused && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}><span style={{ background: 'rgba(0,0,0,0.6)', width: 70, height: 70, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30 }}>⏸</span></div>}
-            <button onClick={() => setMuted(!muted)} style={{ position: 'absolute', bottom: 10, right: 10, background: 'rgba(0,0,0,0.6)', border: 'none', color: '#fff', width: 34, height: 34, borderRadius: '50%', fontSize: 16 }}>{muted ? '🔇' : '🔊'}</button>
-          </>
-        )
-        : isImgUrl(p.media) ? <img src={p.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        : <div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }} />}
-        <div className="media-cap">{p.caption}</div>
-      </div>
-      <div className="actions">
-        <button className={`act ${liked ? 'on' : ''}`} onClick={toggleLike}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill={liked ? '#ff5a5a' : 'none'} stroke={liked ? '#ff5a5a' : '#fff'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21 C5.5 16.5 2.8 13 3.2 9.4 C3.7 5.8 7 4 9.5 5.6 C10.6 6.3 11.3 7 12 7.8 C12.7 7 13.4 6.3 14.5 5.6 C17 4 20.3 5.8 20.8 9.4 C21.2 13 18.5 16.5 12 21 Z" /></svg>
-        </button>
-        <ReactionBar postId={p.id} user={user} db={db} />
-        <button className="act" onClick={() => setCommentsOpen(!commentsOpen)} style={{ position: 'relative' }}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" /></svg>
-          <span style={{ position: 'absolute', top: -6, right: -8, background: '#ffc247', color: '#111', fontSize: 11, fontWeight: 800, minWidth: 18, height: 18, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}><CommentsCount postId={p.id} db={db} /></span>
-        </button>
-        <button className="act" onClick={() => setShowShare(true)}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 L20 3 L15.5 21 L11.5 14 Z" /><path d="M20 3 L11.5 14" /></svg>
-        </button>
-      </div>
-      <div className="post-stats">{count > 0 ? <b>{fmtNum(count)} likes</b> : <span className="small">Be the first to like</span>} • <b><CommentsCount postId={p.id} db={db} /> comments</b></div>
-      {commentsOpen && <div style={{ padding: '0 12px 14px' }}><NestedComments postId={p.id} user={user} profile={profile} db={db} /></div>}
-      {profileOpen && <UserProfileSheet userId={p.userId} U={U} posts={posts} onClose={() => setProfileOpen(false)} user={user} profile={profile} showToast={showToast} />}
-      {showShare && <ShareSheet item={p} type={p.type === 'REEL' || p.type === 'reel' ? 'clip' : 'photo'} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
-    </article>
-  );
-}
-function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
-  const clips = posts.filter(p => p.type === 'REEL' || p.type === 'reel');
-  const [commentsOpenId, setCommentsOpenId] = useState(null);
-  const [shareId, setShareId] = useState(null);
-  const [pausedId, setPausedId] = useState(null);
-  const [muted, setMuted] = useState(true);
-  const videoRefs = useRef({});
-  if (clips.length === 0) {
-    return (<><div className="topbar"><b className="screen-title">Clips</b></div><div className="center" style={{ paddingTop: 40 }}><div style={{ fontSize: 56 }}>🎬</div><h2 style={{ marginTop: 10 }}>No clips yet</h2><p className="small">Capture lo Clip record chesi Post chey - Fake clips chupincham.</p><button className="pill large" style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff', padding: 14, marginTop: 14 }} onClick={() => setTab('capture')}>Record First Clip</button></div></>);
-  }
-  const togglePlay = (id) => {
-    const v = videoRefs.current[id];
-    if (!v) return;
-    if (v.paused) { v.play(); setPausedId(null); }
-    else { v.pause(); setPausedId(id); }
-  };
-  return (
-    <div style={{ height: 'calc(100vh - 110px)', overflowY: 'scroll', scrollSnapType: 'y mandatory', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-      <div style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', justifyContent: 'center', padding: '10px 0', background: 'rgba(0,0,0,0.4)' }}><b>Clips</b></div>
-      {clips.map((cur) => {
-        const u = U(cur.userId);
-        const likes = cur.likes || {};
-        const count = Object.keys(likes).length;
-        const liked = likes[user.uid];
-        const isVid = isVidUrl(cur.media);
-        const toggleLike = async () => { await update(ref(db, `posts/${cur.id}/likes`), { [user.uid]: !liked ? true : null }); };
-        return (
-          <div key={cur.id} style={{ height: 'calc(100vh - 130px)', scrollSnapAlign: 'start', position: 'relative', background: hue(cur.hue || 210), overflow: 'hidden', marginBottom: 8, borderRadius: 16 }}>
-            {isVid ? (
-              <>
-                <video ref={el => { if (el) videoRefs.current[cur.id] = el; }} src={cur.media} autoPlay loop playsInline muted={muted} controlsList="nodownload" disablePictureInPicture onContextMenu={e => e.preventDefault()} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onClick={() => togglePlay(cur.id)} />
-                {pausedId === cur.id && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}><span style={{ background: 'rgba(0,0,0,0.6)', width: 80, height: 80, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34 }}>▶</span></div>}
-              </>
-            ) : <div style={{ width: '100%', height: '100%', background: hue(cur.hue || 210) }} />}
-            <div style={{ position: 'absolute', right: 10, bottom: 110, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 3 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <button onClick={toggleLike} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: liked ? '#ff3b30' : '#fff', width: 52, height: 52, fontSize: 28, borderRadius: '50%' }}>{liked ? '♥' : '♡'}</button>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>{fmtNum(count)}</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '50%', padding: 4 }}><ReactionBar postId={cur.id} user={user} db={db} /></div>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>React</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <button onClick={() => setCommentsOpenId(commentsOpenId === cur.id ? null : cur.id)} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', width: 52, height: 52, fontSize: 24, borderRadius: '50%' }}>💬</button>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}><CommentsCount postId={cur.id} db={db} /></span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <button onClick={() => setShareId(cur.id)} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', width: 52, height: 52, fontSize: 24, borderRadius: '50%' }}>↗</button>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>Share</span>
-              </div>
-              <button onClick={() => setMuted(!muted)} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', width: 40, height: 40, fontSize: 18, borderRadius: '50%' }}>{muted ? '🔇' : '🔊'}</button>
-            </div>
-            <div style={{ position: 'absolute', left: 12, right: 80, bottom: 12, zIndex: 3 }}>
-              <div className="row"><div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}</div><b style={{ textShadow: '0 1px 4px #000' }}>@{u.username}</b><span className="small">{timeAgo(cur.createdAt)} ago</span></div>
-              <p style={{ marginTop: 8, textShadow: '0 1px 4px #000' }}>{cur.caption}</p>
-              {commentsOpenId === cur.id && <div className="card" style={{ marginTop: 10, maxHeight: 220, overflowY: 'auto' }}><NestedComments postId={cur.id} user={user} profile={profile} db={db} /></div>}
-            </div>
-            {shareId === cur.id && <ShareSheet item={cur} type="clip" user={user} profile={profile} db={db} onClose={() => setShareId(null)} showToast={showToast} />}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, showToast, db }) {
-  const [openDate, setOpenDate] = useState(null); const [exportingDate, setExportingDate] = useState(null);
-  const dates = getAllRecapDates(user.uid);
-  return (
-    <div style={{ marginTop: 14 }}><b>Day-by-day Recap</b><p className="small" style={{ marginTop: 4 }}>Nee rawly moments - Day wise - Tap to view / Export</p>
-      {dates.length === 0 ? (<div className="card" style={{ textAlign: 'center', marginTop: 12 }}><p>No moments yet</p><p className="small">Photo / Clip / Story post chesi - Recap vasthundi.</p></div>) : dates.map(key => {
-        const recap = getRecapFor(user.uid, key); const { label, tag } = formatRecapDate(key); const isOpen = openDate === key;
-        return (
-          <div key={key} className="card" style={{ marginTop: 10 }}>
-            <div className="row-between" onClick={() => setOpenDate(isOpen ? null : key)} style={{ cursor: 'pointer' }}><div><b>{label}</b><div className="small">{recap.moments.length} Rawly Moments {tag ? `• ${tag}` : ''}</div></div><span>{isOpen ? '▲' : '▼'}</span></div>
-            {isOpen && (
-              <div style={{ marginTop: 12 }}>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{recap.moments.map(m => (<div key={m.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', background: hue(m.hue) }}>{isImgUrl(m.media) ? <img src={m.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <video src={m.media} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>))}</div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                  <button className="pill" style={{ flex: 1, background: '#fff', color: '#111' }} onClick={() => setRecapView({ userId: user.uid, dateKey: key })}>View</button>
-                  <button className="pill" style={{ flex: 1, background: '#ff5a8a', color: '#fff' }} onClick={async () => { setExportingDate(key); try { await onExport(recap.moments, key); } finally { setExportingDate(null); } }}>{exportingDate === key ? 'Exporting...' : 'Export'}</button>
-                </div>
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+      <button className="act" onClick={() => setShowPicker(!showPicker)} style={{ fontSize: 26, padding: 0, background: 'transparent', border: 'none' }}>
+        {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffc247' }} /> : (myReaction || '🤍')}
+      </button>
 
+      {top3.length > 0 && (<div style={{ display: 'flex', gap: 2, marginTop: 2 }}>{top3.map(([e, c]) => (<span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>{e} {c}</span>))}</div>)}
+
+      {Object.keys(realmojis).length > 0 && (
+        <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
+          {Object.entries(realmojis).map(([uid, r]) => (
+            <div key={uid} style={{ position: 'relative' }} onClick={() => { if (uid === user.uid) deleteRealmoji(); }}>
+              <img src={r.image} alt="" style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', border: '1px solid #333' }} />
+              <span style={{ position: 'absolute', bottom: -4, right: -4, fontSize: 12, background: '#111', borderRadius: '50%', width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.emoji}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {showPicker && (
+        <div style={{ position: 'absolute', bottom: 45, left: 0, background: '#1a1a1a', border: '1px solid #333', borderRadius: 20, padding: '10px', zIndex: 20, width: 240, boxShadow: '0 8px 20px rgba(0,0,0,0.5)' }}>
+          <b style={{ fontSize: 12 }}>Normal Reaction</b>
+          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>{EMOJIS.map(e => (<span key={e} onClick={() => react(e)} style={{ fontSize: 26, cursor: 'pointer' }}>{e}</span>))}</div>
+          <b style={{ fontSize: 12, display: 'block', marginTop: 12 }}>RealMoji - Face Selfie 📸</b>
+          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>{EMOJIS.map(e => (<span key={'rm-' + e} onClick={() => openRealmojiCam(e)} style={{ fontSize: 26, cursor: 'pointer', position: 'relative' }}>{e}<span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 10 }}>📸</span></span>))}</div>
+          <p className="small" style={{ marginTop: 8 }}>Emoji meedha click chey - Face Selfie - RealMoji avthundi!</p>
+        </div>
+      )}
+
+      {showCam && (
+        <div className="backdrop" onClick={closeCam}>
+          <div className="sheet" onClick={e => e.stopPropagation()} style={{ textAlign: 'center' }}>
+            <div className="handle" />
+            <h3>RealMoji - {pickEmoji} - Face Pettu!</h3>
+            <p className="small">{pickEmoji} - La - Face Expression - Pettuko!</p>
+            <div style={{ width: 200, height: 200, borderRadius: '50%', overflow: 'hidden', margin: '14px auto', background: '#111', border: '3px solid #ffc247' }}>
+              <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            </div>
+            <div style={{ fontSize: 48 }}>{pickEmoji}</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button className="pill" style={{ flex: 1 }} onClick={closeCam}>Cancel</button>
+              <button className="pill" style={{ flex: 1, background: '#ffc247', color: '#111' }} onClick={captureRealmoji}>📸 Capture RealMoji</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 async function exportRecapVideo(moments, opts, onProgress) {
   const { durationPer = 3, title = 'My RAWLY Day' } = opts || {};
