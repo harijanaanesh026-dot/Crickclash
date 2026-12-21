@@ -1128,7 +1128,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
     );
     }
 
-    function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
+  function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -1228,9 +1228,6 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <button onClick={() => setShareId(cur.id)} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', width: 52, height: 52, fontSize: 24, borderRadius: '50%' }}>↗</button>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4### FULL App.js - Part 7 - Continuation - Clips Bottom + ProfileRecapSingle
-
-```javascript
                 <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>Share</span>
               </div>
               <button onClick={() => setMuted(!muted)} style={{ background: 'rgba(0,0,0,0.4)', border: 'none', color: '#fff', width: 40, height: 40, fontSize: 18, borderRadius: '50%' }}>{muted ? '🔇' : '🔊'}</button>
