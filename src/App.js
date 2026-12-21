@@ -1188,7 +1188,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
   return (
     <div style={{ position: 'relative' }}>
       <button className="act" onClick={() => setShowPicker(!showPicker)} style={{ fontSize: 26, padding: 0, background: 'transparent', border: 'none' }}>
-        {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffc247' }} /> : (myReaction || '🤍')}
+        {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffc247' }} /> : (myReaction || '🫥')}
       </button>
       {top3.length > 0 && (<div style={{ display: 'flex', gap: 2, marginTop: 2, justifyContent: isRight ? 'flex-end' : 'flex-start' }}>{top3.map(([e, c]) => (<span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>{e} {c}</span>))}</div>)}
       {Object.keys(realmojis).length > 0 && (
