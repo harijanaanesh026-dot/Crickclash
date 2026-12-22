@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getDatabase, ref, push, set, onValue, update, remove } from 'firebase/database';
+import { getDatabase, ref, push, set, update, remove, onValue, get } from 'firebase/database';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, deleteUser } from 'firebase/auth';
 import './App.css';
 
@@ -772,7 +772,6 @@ function ChatTab({ user, profile, users, U, db, showToast }) {
   const [q, setQ] = useState('');
   const [openChat, setOpenChat] = useState(null);
   const [chats, setChats] = useState([]);
-  const [activeUsers, setActiveUsers] = useState({});
 
   useEffect(() => {
     const off = onValue(ref(db, 'chats'), s => {
@@ -781,18 +780,15 @@ function ChatTab({ user, profile, users, U, db, showToast }) {
       list.sort((a, b) => new Date(b.lastAt || b.createdAt || 0) - new Date(a.lastAt || a.createdAt || 0));
       setChats(list);
     });
-    const off2 = onValue(ref(db, 'users'), s => {
-      const v = s.val() || {}; const act = {};
-      Object.values(v).forEach(u => { if (u.lastSeen) act[u.uid] = u.lastSeen; });
-      setActiveUsers(act);
-    });
-    return () => { off(); off2(); };
+    return () => off();
   }, [user.uid, db]);
 
   const allUsers = Object.values(users).filter(u => u.uid !== user.uid);
   const filtered = q.trim() === '' ? [] : allUsers.filter(u => {
     const qq = q.toLowerCase();
-    return (u.name || '').toLowerCase().includes(qq) || (u.username || '').toLowerCase().includes(qq);
+    const n = (u.name || '').toLowerCase();
+    const un = (u.username || '').toLowerCase();
+    return n.includes(qq) || un.includes(qq);
   });
 
   const openOrCreate = async (other) => {
@@ -802,7 +798,9 @@ function ChatTab({ user, profile, users, U, db, showToast }) {
     setQ('');
   };
 
-  if (openChat) return <ChatView chatId={openChat.id} other={openChat.other} user={user} profile={profile} U={U} db={db} onBack={() => setOpenChat(null)} showToast={showToast} />;
+  if (openChat) {
+    return <ChatView chatId={openChat.id} other={openChat.other} user={user} profile={profile} U={U} db={db} onBack={() => setOpenChat(null)} showToast={showToast} />;
+  }
 
   return (
     <div>
@@ -810,14 +808,15 @@ function ChatTab({ user, profile, users, U, db, showToast }) {
       <div style={{ background: '#1a1a1a', borderRadius: 99, padding: '10px 16px', display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}>
         <span>🔍</span><input value={q} onChange={e => setQ(e.target.value)} placeholder="Search" style={{ background: 'transparent', border: 'none', padding: 0 }} />
       </div>
-
       {q.trim() !== '' ? (
-        <div>{filtered.length === 0 ? <p className="small center" style={{ padding: 20 }}>No user found</p> : filtered.map(u => (
-          <div key={u.uid} className="row" style={{ padding: '10px 2px', cursor: 'pointer' }} onClick={() => openOrCreate(u)}>
-            <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-            <div style={{ flex: 1 }}><b>{u.name}</b><div className="small">@{u.username}</div></div>
-          </div>
-        ))}</div>
+        <div>
+          {filtered.length === 0 ? <p className="small center" style={{ padding: 20 }}>No user found</p> : filtered.map(u => (
+            <div key={u.uid} className="row" style={{ padding: '10px 2px', cursor: 'pointer' }} onClick={() => openOrCreate(u)}>
+              <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
+              <div style={{ flex: 1 }}><b>{u.name}</b><div className="small">@{u.username}</div></div>
+            </div>
+          ))}
+        </div>
       ) : (
         <div>
           <b style={{ fontSize: 15 }}>Messages</b>
@@ -825,7 +824,7 @@ function ChatTab({ user, profile, users, U, db, showToast }) {
           {chats.map(c => {
             const otherId = c.users.find(id => id !== user.uid);
             const other = U(otherId);
-            const unread = c[`unread_${user.uid}`] || 0;
+            const unread = c['unread_' + user.uid] || 0;
             return (
               <div key={c.id} className="row" style={{ padding: '12px 2px', cursor: 'pointer' }} onClick={() => openOrCreate(other)}>
                 <div style={{ position: 'relative' }}>
@@ -834,9 +833,7 @@ function ChatTab({ user, profile, users, U, db, showToast }) {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <b>{other.name}</b>
-                  <div className="small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: unread ? '#fff' : '#aaa', fontWeight: unread ? 700 : 400 }}>
-                    {c.lastMessage || 'Start chatting'}
-                  </div>
+                  <div className="small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: unread ? '#fff' : '#aaa', fontWeight: unread ? 700 : 400 }}>{c.lastMessage || 'Start chatting'}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="small">{c.lastAt ? timeAgo(c.lastAt) : ''}</div>
@@ -861,24 +858,39 @@ function ChatView({ chatId, other, user, profile, U, db, onBack, showToast }) {
   useEffect(() => {
     const off = onValue(ref(db, `chats/${chatId}/messages`), s => {
       const v = s.val() || {};
-      setMsgs(Object.entries(v).map(([id, m]) => ({ id, ...m })).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)));
+      const arr = Object.entries(v).map(([id, m]) => ({ id, ...m }));
+      arr.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      setMsgs(arr);
     });
-    update(ref(db, `chats/${chatId}`), { [`unread_${user.uid}`]: 0 });
+    update(ref(db, `chats/${chatId}`), { ['unread_' + user.uid]: 0 });
     return () => off();
   }, [chatId, db, user.uid]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs]);
+  useEffect(() => {
+    if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+  }, [msgs]);
 
   const send = async () => {
     if (!text.trim()) return;
-    const msg = { text: text.trim(), senderId: user.uid, senderName: profile.name, createdAt: new Date().toISOString(), seen: false, replyTo: replyTo ? { text: replyTo.text, senderName: replyTo.senderName } : null };
+    const myText = text.trim();
+    const replyData = replyTo ? { text: replyTo.text, senderName: replyTo.senderName } : null;
+    const msg = { text: myText, senderId: user.uid, senderName: profile.name, createdAt: new Date().toISOString(), seen: false, replyTo: replyData };
     await push(ref(db, `chats/${chatId}/messages`), msg);
-    await update(ref(db, `chats/${chatId}`), { lastMessage: text.trim(), lastAt: new Date().toISOString(), [`unread_${other.uid}`]: (await get(ref(db, `chats/${chatId}/unread_${other.uid}`))).val() ? (await get(ref(db, `chats/${chatId}/unread_${other.uid}`))).val() + 1 : 1 });
-    setText(''); setReplyTo(null);
+    const unreadSnap = await get(ref(db, `chats/${chatId}/unread_${other.uid}`));
+    const oldCount = unreadSnap.val() || 0;
+    const upd = {};
+    upd.lastMessage = myText;
+    upd.lastAt = new Date().toISOString();
+    upd['unread_' + other.uid] = oldCount + 1;
+    await update(ref(db, `chats/${chatId}`), upd);
+    setText('');
+    setReplyTo(null);
   };
 
   const reactMsg = async (msgId, emoji) => {
-    await update(ref(db, `chats/${chatId}/messages/${msgId}/reactions`), { [user.uid]: emoji });
+    const upd = {};
+    upd[user.uid] = emoji;
+    await update(ref(db, `chats/${chatId}/messages/${msgId}/reactions`), upd);
     setReactId(null);
   };
 
@@ -895,7 +907,6 @@ function ChatView({ chatId, other, user, profile, U, db, onBack, showToast }) {
         </div>
         <button className="iconbtn">📞</button><button className="iconbtn">📹</button>
       </div>
-
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 4px' }}>
         <div className="center" style={{ marginBottom: 16 }}>
           <div className="av lg" style={{ margin: '0 auto', width: 70, height: 70, fontSize: 26 }}>{other.photo ? <img src={other.photo} alt="" /> : (other.name || 'U')[0]}</div>
@@ -904,12 +915,13 @@ function ChatView({ chatId, other, user, profile, U, db, onBack, showToast }) {
         </div>
         {msgs.map(m => {
           const isMe = m.senderId === user.uid;
+          const firstReaction = m.reactions ? Object.values(m.reactions)[0] : null;
           return (
             <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 10, position: 'relative' }} onDoubleClick={() => setReactId(reactId === m.id ? null : m.id)}>
               {m.replyTo && <div style={{ fontSize: 12, color: '#aaa', background: '#1a1a1a', padding: '6px 10px', borderRadius: 12, maxWidth: '80%', borderLeft: '3px solid #0095f6' }}>Reply to {m.replyTo.senderName}: {m.replyTo.text}</div>}
               <div style={{ position: 'relative', maxWidth: '80%' }}>
-                <div className={`bubble ${isMe ? 'me' : 'them'}`} style={{ margin: 0, background: isMe ? 'linear-gradient(135deg,#0095f6,#0077e6)' : '#262626', color: '#fff', borderRadius: isMe ? '20px 20px 4px 20px' : '20px 20px 20px 4px' }}>{m.text}</div>
-                {m.reactions && Object.values(m.reactions)[0] && <span style={{ position: 'absolute', bottom: -8, left: isMe ? 'auto' : 6, right: isMe ? 6 : 'auto', background: '#1a1a1a', borderRadius: 99, padding: '2px 5px', fontSize: 13, border: '1px solid #333' }}>{Object.values(m.reactions)[0]}</span>}
+                <div className={'bubble ' + (isMe ? 'me' : 'them')} style={{ margin: 0, background: isMe ? 'linear-gradient(135deg,#0095f6,#0077e6)' : '#262626', color: '#fff', borderRadius: isMe ? '20px 20px 4px 20px' : '20px 20px 20px 4px' }}>{m.text}</div>
+                {firstReaction && <span style={{ position: 'absolute', bottom: -8, left: isMe ? 'auto' : 6, right: isMe ? 6 : 'auto', background: '#1a1a1a', borderRadius: 99, padding: '2px 5px', fontSize: 13, border: '1px solid #333' }}>{firstReaction}</span>}
               </div>
               {reactId === m.id && (
                 <div style={{ display: 'flex', gap: 6, background: '#1a1a1a', borderRadius: 99, padding: '6px 10px', marginTop: 6, border: '1px solid #333' }}>
@@ -927,7 +939,6 @@ function ChatView({ chatId, other, user, profile, U, db, onBack, showToast }) {
         <div ref={bottomRef} />
         {msgs.length === 0 && <p className="small center" style={{ paddingTop: 20 }}>Say Hi to {other.name} 👋<br />Double-tap message to React ❤️</p>}
       </div>
-
       {replyTo && (
         <div style={{ background: '#1a1a1a', padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderRadius: '12px 12px 0 0' }}>
           <span className="small">Replying to {replyTo.senderName}: {replyTo.text}</span>
@@ -936,7 +947,7 @@ function ChatView({ chatId, other, user, profile, U, db, onBack, showToast }) {
       )}
       <div className="chat-input" style={{ background: '#111', borderRadius: 99, padding: '6px 6px 6px 14px' }}>
         <button style={{ background: 'none', border: 'none', fontSize: 22 }}>😊</button>
-        <input value={text} onChange={e => setText(e.target.value)} placeholder={`Message ${other.name}...`} onKeyDown={e => { if (e.key === 'Enter') send(); }} style={{ background: 'transparent', border: 'none' }} />
+        <input value={text} onChange={e => setText(e.target.value)} placeholder={'Message ' + other.name + '...'} onKeyDown={e => { if (e.key === 'Enter') send(); }} style={{ background: 'transparent', border: 'none' }} />
         <button style={{ background: 'none', border: 'none', fontSize: 20 }}>📎</button>
         <button className="send" onClick={send} style={{ background: text.trim() ? 'linear-gradient(135deg,#0095f6,#0077e6)' : '#333' }}>➤</button>
       </div>
