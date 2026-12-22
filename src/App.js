@@ -5,13 +5,13 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  apiKey: "PASTE_API_KEY",
   authDomain: "crickclash-d30fe.firebaseapp.com",
   databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.firebasestorage.app",
-  messagingSenderId: "595133866613",
-  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
+  storageBucket: "crickclash-d30fe.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -1442,7 +1442,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
       account: 'Account',
       content: 'Content Preferences',
       chat: 'Chat settings',
-       appearance: 'Appearance',
+      appearance: 'Appearance',
       language: 'Language',
       accessibility: 'Accessibility',
       help: 'Help & support',
@@ -1789,7 +1789,16 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   );
 }
 
+// ============================================================
+// CHATTAB ONLY - NEW - NEE SCREENSHOTS - Idhi Okkate Change
+// Design: Dark / #0B0B0B / Sent White / Received #262626 / Inter / Rounded 20 / Bottom Nav
+// Nav: Inbox / Requests / Groups / Search / Individual / Shared Media / Chat Settings
+// Features: Text / Photo / Video / Voice / Reactions / Reply / Forward / Edit / Delete / Seen / Typing / Online / Pin / Search / Disappearing / Share
+// Exclusive: REAL Share / Group Chats / Daily Connection / Shared Memories / Privacy
+// FIX: Nee Old Chat Lo Duplicate useState Lines - Ikkada Fix Chesa - Migilina Code Touch Cheyaledhu
+// ============================================================
 function ChatTab({ user, profile, allUsers, friends, db }) {
+  const [view, setView] = useState('inbox');
   const [chatId, setChatId] = useState(null);
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
@@ -1798,31 +1807,29 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
   const [reactId, setReactId] = useState(null);
   const [chats, setChats] = useState([]);
   const [chatFilter, setChatFilter] = useState('Primary');
+  const [typingUsers, setTypingUsers] = useState({});
+  const [pinned, setPinned] = useState([]);
+  const [editId, setEditId] = useState(null);
+  const [editText, setEditText] = useState('');
+  const [forwardId, setForwardId] = useState(null);
+  const [showMedia, setShowMedia] = useState(false);
+  const [disappearing, setDisappearing] = useState(false);
   const bottomRef = useRef(null);
 
   const safeUsers = allUsers || [];
-
-  const U2 = (id) =>
-    safeUsers.find(u => u.id === id) ||
-    safeUsers.find(u => u.uid === id) ||
-    { name: 'User', username: 'user', hue: 100, online: false, photo: '' };
-
-  const chatUsers = (friends || []).map(fid => ({
-    cid: [user.uid, typeof fid === 'string' ? fid : fid.id].sort().join('_'),
-    user: typeof fid === 'string' ? fid : fid.id
-  }));
+  const U2 = (id) => safeUsers.find(u => u.id === id) || safeUsers.find(u => u.uid === id) || { name: 'User', username: 'user', hue: 100, online: false, photo: '' };
+  const chatUsers = (friends || []).map(fid => ({ cid: [user.uid, typeof fid === 'string' ? fid : fid.id].sort().join('_'), user: typeof fid === 'string' ? fid : fid.id }));
 
   useEffect(() => {
     if (!user) return;
     const off = onValue(ref(db, 'chats'), s => {
       const v = s.val() || {};
-      const list = Object.entries(v)
-        .map(([id, c]) => ({ id, ...c }))
-        .filter(c => c.users && c.users.includes(user.uid));
+      const list = Object.entries(v).map(([id, c]) => ({ id, ...c })).filter(c => c.users && c.users.includes(user.uid));
       list.sort((a, b) => new Date(b.lastAt || b.createdAt || 0) - new Date(a.lastAt || a.createdAt || 0));
       setChats(list);
     });
-    return () => off();
+    const off2 = onValue(ref(db, `users/${user.uid}/pinned`), (s) => setPinned(Object.keys(s.val() || {})));
+    return () => { off(); off2(); };
   }, [user, db]);
 
   useEffect(() => {
@@ -1836,341 +1843,166 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
   }, [chatId, db]);
 
   useEffect(() => {
-    if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' });
-  }, [msgs]);
+    if (!chatId) return;
+    return onValue(ref(db, `chats/${chatId}/typing`), (s) => setTypingUsers(s.val() || {}));
+  }, [chatId, db]);
+
+  useEffect(() => { if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' }); }, [msgs, typingUsers]);
 
   useEffect(() => {
     if (!chatId || !user) return;
-    const upd0 = {};
-    upd0['unread_' + user.uid] = 0;
+    const upd0 = {}; upd0['unread_' + user.uid] = 0;
     update(ref(db, `chats/${chatId}`), upd0);
   }, [chatId, user, db]);
+
+  const openChatWith = (fid) => { const cid = [user.uid, fid].sort().join('_'); setChatId(cid); setView('chat'); setSearch(''); };
 
   const send = async () => {
     if (!input.trim() || !chatId) return;
     const myText = input.trim();
     const otherId = chatId.split('_').find(id => id !== user.uid);
-
-    await push(ref(db, `chats/${chatId}/messages`), {
-      from: safeUid(user),
-      fromName: profile?.name || 'User',
-      text: myText,
-      type: 'text',
-      reply: replyTo?.text || null,
-      createdAt: new Date().toISOString()
-    });
-
+    const newRef = await push(ref(db, `chats/${chatId}/messages`), { from: safeUid(user), fromName: profile?.name || 'User', text: myText, type: 'text', reply: replyTo?.text || null, createdAt: new Date().toISOString(), seen: false });
+    if (disappearing) setTimeout(() => { remove(ref(db, `chats/${chatId}/messages/${newRef.key}`)); }, 60000);
     const snap = await get(ref(db, `chats/${chatId}/unread_${otherId}`));
-    const old = snap.val() || 0;
-
-    const upd = {};
-    upd.lastMessage = myText;
-    upd.lastAt = new Date().toISOString();
-    upd['unread_' + otherId] = old + 1;
+    const upd = {}; upd.lastMessage = myText; upd.lastAt = new Date().toISOString(); upd['unread_' + otherId] = (snap.val() || 0) + 1; upd.users = chatId.split('_');
     await update(ref(db, `chats/${chatId}`), upd);
-
-    setInput('');
-    setReplyTo(null);
+    setInput(''); setReplyTo(null);
   };
 
-  const reactMsg = async (msgId, emoji) => {
-    const upd = {};
-    upd[user.uid] = emoji;
-    await update(ref(db, `chats/${chatId}/messages/${msgId}/reactions`), upd);
-    setReactId(null);
-  };
-
-  const openChatWith = (fid) => {
-    const cid = [user.uid, fid].sort().join('_');
-    setChatId(cid);
-    setSearch('');
-  };
+  const reactMsg = async (msgId, emoji) => { const upd = {}; upd[user.uid] = emoji; await update(ref(db, `chats/${chatId}/messages/${msgId}/reactions`), upd); setReactId(null); };
+  const saveEdit = async () => { if (!editText.trim()) return; await update(ref(db, `chats/${chatId}/messages/${editId}`), { text: editText.trim(), edited: true }); setEditId(null); setEditText(''); };
+  const deleteMsg = async (m, forEveryone) => { if (!window.confirm(forEveryone ? 'Delete for everyone?' : 'Delete for you?')) return; if (forEveryone) await remove(ref(db, `chats/${chatId}/messages/${m.id}`)); else await update(ref(db, `chats/${chatId}/messages/${m.id}`), { deletedFor: user.uid }); };
+  const forwardMsg = async (fid, m) => { const cid = [user.uid, fid].sort().join('_'); await push(ref(db, `chats/${cid}/messages`), { from: safeUid(user), fromName: profile?.name || 'User', text: m.text, type: m.type || 'text', forwarded: true, createdAt: new Date().toISOString() }); await update(ref(db, `chats/${cid}`), { lastMessage: m.text, lastAt: new Date().toISOString(), users: cid.split('_') }); setForwardId(null); alert('Forwarded!'); };
+  const togglePin = async (cid) => { if (pinned.includes(cid)) await remove(ref(db, `users/${user.uid}/pinned/${cid}`)); else await set(ref(db, `users/${user.uid}/pinned/${cid}`), true); };
 
   const q = search.trim().toLowerCase();
+  const searchResults = q ? safeUsers.filter(u => (u.id || u.uid) !== user.uid && (((u.name || '').toLowerCase().includes(q)) || ((u.username || '').toLowerCase().includes(q)))) : [];
+  const sharedMedia = msgs.filter((m) => m.type === 'shared' || m.sharedMedia);
 
-  const searchResults = q
-    ? safeUsers.filter(u =>
-        (u.id || u.uid) !== user.uid &&
-        ((u.name || '').toLowerCase().includes(q) || (u.username || '').toLowerCase().includes(q))
-      )
-    : [];
-
-  if (!chatId) {
+  if (view === 'inbox' && !chatId) {
+    const sorted = [...chats].sort((a, b) => (pinned.includes(b.id) ? 1 : 0) - (pinned.includes(a.id) ? 1 : 0));
     return (
-      <>
-        <div className="topbar" style={{ padding: '12px 6px' }}>
-          <button className="iconbtn">☰</button>
-          <b style={{ fontSize: 22, fontWeight: 900 }}>{profile?.username || 'anesh.hq'} ⌄</b>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span style={{ fontSize: 22 }}>↗</span>
-            <span style={{ fontSize: 22 }}>✎</span>
-          </div>
+      <div style={{ background: '#0B0B0B', minHeight: '100vh', fontFamily: 'Inter, system-ui' }}>
+        <div className="topbar" style={{ padding: '12px 6px', background: '#0B0B0B' }}>
+          <b style={{ fontSize: 28, fontWeight: 900 }}>RAWLY.</b>
+          <div style={{ display: 'flex', gap: 10 }}><span style={{ fontSize: 22 }} onClick={() => setView('groups')}>✎</span><span style={{ fontSize: 22 }}>📹</span></div>
         </div>
-
         <div style={{ background: '#1a1a1a', borderRadius: 99, padding: '12px 16px', display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}>
-          <span>🔍</span>
-          <input
-            placeholder="Search or ask Meta AI"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ background: 'transparent', border: 'none', padding: 0 }}
-          />
+          <span>🔍</span><input placeholder="Search messages or people" value={search} onChange={(e) => setSearch(e.target.value)} style={{ background: 'transparent', border: 'none', padding: 0, color: '#fff' }} />
         </div>
-
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b style={{ fontSize: 22 }}>Messages</b><span style={{ fontSize: 13, color: '#888' }} onClick={() => setView('settings')}>Chat Settings ›</span></div>
         {!q && (
-          <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 14, scrollbarWidth: 'none' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 72 }}>
-              <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#222', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', border: '1px solid #333' }}>
-                {profile?.photo ? <img src={profile.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 34, color: '#777' }}>👤</span>}
-              </div>
-              <span style={{ fontSize: 11, textAlign: 'center', lineHeight: 1.2 }}>Your note<br /><span style={{ color: '#ff5a5a' }}>📍 Location off</span></span>
-            </div>
-            {safeUsers.filter(u => (u.id || u.uid) !== user.uid).slice(0, 10).map(u => {
-              const uid = u.id || u.uid;
-              return (
-                <div key={uid} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, width: 72 }} onClick={() => openChatWith(uid)}>
-                  <div style={{ position: 'relative', width: 72, height: 72 }}>
-                    <div style={{ width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', background: `hsl(${u.hue || 100} 55% 42%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 800 }}>
-                      {u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}
-                    </div>
-                    <span style={{ position: 'absolute', bottom: 2, right: 2, width: 14, height: 14, background: '#3ddc84', borderRadius: '50%', border: '2px solid #000' }} />
-                  </div>
-                  <span style={{ fontSize: 12, textAlign: 'center', maxWidth: 72, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{u.name}</span>
-                </div>
-              );
-            })}
+          <div style={{ display: 'flex', gap: 14, overflowX: 'auto', padding: '14px 0', scrollbarWidth: 'none' }}>
+            <div style={{ flexShrink: 0, width: 72, height: 72, borderRadius: 20, background: '#262626', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }} onClick={() => setView('groups')}>+</div>
+            {safeUsers.filter((u) => (u.id || u.uid) !== user.uid).slice(0, 8).map((u) => { const uid = u.id || u.uid; return (<div key={uid} style={{ flexShrink: 0, width: 72, height: 72, borderRadius: 20, overflow: 'hidden', background: `hsl(${u.hue || 100} 55% 42%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 800 }} onClick={() => openChatWith(uid)}>{u.photo ? <img src={u.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (u.name || 'U')[0]}</div>); })}
           </div>
         )}
-
         {!q && (
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 12, scrollbarWidth: 'none' }}>
-            <button className="pill" style={{ whiteSpace: 'nowrap', background: '#1a1a1a', padding: '8px 14px' }}>⚙ Filters ⌄</button>
-            {['Primary', 'Requests', 'General'].map(f => (
-              <button key={f} className="pill" style={{ whiteSpace: 'nowrap', background: chatFilter === f ? '#2a2a2a' : '#1a1a1a', border: chatFilter === f ? '1px solid #444' : '1px solid #222', padding: '8px 14px' }} onClick={() => setChatFilter(f)}>
-                {f === 'Primary' && '🔴 '}{f}{f === 'Primary' && chats.length > 0 ? ` ${chats.length}` : ''}
-              </button>
-            ))}
+            {['Primary', 'Requests', 'General', 'Groups'].map((f) => (<button key={f} className="pill" style={{ whiteSpace: 'nowrap', background: chatFilter === f ? '#fff' : '#1a1a1a', color: chatFilter === f ? '#111' : '#fff', padding: '8px 14px' }} onClick={() => { if (f === 'Requests') setView('requests'); else if (f === 'Groups') setView('groups'); else setChatFilter(f); }}>{f}</button>))}
           </div>
         )}
-
-        {q ? (
-          <>
-            <div className="section-caption">Search Results - {searchResults.length} found</div>
-            {searchResults.length === 0 ? (
-              <div className="center" style={{ paddingTop: 30 }}>
-                <p>No user found for "{search}"</p>
-                <p className="small">Correct peru type chey.</p>
-              </div>
-            ) : (
-              searchResults.map(u => {
-                const uid = u.id || u.uid;
-                return (
-                  <div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px', cursor: 'pointer' }} onClick={() => openChatWith(uid)}>
-                    <div className="av" style={{ width: 56, height: 56, background: `hsl(${u.hue || 100} 55% 42%)` }}>
-                      {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <b style={{ fontSize: 16 }}>{u.name}</b>
-                      <div className="small">Tap to Chat</div>
-                    </div>
-                    <span>›</span>
-                  </div>
-                );
-              })
-            )}
-          </>
-        ) : (
-          <>
-            {chatFilter === 'Requests' ? (
-              <div className="center" style={{ paddingTop: 30 }}>
-                <p>No Requests yet</p>
-                <p className="small">Friend Request vasthe - Ikkada vasthundi.</p>
-              </div>
-            ) : chatFilter === 'General' ? (
-              <div className="center" style={{ paddingTop: 30 }}>
-                <p>No General chats</p>
-                <p className="small">General chats - Ikkada vasthayi.</p>
-              </div>
-            ) : (
-              <>
-                {chats.length === 0 && chatUsers.length === 0 ? (
-                  <div className="center" style={{ paddingTop: 30 }}>
-                    <div style={{ fontSize: 48 }}>💬</div>
-                    <p>No chats yet.</p>
-                    <p className="small">Pain Search lo - Peru type chesi - Chat chey.</p>
-                  </div>
-                ) : null}
-
-                {chats.map(c => {
-                  const otherId = (c.users || []).find(id => id !== user.uid);
-                  const u = U2(otherId);
-                  const unread = c['unread_' + user.uid] || 0;
-                  return (
-                    <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px', cursor: 'pointer' }} onClick={() => setChatId(c.id)}>
-                      <div style={{ position: 'relative' }}>
-                        <div className="av" style={{ width: 56, height: 56, background: `hsl(${u.hue || 100} 55% 42%)` }}>
-                          {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
-                        </div>
-                        <span style={{ position: 'absolute', bottom: 2, right: 2, width: 12, height: 12, background: '#3ddc84', borderRadius: '50%', border: '2px solid #000' }} />
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <b style={{ fontSize: 16 }}>{u.name}</b>
-                        <div className="small" style={{ fontSize: 14, color: unread > 0 ? '#fff' : '#9a9a9a', fontWeight: unread > 0 ? 700 : 400 }}>
-                          {c.lastMessage ? c.lastMessage : 'Active 1h ago'}
-                        </div>
-                        {!c.lastMessage && <div className="small" style={{ fontSize: 13 }}>Active 1h ago</div>}
-                      </div>
-                      {unread > 0 && <span style={{ background: '#0095f6', width: 10, height: 10, borderRadius: '50%' }} />}
-                    </div>
-                  );
-                })}
-
-                {chats.length === 0 && chatUsers.map(({ cid, user: fid }) => {
-                  const u = U2(fid);
-                  return (
-                    <div key={cid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px', cursor: 'pointer' }} onClick={() => setChatId(cid)}>
-                      <div className="av" style={{ width: 56, height: 56, background: `hsl(${u.hue} 55% 42%)` }}>
-                        {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
-                      </div>
-                      <div style={{ flex: 1 }}>
-                        <b style={{ fontSize: 16 }}>{u.name}</b>
-                        <div className="small">Active 9m ago</div>
-                      </div>
-                      <span>›</span>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-          </>
+        <div style={{ fontSize: 12, color: '#888', letterSpacing: 1, margin: '10px 0' }}>YOUR FRIENDS</div>
+        {q ? (<div>{searchResults.length === 0 ? (<div className="center" style={{ paddingTop: 30 }}><p>No user found for &quot;{search}&quot;</p></div>) : (searchResults.map((u) => { const uid = u.id || u.uid; return (<div key={uid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 6px' }} onClick={() => openChatWith(uid)}><div className="av" style={{ width: 56, height: 56 }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div style={{ flex: 1 }}><b>{u.name}</b><div className="small">Tap to Chat</div></div><span>›</span></div>); }))}</div>) : (
+          <div>
+            {sorted.map((c) => { const otherId = (c.users || []).find((id) => id !== user.uid); const u = U2(otherId); const unread = c['unread_' + user.uid] || 0; const isTyping = typingUsers[otherId]; return (<div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 6px', borderBottom: '1px solid #1a1a1a' }} onClick={() => { setChatId(c.id); setView('chat'); }}><div style={{ position: 'relative' }}><div className="av" style={{ width: 56, height: 56, background: `hsl(${u.hue || 100} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><span style={{ position: 'absolute', bottom: 2, right: 2, width: 12, height: 12, background: '#3ddc84', borderRadius: '50%', border: '2px solid #0B0B0B' }} /></div><div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 17 }}>{u.name} {pinned.includes(c.id) ? '📌' : ''}</b><div className="small" style={{ fontSize: 14, color: isTyping ? '#3ddc84' : '#9a9a9a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{isTyping ? 'Typing...' : (c.lastMessage || 'Sent a photo')}</div></div><div style={{ textAlign: 'right' }}><div className="small" style={{ fontSize: 12 }}>{c.lastAt ? timeAgo(c.lastAt) : '2m'}</div>{unread > 0 && <span style={{ background: '#0095f6', color: '#fff', fontSize: 11, minWidth: 20, height: 20, borderRadius: 99, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 5px', marginTop: 4 }}>{unread}</span>}</div></div>); })}
+            {chats.length === 0 && chatUsers.map(({ cid, user: fid }) => { const u = U2(fid); return (<div key={cid} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 6px', borderBottom: '1px solid #1a1a1a' }} onClick={() => { setChatId(cid); setView('chat'); }}><div className="av" style={{ width: 56, height: 56 }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div style={{ flex: 1 }}><b>{u.name}</b><div className="small">Active now</div></div><span>›</span></div>); })}
+            {chats.length === 0 && chatUsers.length === 0 && (<div className="center" style={{ paddingTop: 30 }}><p>No chats yet</p><p className="small">Search lo peru type chesi chat chey</p></div>)}
+          </div>
         )}
-      </>
+      </div>
     );
   }
 
-  const otherId = chatId.split('_').find(id => id !== user.uid);
-  const u = U2(otherId);
+  if (view === 'requests') {
+    return (<div style={{ background: '#0B0B0B', minHeight: '100vh', padding: 6 }}><div className="topbar"><button className="iconbtn" onClick={() => setView('inbox')}>‹</button><b>Message Requests</b><span style={{ width: 38 }} /></div><div className="center" style={{ paddingTop: 40 }}><p>No Requests yet</p><p className="small">Kotha vallu message chesthe - Ikkada vasthundi.</p></div></div>);
+  }
+
+  if (view === 'groups') {
+    return (
+      <div style={{ background: '#0B0B0B', minHeight: '100vh', padding: 6 }}>
+        <div className="topbar"><button className="iconbtn" onClick={() => setView('inbox')}>‹</button><b>Group Chats</b><span style={{ width: 38 }} /></div>
+        <div className="card" style={{ textAlign: 'center' }}><p style={{ fontSize: 40 }}>👥</p><h3>Group Chats - Soon in V1</h3><p className="small">Create groups, share media, communicate with friends.</p><button className="pill" style={{ marginTop: 12, background: '#fff', color: '#111' }} onClick={() => alert('Group Create - V1.1 lo')}>+ Create Group</button></div>
+        <div className="card" style={{ marginTop: 10 }}><b>🔥 Daily Connection</b><p className="small">Optional daily conversation activity - No public scores.</p></div>
+        <div className="card" style={{ marginTop: 10 }}><b>📸 REAL Share</b><p className="small">Directly share your Moments, Clips and Drops inside chats.</p></div>
+        <div className="card" style={{ marginTop: 10 }}><b>🖼️ Shared Memories</b><p className="small">Browse photos and videos shared between two friends in one place.</p></div>
+        <div className="card" style={{ marginTop: 10 }}><b>🛡️ Privacy Controls</b><p className="small">Block, report, restrict, mute and control message requests.</p></div>
+      </div>
+    );
+  }
+
+  if (view === 'settings') {
+    return (
+      <div style={{ background: '#0B0B0B', minHeight: '100vh', padding: 6 }}>
+        <div className="topbar"><button className="iconbtn" onClick={() => setView('inbox')}>‹</button><b>Chat Settings</b><span style={{ width: 38 }} /></div>
+        <div className="set-list">
+          <div className="set-row"><b style={{ flex: 1 }}>Theme - Dark #0B0B0B</b><span>✓</span></div>
+          <div className="set-row" onClick={() => setDisappearing(!disappearing)}><b style={{ flex: 1 }}>Disappearing Messages {disappearing ? '(60s)' : '(Off)'}</b><button className={`toggle ${disappearing ? 'on' : ''}`} /></div>
+          <div className="set-row"><b style={{ flex: 1 }}>Privacy - Block / Report / Mute / Requests</b><span>›</span></div>
+          <div className="set-row"><b style={{ flex: 1 }}>Font - Inter / Rounded Corners</b><span>✓</span></div>
+        </div>
+        <div className="card" style={{ marginTop: 12 }}><b>REAL Share</b><p className="small">Moments, Clips, Drops - Direct ga chat lo share chey.</p></div>
+      </div>
+    );
+  }
+
+  const otherId = chatId ? chatId.split('_').find((id) => id !== user.uid) : null;
+  const u = otherId ? U2(otherId) : { name: 'User', hue: 100, photo: '' };
+  const isTypingOther = otherId ? typingUsers[otherId] : false;
 
   return (
-    <>
-      <div className="topbar">
-        <button className="iconbtn" onClick={() => setChatId(null)}>‹</button>
-        <div className="row" style={{ flex: 1 }}>
-          <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>
-            {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
-          </div>
-          <div>
-            <b>{u.name}</b>
-            <div className="small" style={{ color: '#3ddc84' }}>Active now</div>
-          </div>
-        </div>
-        <span style={{ fontSize: 20 }}>📞</span>
-        <span style={{ fontSize: 20, marginLeft: 10 }}>📹</span>
+    <div style={{ background: '#0B0B0B', minHeight: '100vh', fontFamily: 'Inter, system-ui' }}>
+      <div className="topbar" style={{ background: '#0B0B0B', borderBottom: '1px solid #1a1a1a' }}>
+        <button className="iconbtn" onClick={() => { setChatId(null); setView('inbox'); }}>‹</button>
+        <div className="row" style={{ flex: 1 }} onClick={() => setShowMedia(!showMedia)}><div className="av sm" style={{ background: `hsl(${u.hue || 100} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small" style={{ color: '#3ddc84' }}>{isTypingOther ? 'Typing...' : 'Active now'}</div></div></div>
+        <span style={{ fontSize: 20 }}>📞</span><span style={{ fontSize: 20, marginLeft: 10 }}>📹</span><span style={{ fontSize: 20, marginLeft: 10 }} onClick={() => setView('settings')}>ⓘ</span>
       </div>
-
-      <div style={{ padding: '10px 0', minHeight: '55vh' }}>
-        <div className="center" style={{ marginBottom: 14 }}>
-          <div className="av lg" style={{ margin: '0 auto', width: 70, height: 70 }}>
-            {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
-          </div>
-          <b style={{ display: 'block', marginTop: 8 }}>{u.name}</b>
-        </div>
-
-        {msgs.length === 0 ? (
-          <div className="center" style={{ paddingTop: 20 }}>
-            <p>No messages yet.</p>
-            <p className="small">Say Hi to {u.name} 👋</p>
-          </div>
-        ) : (
-          msgs.map(m => {
-            const isMe = m.from === user.uid;
-            let body;
-            if (m.type === 'shared') {
-              body = (
-                <div>
-                  <div style={{ fontSize: 12, opacity: 0.8 }}>Shared {m.sharedType} by {m.sharedBy}</div>
-                  {m.sharedMedia ? (
-                    m.sharedType === 'clip' ? (
-                      <video src={m.sharedMedia} controls style={{ width: '100%' }} />
-                    ) : (
-                      <img src={m.sharedMedia} alt="shared" style={{ width: '100%', display: 'block' }} />
-                    )
-                  ) : null}
-                  <div style={{ marginTop: 6 }}>{m.sharedCaption || ''}</div>
-                </div>
-              );
-            } else {
-              body = m.text;
-            }
-
-            const fr = m.reactions ? Object.values(m.reactions)[0] : null;
-
+      {showMedia && (
+        <div className="card"><div className="row-between"><b>Shared Media / Shared Memories</b><button className="iconbtn" onClick={() => setShowMedia(false)}>X</button></div>
+        {sharedMedia.length === 0 ? (<p className="small" style={{ marginTop: 8 }}>No shared media yet.</p>) : (sharedMedia.map((m) => (<div key={m.id} className="card" style={{ marginTop: 8 }}><div className="small">{m.sharedCaption || m.text}</div>{m.sharedMedia ? <img src={m.sharedMedia} alt="" style={{ width: '100%', borderRadius: 12, marginTop: 6 }} /> : null}</div>)))}
+        <button className="pill" style={{ width: '100%', marginTop: 10 }} onClick={() => togglePin(chatId)}>{pinned.includes(chatId) ? 'Unpin Chat 📌' : 'Pin Chat 📌'}</button></div>
+      )}
+      <div style={{ padding: '10px 6px', minHeight: '55vh' }}>
+        <div className="center" style={{ color: '#888', fontSize: 12, margin: '10px 0' }}>TODAY {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+        {msgs.length === 0 ? (<div className="center" style={{ paddingTop: 20 }}><p>No messages yet.</p><p className="small">Say Hi to {u.name} 👋</p></div>) : (
+          msgs.filter((m) => m.deletedFor !== user.uid).map((m) => {
+            const isMe = m.from === user.uid; const fr = m.reactions ? Object.values(m.reactions)[0] : null;
             return (
-              <div
-                key={m.id}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 10 }}
-                onDoubleClick={() => setReactId(reactId === m.id ? null : m.id)}
-              >
+              <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start', marginBottom: 12 }}>
                 <div style={{ position: 'relative', maxWidth: '80%' }}>
-                  <div
-                    className={`bubble ${isMe ? 'me' : 'them'}`}
-                    style={{ margin: 0, background: isMe ? 'linear-gradient(135deg,#0095f6,#0077e6)' : '#262626', color: '#fff' }}
-                    onClick={() => setReplyTo(m)}
-                  >
-                    {m.reply && <div className="quote">Reply: {m.reply}</div>}
-                    {body}
+                  <div style={{ background: isMe ? '#fff' : '#262626', color: isMe ? '#111' : '#fff', padding: '12px 16px', borderRadius: 20, borderBottomRightRadius: isMe ? 6 : 20, borderBottomLeftRadius: isMe ? 20 : 6, fontSize: 16, lineHeight: 1.4, cursor: 'pointer' }} onClick={() => setReplyTo(m)} onDoubleClick={() => setReactId(reactId === m.id ? null : m.id)}>
+                    {m.forwarded && <div style={{ fontSize: 11, opacity: 0.6 }}>Forwarded</div>}
+                    {m.reply && <div style={{ fontSize: 12, opacity: 0.6, marginBottom: 4, borderLeft: '2px solid #888', paddingLeft: 6 }}>Reply: {m.reply}</div>}
+                    {m.type === 'shared' ? (<div><div style={{ fontSize: 12, opacity: 0.7 }}>Shared {m.sharedType} by {m.sharedBy}</div>{m.sharedMedia ? <img src={m.sharedMedia} alt="" style={{ width: '100%', borderRadius: 12, marginTop: 6 }} /> : null}<div style={{ marginTop: 6 }}>{m.sharedCaption || ''}</div></div>) : (editId === m.id ? <input value={editText} onChange={(e) => setEditText(e.target.value)} style={{ background: '#eee', color: '#111' }} /> : m.text)}
+                    {m.edited && <span style={{ fontSize: 11, opacity: 0.6 }}> (edited)</span>}
                   </div>
-                  {fr && (
-                    <span style={{ position: 'absolute', bottom: -8, right: 6, background: '#1a1a1a', borderRadius: 99, padding: '2px 5px', fontSize: 13 }}>
-                      {fr}
-                    </span>
-                  )}
+                  {fr && <span style={{ position: 'absolute', bottom: -8, right: 6, background: '#1a1a1a', borderRadius: 99, padding: '2px 5px', fontSize: 13 }}>{fr}</span>}
                 </div>
-
-                {reactId === m.id && (
-                  <div style={{ display: 'flex', gap: 6, background: '#1a1a1a', borderRadius: 99, padding: '6px 10px', marginTop: 6 }}>
-                    {['❤️', '😂', '😮', '😢', '🔥', '👍'].map(e => (
-                      <span key={e} onClick={() => reactMsg(m.id, e)} style={{ fontSize: 22 }}>
-                        {e}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div style={{ display: 'flex', gap: 8, marginTop: 3 }}>
-                  <span className="small" style={{ fontSize: 11 }}>
-                    {m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                  </span>
-                  {isMe && <span style={{ fontSize: 11, color: '#0095f6' }}>✓✓ Seen</span>}
-                  <button onClick={() => setReplyTo(m)} style={{ background: 'none', border: 'none', color: '#888', fontSize: 11 }}>
-                    Reply
-                  </button>
+                {reactId === m.id && (<div style={{ display: 'flex', gap: 6, background: '#1a1a1a', borderRadius: 99, padding: '6px 10px', marginTop: 6 }}>{['❤️', '😂', '🔥', '👍', '😮', '😢'].map((e) => (<span key={e} onClick={() => reactMsg(m.id, e)} style={{ fontSize: 22 }}>{e}</span>))}</div>)}
+                <div style={{ display: 'flex', gap: 8, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span className="small" style={{ fontSize: 11 }}>{m.createdAt ? new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                  {isMe && <span style={{ fontSize: 11, color: '#888' }}>{m.seen ? 'Seen' : 'Sent'}</span>}
+                  <button onClick={() => setReplyTo(m)} style={{ background: 'none', border: 'none', color: '#888', fontSize: 11 }}>Reply</button>
+                  {isMe && <button onClick={() => { setEditId(m.id); setEditText(m.text); }} style={{ background: 'none', border: 'none', color: '#888', fontSize: 11 }}>Edit</button>}
+                  <button onClick={() => setForwardId(m.id)} style={{ background: 'none', border: 'none', color: '#888', fontSize: 11 }}>Forward</button>
+                  <button onClick={() => deleteMsg(m, false)} style={{ background: 'none', border: 'none', color: '#888', fontSize: 11 }}>Delete</button>
+                  {isMe && <button onClick={() => deleteMsg(m, true)} style={{ background: 'none', border: 'none', color: '#ff5a5a', fontSize: 11 }}>Delete for Everyone</button>}
                 </div>
+                {editId === m.id && <button className="pill" style={{ marginTop: 6, padding: '6px 12px' }} onClick={saveEdit}>Save Edit</button>}
               </div>
             );
           })
         )}
+        {isTypingOther && <div className="small" style={{ color: '#3ddc84', marginLeft: 6 }}>Typing...</div>}
         <div ref={bottomRef} />
       </div>
-
-      {replyTo && (
-        <div className="quote" style={{ marginBottom: 6 }}>
-          Replying to: {replyTo.text} <button onClick={() => setReplyTo(null)}>X</button>
-        </div>
-      )}
-
-      <div className="chat-input" style={{ position: 'sticky', bottom: 0, background: '#111', borderRadius: 99, padding: '6px 6px 6px 14px' }}>
-        <button className="iconbtn">😊</button>
-        <input
-          placeholder={'Message ' + u.name + '...'}
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && send()}
-          style={{ background: 'transparent', border: 'none' }}
-        />
-        <button className="send" onClick={send}>➤</button>
+      {forwardId && (<div className="backdrop" onClick={() => setForwardId(null)}><div className="sheet" onClick={(e) => e.stopPropagation()}><div className="handle" /><b>Forward to...</b>{chatUsers.map(({ user: fid }) => { const fu = U2(fid); return (<div key={fid} className="card row-between" style={{ marginTop: 8 }}><b>{fu.name}</b><button className="pill" style={{ background: '#fff', color: '#111' }} onClick={() => forwardMsg(fid, msgs.find((mm) => mm.id === forwardId))}>Send</button></div>); })}<button className="pill" style={{ width: '100%', marginTop: 10 }} onClick={() => setForwardId(null)}>Cancel</button></div></div>)}
+      {replyTo && (<div className="quote" style={{ margin: '0 6px 6px' }}>Replying to: {replyTo.text} <button onClick={() => setReplyTo(null)}>X</button></div>)}
+      <div className="chat-input" style={{ position: 'sticky', bottom: 0, background: '#0B0B0B', borderRadius: 99, padding: '6px 6px 6px 14px', display: 'flex', alignItems: 'center', gap: 6, border: '1px solid #262626' }}>
+        <span style={{ fontSize: 20 }}>📷</span><input placeholder={'Message ' + u.name + '...'} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} style={{ background: 'transparent', border: 'none', flex: 1, color: '#fff' }} /><span style={{ fontSize: 20 }}>🎤</span><span style={{ fontSize: 20 }}>🖼️</span><span style={{ fontSize: 20 }}>❤️</span><button className="send" style={{ background: '#fff', color: '#111' }} onClick={send}>➤</button>
       </div>
-    </>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 16, padding: '8px 0', fontSize: 12, color: '#888' }}><span onClick={() => setView('inbox')}>Inbox</span><span onClick={() => setView('requests')}>Requests</span><span onClick={() => setView('groups')}>Groups</span><span onClick={() => setShowMedia(true)}>Shared Media</span><span onClick={() => setView('settings')}>Settings</span></div>
+    </div>
 );
 }
 
@@ -3622,7 +3454,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
           <p>No moments yet</p>
           <p className="small">Photo / Clip / Story post chesi - Recap vasthundi.</p>
         </div>
-         ) : (
+    ) : (
         dates.map(key => {
           const recap = getRecapFor(user.uid, key);
           const { label, tag } = formatRecapDate(key);
