@@ -85,29 +85,17 @@ const MUSIC_TRACKS = [
   { id: 'none', name: 'No Music', artist: 'Original Sound', cat: 'All', url: '' },
 ];
 
-// ✅ NEE WISH OKATE - CAMPUS - EXACTLY PHOTO LA - OUTLINE ICONS - NO EMOJI
+// ✅ NEE WISH OKATE - CAMPUS SECTION DATA - ADD CHESA
 const CAMPUS_ITEMS = [
-  { id: 'campus-hub', title: 'Campus Hub', desc: 'Pulse & Updates', icon: 'hub' },
-  { id: 'events', title: 'Events', desc: 'Fest • Hackathon', icon: 'events' },
-  { id: 'notices', title: 'Notices', desc: 'Official Only', icon: 'notices' },
-  { id: 'study', title: 'Study', desc: 'Notes • Q&A', icon: 'study' },
-  { id: 'exchange', title: 'Exchange', desc: 'Buy • Sell • Lost', icon: 'exchange' },
-  { id: 'communities', title: 'Communities', desc: 'Circles', icon: 'communities' },
-  { id: 'collab', title: 'Collab Board', desc: 'Teams • Action', icon: 'collab' },
-  { id: 'voice', title: 'Campus Voice', desc: 'Anonymous', icon: 'voice' },
+  { id: 'campus-hub', title: 'Campus Hub', desc: 'Pulse & Updates', icon: '🏫', tab: 'campus-hub' },
+  { id: 'events', title: 'Events', desc: 'Fest • Hackathon', icon: '🎉', tab: 'events' },
+  { id: 'notices', title: 'Notices', desc: 'Official Only', icon: '📢', tab: 'notices' },
+  { id: 'study', title: 'Study', desc: 'Notes • Q&A', icon: '📚', tab: 'study' },
+  { id: 'exchange', title: 'Exchange', desc: 'Buy • Sell • Lost', icon: '🔄', tab: 'exchange' },
+  { id: 'communities', title: 'Communities', desc: 'Circles', icon: '👥', tab: 'communities' },
+  { id: 'collab', title: 'Collab Board', desc: 'Teams • Action', icon: '🤝', tab: 'collab' },
+  { id: 'voice', title: 'Campus Voice', desc: 'Anonymous', icon: '🗣️', tab: 'campus-voice' },
 ];
-
-function CampusIcon({ type }) {
-  const p = { fill: 'none', stroke: '#fff', strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round', width: 28, height: 28, viewBox: '0 0 24 24' };
-  if (type === 'hub') return (<svg {...p}><path d="M3 21 V8 L12 3 L21 8 V21" /><path d="M7 21 V12 H11 V21" /><path d="M13 21 V12 H17 V21" /></svg>);
-  if (type === 'events') return (<svg {...p}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10 H21" /><path d="M8 3 V7 M16 3 V7" /><path d="M8 14 H8.1 M12 14 H12.1 M16 14 H16.1 M8 18 H8.1 M12 18 H12.1" /></svg>);
-  if (type === 'notices') return (<svg {...p}><path d="M3 11 L20 4 L17 20 L11 14 Z" /><path d="M11 14 L17 20" /></svg>);
-  if (type === 'study') return (<svg {...p}><path d="M4 5 C6 4 8 4 12 6 C16 4 18 4 20 5 V18 C18 17 16 17 12 19 C8 17 6 17 4 18 Z" /><path d="M12 6 V19" /></svg>);
-  if (type === 'exchange') return (<svg {...p}><path d="M4 8 L12 3 L20 8" /><path d="M5 8 V20 H19 V8" /><path d="M9 20 V13 H15 V20" /></svg>);
-  if (type === 'communities') return (<svg {...p}><circle cx="8" cy="8" r="3.5" /><circle cx="16" cy="9" r="3" /><path d="M2.5 20 C3.5 15.5 5.5 14 8 14 C10.5 14 12.5 15.5 13.5 20" /><path d="M14 14.5 C15.5 14.5 17.5 15.5 18.5 19" /></svg>);
-  if (type === 'collab') return (<svg {...p}><path d="M7 12 L10 9 L13 12 L10 15 Z" /><path d="M3 12 L7 8 L10 11" /><path d="M21 12 L17 8 L14 11" /><path d="M7 16 L10 19 L14 15" /></svg>);
-  return (<svg {...p}><path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" /></svg>);
-}
 
 function RawlyLogo({ size }) {
   return (
@@ -247,7 +235,7 @@ export default function App() {
   const [showNotif, setShowNotif] = useState(false);
   const [hiddenPosts, setHiddenPosts] = useState([]);
 
-  // ✅ NEE WISH OKATE - CAMPUS STATE
+  // ✅ NEE WISH OKATE - CAMPUS STATE - ADD CHESA
   const [campusView, setCampusView] = useState(null);
   const [campusTab, setCampusTab] = useState('campus-hub');
   const openCampus = (id) => { setCampusView(id); setCampusTab(id); };
@@ -613,7 +601,7 @@ const onToastClick = () => {
               </button>
             </div>
 
-            {/* ✅ NEE WISH - CAMPUS SECTION - HOME LO 8 CARDS - EXACTLY PHOTO LA */}
+            {/* ✅ NEE WISH - CAMPUS SECTION - HOME LO 8 CARDS */}
             <CampusSection onOpen={openCampus} />
 
             {allPosts.length === 0 ? (
@@ -958,7 +946,7 @@ function NotificationsSheet({ onClose, user, db, U, setTab }) {
   );
 }
 
-// ✅ NEE WISH OKATE - CAMPUS SECTION + DETAIL VIEW - EXACTLY PHOTO LA
+// ✅ NEE WISH OKATE - CAMPUS SECTION + DETAIL VIEW
 function CampusSection({ onOpen }) {
   return (
     <div style={{ padding: '6px 14px 14px' }}>
@@ -966,11 +954,12 @@ function CampusSection({ onOpen }) {
         <b style={{ fontSize: 18 }}>Campus</b>
         <span className="small">Your college, in one place</span>
       </div>
-      <div className="campus-grid-exact">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {CAMPUS_ITEMS.map(c => (
-          <div key={c.id} className="campus-card-exact" onClick={() => onOpen(c.id)}>
-            <CampusIcon type={c.icon} />
-            <div className="campus-card-title-exact">{c.title}</div>
+          <div key={c.id} className="card" onClick={() => onOpen(c.id)} style={{ cursor: 'pointer', background: '#141414', border: '1px solid #292929', borderRadius: 20, padding: 14 }}>
+            <div style={{ fontSize: 22 }}>{c.icon}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 10 }}>{c.title}</div>
+            <div className="small" style={{ marginTop: 2 }}>{c.desc}</div>
           </div>
         ))}
       </div>
@@ -1008,19 +997,16 @@ function CampusDetailView({ campusId, onBack, user, profile, db, showToast, post
     'exchange': 'Buy, Sell, Lost & Found - Exchange',
     'communities': 'Coding, Sports, Music - Campus Circles',
     'collab': 'Team Finder + RAWLY Action - Collab Board',
-    'voice': 'Anonymous ga cheppu - Campus Voice'
+    'campus-voice': 'Anonymous ga cheppu - Campus Voice'
   }[campusId] || 'Campus';
 
   return (
     <div style={{ padding: '0 14px 14px' }}>
       <div className="row" style={{ padding: '6px 0 12px' }}>
         <button className="iconbtn" onClick={onBack}>←</button>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <CampusIcon type={item.icon} />
-          <div>
-            <b style={{ fontSize: 20 }}>{item.title}</b>
-            <div className="small">{item.desc}</div>
-          </div>
+        <div style={{ flex: 1 }}>
+          <b style={{ fontSize: 20 }}>{item.icon} {item.title}</b>
+          <div className="small">{item.desc}</div>
         </div>
       </div>
       <div className="card" style={{ background: '#141414', border: '1px solid #292929', borderRadius: 20, padding: 14 }}>
@@ -1783,14 +1769,15 @@ function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
         </button>
       </div>
 
-      {/* ✅ NEE WISH - DISCOVER LO CAMPUS SHORTCUT - EXACTLY PHOTO LA */}
+      {/* ✅ NEE WISH - DISCOVER LO CAMPUS SHORTCUT */}
       <div style={{ padding: '14px 2px 0' }}>
         <b style={{ fontSize: 17 }}>Campus — Quick Access</b>
-        <div className="campus-grid-exact" style={{ marginTop: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
           {CAMPUS_ITEMS.map(c => (
-            <div key={c.id} className="campus-card-exact" onClick={() => setTab('home')}>
-              <CampusIcon type={c.icon} />
-              <div className="campus-card-title-exact">{c.title}</div>
+            <div key={c.id} className="card" onClick={() => setTab('home')} style={{ cursor: 'pointer', background: '#141414', border: '1px solid #292929', borderRadius: 20, padding: 12 }}>
+              <div style={{ fontSize: 20 }}>{c.icon}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, marginTop: 8 }}>{c.title}</div>
+              <div className="small">{c.desc}</div>
               <div className="small" style={{ color: '#fff', marginTop: 6 }}>Open in Home ›</div>
             </div>
           ))}
@@ -2085,8 +2072,8 @@ if (view === 'requests') {
         <div className="card" style={{ marginTop: 10 }}><b>🖼️ Shared Memories</b><p className="small">Browse photos and videos shared between two friends in one place.</p></div>
         <div className="card" style={{ marginTop: 10 }}><b>🛡️ Privacy Controls</b><p className="small">Block, report, restrict, mute and control message requests.</p></div>
         {/* ✅ NEE WISH - CAMPUS GROUPS */}
-        <div className="card" style={{ marginTop: 10, background: '#141414', border: '1px solid #292929' }}><b>Campus Groups</b><p className="small" style={{ marginBottom: 8 }}>Campus Circles nunchi groups — Home → Campus lo open avuthayi.</p>
-          {CAMPUS_ITEMS.map(c => (<div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #1a1a1a' }}><CampusIcon type={c.icon} /><div style={{ flex: 1 }}><b style={{ fontSize: 14 }}>{c.title}</b><div className="small">{c.desc}</div></div><span>›</span></div>))}
+        <div className="card" style={{ marginTop: 10, background: '#141414', border: '1px solid #292929' }}><b>🏫 Campus Groups</b><p className="small" style={{ marginBottom: 8 }}>Campus Circles nunchi groups — Home → Campus lo open avuthayi.</p>
+          {CAMPUS_ITEMS.map(c => (<div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #1a1a1a' }}><span style={{ fontSize: 20 }}>{c.icon}</span><div style={{ flex: 1 }}><b style={{ fontSize: 14 }}>{c.title}</b><div className="small">{c.desc}</div></div><span>›</span></div>))}
         </div>
       </div>
     );
@@ -2562,12 +2549,12 @@ return (
 
           {/* ✅ NEE WISH - POST TO CAMPUS SELECT */}
           <div className="card" style={{ marginTop: 10, background: '#141414', border: '1px solid #292929' }}>
-            <b style={{ fontSize: 14 }}>Post to Campus (Optional)</b>
+            <b style={{ fontSize: 14 }}>🏫 Post to Campus (Optional)</b>
             <div className="small" style={{ margin: '4px 0 8px' }}>Feed tho paatu Campus lo kuda kanipisthundi</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="pill" style={{ background: campusTarget === 'none' ? '#fff' : '#1a1a1a', color: campusTarget === 'none' ? '#111' : '#fff' }} onClick={() => setCampusTarget('none')}>Only Feed</button>
               {CAMPUS_ITEMS.map(c => (
-                <button key={c.id} className="pill" style={{ background: campusTarget === c.id ? '#fff' : '#1a1a1a', color: campusTarget === c.id ? '#111' : '#fff', display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setCampusTarget(c.id)}><span style={{ display: 'flex' }}><CampusIcon type={c.icon} /></span> {c.title}</button>
+                <button key={c.id} className="pill" style={{ background: campusTarget === c.id ? '#fff' : '#1a1a1a', color: campusTarget === c.id ? '#111' : '#fff' }} onClick={() => setCampusTarget(c.id)}>{c.icon} {c.title}</button>
               ))}
             </div>
           </div>
@@ -2724,7 +2711,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
       <div className="seg2">
         {[
           ['Friends', `Friends ${friends.length}`],
-                    ['Requests', `Requests ${reqIn.length}`],
+          ['Requests', `Requests ${reqIn.length}`],
           ['Find', 'Find']
         ].map(([k, l]) => (
           <button key={k} className={seg === k ? 'on' : ''} onClick={() => setSeg(k)}>
@@ -2742,7 +2729,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
 
       {/* ✅ NEE WISH - CAMPUS FRIENDS NOTE */}
       <div className="card" style={{ background: '#141414', border: '1px solid #292929', marginBottom: 10 }}>
-        <b style={{ fontSize: 14 }}>Campus Friends</b>
+        <b style={{ fontSize: 14 }}>🏫 Campus Friends</b>
         <p className="small" style={{ marginTop: 4 }}>Same college friends ni Campus → Communities / Collab Board lo kuda kalavochu.</p>
       </div>
 
@@ -3476,7 +3463,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
         </button>
 
         {/* ✅ NEE WISH - SHARE TO CAMPUS */}
-        <button className="act" onClick={() => setShowCampusShare(!showCampusShare)} style={{ display: 'flex', alignItems: 'center' }}><CampusIcon type="hub" /></button>
+        <button className="act" onClick={() => setShowCampusShare(!showCampusShare)} style={{ fontSize: 22 }}>🏫</button>
       </div>
 
       {showCampusShare && (
@@ -3484,7 +3471,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
           <b style={{ fontSize: 14 }}>Share to Campus</b>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
             {CAMPUS_ITEMS.map(c => (
-              <button key={c.id} className="pill" style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => shareToCampus(c.id)}><span style={{ display: 'flex' }}><CampusIcon type={c.icon} /></span> {c.title}</button>
+              <button key={c.id} className="pill" onClick={() => shareToCampus(c.id)}>{c.icon} {c.title}</button>
             ))}
           </div>
         </div>
@@ -3658,7 +3645,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               </div>
               <p style={{ marginTop: 8, textShadow: '0 1px 4px #000' }}>{cur.caption}</p>
               {/* ✅ CAMPUS CLIP BADGE */}
-                {cur.campusId && <span style={{ background: '#fff', color: '#111', fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 99, display: 'inline-block', marginTop: 6 }}>{CAMPUS_ITEMS.find(c => c.id === cur.campusId)?.title || 'Campus'}</span>}
+                 {cur.campusId && <span style={{ background: '#fff', color: '#111', fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 99, display: 'inline-block', marginTop: 6 }}>🏫 {CAMPUS_ITEMS.find(c => c.id === cur.campusId)?.title || 'Campus'}</span>}
 
               {commentsOpenId === cur.id && (
                 <div className="card" style={{ marginTop: 10, maxHeight: 220, overflowY: 'auto' }}>
@@ -3838,7 +3825,7 @@ async function exportRecapVideo(moments, opts, onProgress) {
       ctx.fillStyle = '#111';
       ctx.font = 'bold 26px system-ui';
       ctx.textAlign = 'left';
-      ctx.fillText(campusLabel.slice(0, 18), 58, 76);
+      ctx.fillText('🏫 ' + campusLabel.slice(0, 18), 58, 76);
     }
 
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
