@@ -85,6 +85,18 @@ const MUSIC_TRACKS = [
   { id: 'none', name: 'No Music', artist: 'Original Sound', cat: 'All', url: '' },
 ];
 
+// ✅ NEE WISH OKATE - CAMPUS SECTION DATA - ADD CHESA
+const CAMPUS_ITEMS = [
+  { id: 'campus-hub', title: 'Campus Hub', desc: 'Pulse & Updates', icon: '🏫', tab: 'campus-hub' },
+  { id: 'events', title: 'Events', desc: 'Fest • Hackathon', icon: '🎉', tab: 'events' },
+  { id: 'notices', title: 'Notices', desc: 'Official Only', icon: '📢', tab: 'notices' },
+  { id: 'study', title: 'Study', desc: 'Notes • Q&A', icon: '📚', tab: 'study' },
+  { id: 'exchange', title: 'Exchange', desc: 'Buy • Sell • Lost', icon: '🔄', tab: 'exchange' },
+  { id: 'communities', title: 'Communities', desc: 'Circles', icon: '👥', tab: 'communities' },
+  { id: 'collab', title: 'Collab Board', desc: 'Teams • Action', icon: '🤝', tab: 'collab' },
+  { id: 'voice', title: 'Campus Voice', desc: 'Anonymous', icon: '🗣️', tab: 'campus-voice' },
+];
+
 function RawlyLogo({ size }) {
   return (
     <div style={{ textAlign: 'center' }}>
@@ -223,6 +235,12 @@ export default function App() {
   const [showNotif, setShowNotif] = useState(false);
   const [hiddenPosts, setHiddenPosts] = useState([]);
 
+  // ✅ NEE WISH OKATE - CAMPUS STATE - ADD CHESA
+  const [campusView, setCampusView] = useState(null);
+  const [campusTab, setCampusTab] = useState('campus-hub');
+  const openCampus = (id) => { setCampusView(id); setCampusTab(id); };
+  const closeCampus = () => { setCampusView(null); setCampusTab('campus-hub'); };
+
   useEffect(() => {
     setTimeout(() => {
       setSplash(false);
@@ -340,6 +358,7 @@ export default function App() {
     setUser(null);
     setProfile(null);
     setTab('home');
+    setCampusView(null);
     showToast('Logged out', 'Malli Login chey');
   };
 
@@ -481,7 +500,7 @@ export default function App() {
     );
   }
 
-  const onToastClick = () => {
+const onToastClick = () => {
     if (toast?.mode) {
       setTab('capture');
       setPendingCaptureMode(toast.mode);
@@ -524,6 +543,11 @@ export default function App() {
               </div>
             </div>
 
+            {/* ✅ NEE WISH - CAMPUS DETAIL VIEW */}
+            {campusView ? (
+              <CampusDetailView campusId={campusView} onBack={closeCampus} user={user} profile={profile} db={db} showToast={showToast} posts={posts} U={U} />
+            ) : (
+              <>
             <div className="stories">
               <div
                 className="story-item"
@@ -577,6 +601,9 @@ export default function App() {
               </button>
             </div>
 
+            {/* ✅ NEE WISH - CAMPUS SECTION - HOME LO 8 CARDS */}
+            <CampusSection onOpen={openCampus} />
+
             {allPosts.length === 0 ? (
               <div className="center">
                 <div style={{ background: '#111', borderRadius: 20, padding: 22 }}>
@@ -609,6 +636,8 @@ export default function App() {
                   onOpenMenu={() => setPostMenu(p)}
                 />
               ))
+            )}
+              </>
             )}
           </>
         )}
@@ -664,7 +693,7 @@ export default function App() {
       <nav className="bnav">
         <div className={`bnav-pill tab-${tab}`} />
 
-        <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}>
+        <button className={tab === 'home' ? 'on' : ''} onClick={() => { setTab('home'); setCampusView(null); }}>
           <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 11.5 L12 3 L21 11.5" />
             <path d="M5.5 10.5 V20 H18.5 V10.5" />
@@ -913,6 +942,86 @@ function NotificationsSheet({ onClose, user, db, U, setTab }) {
           Close
         </button>
       </div>
+    </div>
+  );
+}
+
+// ✅ NEE WISH OKATE - CAMPUS SECTION + DETAIL VIEW
+function CampusSection({ onOpen }) {
+  return (
+    <div style={{ padding: '6px 14px 14px' }}>
+      <div className="row-between" style={{ marginBottom: 10 }}>
+        <b style={{ fontSize: 18 }}>Campus</b>
+        <span className="small">Your college, in one place</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        {CAMPUS_ITEMS.map(c => (
+          <div key={c.id} className="card" onClick={() => onOpen(c.id)} style={{ cursor: 'pointer', background: '#141414', border: '1px solid #292929', borderRadius: 20, padding: 14 }}>
+            <div style={{ fontSize: 22 }}>{c.icon}</div>
+            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 10 }}>{c.title}</div>
+            <div className="small" style={{ marginTop: 2 }}>{c.desc}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CampusDetailView({ campusId, onBack, user, profile, db, showToast, posts, U }) {
+  const item = CAMPUS_ITEMS.find(c => c.id === campusId) || CAMPUS_ITEMS[0];
+  const [text, setText] = useState('');
+  const [items, setItems] = useState([]);
+
+  useEffect(() => {
+    return onValue(ref(db, `campus/${campusId}`), s => {
+      const v = s.val() || {};
+      setItems(Object.entries(v).map(([id, it]) => ({ id, ...it })).reverse());
+    });
+  }, [db, campusId]);
+
+  const submit = async () => {
+    if (!text.trim()) return;
+    await push(ref(db, `campus/${campusId}`), {
+      text: text.trim(), userId: user.uid, username: profile?.username || 'user',
+      createdAt: new Date().toISOString(), likes: 0
+    });
+    setText('');
+    showToast('Posted!', item.title + ' lo post ayyindhi');
+  };
+
+  const emptyText = {
+    'campus-hub': 'Campus lo em jaruguthundo ikkada - Pulse & Updates',
+    'events': 'Fest, Workshop, Hackathon - Events ikkada',
+    'notices': 'Official Notices - College nunchi matrame',
+    'study': 'Notes, PYQ, Q&A - Study Connect',
+    'exchange': 'Buy, Sell, Lost & Found - Exchange',
+    'communities': 'Coding, Sports, Music - Campus Circles',
+    'collab': 'Team Finder + RAWLY Action - Collab Board',
+    'campus-voice': 'Anonymous ga cheppu - Campus Voice'
+  }[campusId] || 'Campus';
+
+  return (
+    <div style={{ padding: '0 14px 14px' }}>
+      <div className="row" style={{ padding: '6px 0 12px' }}>
+        <button className="iconbtn" onClick={onBack}>←</button>
+        <div style={{ flex: 1 }}>
+          <b style={{ fontSize: 20 }}>{item.icon} {item.title}</b>
+          <div className="small">{item.desc}</div>
+        </div>
+      </div>
+      <div className="card" style={{ background: '#141414', border: '1px solid #292929', borderRadius: 20, padding: 14 }}>
+        <p style={{ fontSize: 14, color: '#aaa' }}>{emptyText}</p>
+        <input value={text} onChange={e => setText(e.target.value)} placeholder={`${item.title} lo post chey...`} />
+        <button className="pill large" style={{ width: '100%', background: '#fff', color: '#111', marginTop: 10 }} onClick={submit}>Post in {item.title}</button>
+      </div>
+      {items.length === 0 ? (
+        <div className="center"><p className="small" style={{ marginTop: 18 }}>Inka posts levu - First post nuvve pettu!</p></div>
+      ) : items.map(it => (
+        <div key={it.id} className="card" style={{ marginTop: 10, background: '#141414' }}>
+          <div className="row"><div className="av sm" style={{ background: 'hsl(100 55% 42%)' }}>{(it.username || 'U')[0].toUpperCase()}</div><b>@{it.username}</b><span className="small">{timeAgo(it.createdAt)}</span></div>
+          <p style={{ marginTop: 8, fontSize: 15 }}>{it.text}</p>
+        </div>
+      ))}
     </div>
   );
 }
@@ -1257,6 +1366,9 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
   const [view, setView] = useState(initial && initial !== 'settings' ? initial : 'main');
   const [showDanger, setShowDanger] = useState(false);
   const [deleteText, setDeleteText] = useState('');
+  // ✅ NEE WISH - CAMPUS SETTINGS STATE
+  const [campusNotif, setCampusNotif] = useState(true);
+  const [campusVisible, setCampusVisible] = useState(true);
 
   const updateWindow = (k, nf, nt) => {
     const na = randomTimeInWindow(user.uid, todayKey(), k, nf, nt);
@@ -1385,6 +1497,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
             <ToggleRow label="Photo Notifications" val={n.photo} onChange={() => setN('photo')} />
             <ToggleRow label="Clip Notifications" val={n.clip} onChange={() => setN('clip')} />
             <ToggleRow label="Story Notifications" val={n.story} onChange={() => setN('story')} />
+            <ToggleRow label="Campus Notifications" val={campusNotif} onChange={() => setCampusNotif(!campusNotif)} />
           </div>
           <button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={() => setView('main')}>
             Back
@@ -1432,6 +1545,30 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
           <button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={() => setView('main')}>
             Back
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ✅ NEE WISH - CAMPUS SETTINGS VIEW
+  if (view === 'campus') {
+    return (
+      <div className="backdrop" onClick={onClose}>
+        <div className="sheet" onClick={e => e.stopPropagation()}>
+          <div className="handle" />
+          <div className="row-between">
+            <button className="iconbtn" onClick={() => setView('main')}>‹</button>
+            <b>Campus</b>
+            <span style={{ width: 38 }} />
+          </div>
+          <div className="set-list" style={{ marginTop: 14 }}>
+            <ToggleRow label="Campus Notifications" val={campusNotif} onChange={() => setCampusNotif(!campusNotif)} />
+            <ToggleRow label="Show Me In Campus" val={campusVisible} onChange={() => setCampusVisible(!campusVisible)} />
+          </div>
+          <div className="card" style={{ marginTop: 12 }}>
+            <p className="small">Campus Hub, Events, Notices, Study, Exchange, Communities, Collab Board, Campus Voice — anni Home → Campus lo untayi.</p>
+          </div>
+          <button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={() => setView('main')}>Back</button>
         </div>
       </div>
     );
@@ -1499,6 +1636,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
             ['account', '👤', 'Account'],
             ['privacy', '🔒', 'Privacy'],
             ['notifications', '🔔', 'Notifications'],
+            ['campus', '🏫', 'Campus'],
             ['content', '⚙️', 'Content Preferences'],
             ['storage', '💾', 'Storage & Data'],
             ['capture', '📷', 'Capture settings'],
@@ -1630,6 +1768,21 @@ function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
           View Recap →
         </button>
       </div>
+
+      {/* ✅ NEE WISH - DISCOVER LO CAMPUS SHORTCUT */}
+      <div style={{ padding: '14px 2px 0' }}>
+        <b style={{ fontSize: 17 }}>Campus — Quick Access</b>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 10 }}>
+          {CAMPUS_ITEMS.map(c => (
+            <div key={c.id} className="card" onClick={() => setTab('home')} style={{ cursor: 'pointer', background: '#141414', border: '1px solid #292929', borderRadius: 20, padding: 12 }}>
+              <div style={{ fontSize: 20 }}>{c.icon}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, marginTop: 8 }}>{c.title}</div>
+              <div className="small">{c.desc}</div>
+              <div className="small" style={{ color: '#fff', marginTop: 6 }}>Open in Home ›</div>
+            </div>
+          ))}
+        </div>
+      </div>
     </>
   );
 }
@@ -1661,7 +1814,7 @@ function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, pr
           <p style={{ marginTop: 10 }}>{recap.moments.length} Rawly Moments</p>
 
           <button
-            className="pill large"
+className="pill large"
             style={{ width: '100%', background: '#fff', color: '#111', marginTop: 10 }}
             onClick={() => onExport(recap.moments, recapView.dateKey)}
           >
@@ -1789,14 +1942,6 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   );
 }
 
-// ============================================================
-// CHATTAB ONLY - NEW - NEE SCREENSHOTS - Idhi Okkate Change
-// Design: Dark / #0B0B0B / Sent White / Received #262626 / Inter / Rounded 20 / Bottom Nav
-// Nav: Inbox / Requests / Groups / Search / Individual / Shared Media / Chat Settings
-// Features: Text / Photo / Video / Voice / Reactions / Reply / Forward / Edit / Delete / Seen / Typing / Online / Pin / Search / Disappearing / Share
-// Exclusive: REAL Share / Group Chats / Daily Connection / Shared Memories / Privacy
-// FIX: Nee Old Chat Lo Duplicate useState Lines - Ikkada Fix Chesa - Migilina Code Touch Cheyaledhu
-// ============================================================
 function ChatTab({ user, profile, allUsers, friends, db }) {
   const [view, setView] = useState('inbox');
   const [chatId, setChatId] = useState(null);
@@ -1913,8 +2058,7 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
       </div>
     );
   }
-
-  if (view === 'requests') {
+if (view === 'requests') {
     return (<div style={{ background: '#0B0B0B', minHeight: '100vh', padding: 6 }}><div className="topbar"><button className="iconbtn" onClick={() => setView('inbox')}>‹</button><b>Message Requests</b><span style={{ width: 38 }} /></div><div className="center" style={{ paddingTop: 40 }}><p>No Requests yet</p><p className="small">Kotha vallu message chesthe - Ikkada vasthundi.</p></div></div>);
   }
 
@@ -1927,6 +2071,10 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
         <div className="card" style={{ marginTop: 10 }}><b>📸 REAL Share</b><p className="small">Directly share your Moments, Clips and Drops inside chats.</p></div>
         <div className="card" style={{ marginTop: 10 }}><b>🖼️ Shared Memories</b><p className="small">Browse photos and videos shared between two friends in one place.</p></div>
         <div className="card" style={{ marginTop: 10 }}><b>🛡️ Privacy Controls</b><p className="small">Block, report, restrict, mute and control message requests.</p></div>
+        {/* ✅ NEE WISH - CAMPUS GROUPS */}
+        <div className="card" style={{ marginTop: 10, background: '#141414', border: '1px solid #292929' }}><b>🏫 Campus Groups</b><p className="small" style={{ marginBottom: 8 }}>Campus Circles nunchi groups — Home → Campus lo open avuthayi.</p>
+          {CAMPUS_ITEMS.map(c => (<div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #1a1a1a' }}><span style={{ fontSize: 20 }}>{c.icon}</span><div style={{ flex: 1 }}><b style={{ fontSize: 14 }}>{c.title}</b><div className="small">{c.desc}</div></div><span>›</span></div>))}
+        </div>
       </div>
     );
   }
@@ -2019,6 +2167,8 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
   const [selectedMusic, setSelectedMusic] = useState(MUSIC_TRACKS[MUSIC_TRACKS.length - 1]);
   const [musicCat, setMusicCat] = useState('All');
   const [musicPlaying, setMusicPlaying] = useState(false);
+  // ✅ NEE WISH - CAPTURE TO CAMPUS
+  const [campusTarget, setCampusTarget] = useState('none');
 
   const musicRef = useRef(null);
   const backRef = useRef(null);
@@ -2242,6 +2392,14 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
         });
         showToast('Posted!', 'Post lo chudu');
       }
+      // ✅ NEE WISH - CAMPUS KI KUDA POST
+      if (campusTarget && campusTarget !== 'none') {
+        await push(ref(db, `campus/${campusTarget}`), {
+          text: safeCaption, userId: safeUid(user), username: safeName(profile),
+          media: captured, createdAt: new Date().toISOString(), likes: 0, fromCapture: true
+        });
+        showToast('Campus lo kuda Posted!', campusTarget);
+      }
     } catch (e) {
       window.alert('Post Fail: ' + e.message);
       return;
@@ -2249,11 +2407,12 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     stopAll();
     setCaptured(null);
     setCaption('');
+    setCampusTarget('none');
     setTab('home');
   };
 
   if (!mode) {
-    return (
+return (
       <>
         <div className="topbar">
           <button className="iconbtn" onClick={() => setTab('home')}>X</button>
@@ -2382,12 +2541,23 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
               </div>
             )}
           </div>
-
-          <input
+<input
             placeholder="Caption - Ex: My Fan Moment"
             value={caption}
             onChange={e => setCaption(e.target.value)}
           />
+
+          {/* ✅ NEE WISH - POST TO CAMPUS SELECT */}
+          <div className="card" style={{ marginTop: 10, background: '#141414', border: '1px solid #292929' }}>
+            <b style={{ fontSize: 14 }}>🏫 Post to Campus (Optional)</b>
+            <div className="small" style={{ margin: '4px 0 8px' }}>Feed tho paatu Campus lo kuda kanipisthundi</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button className="pill" style={{ background: campusTarget === 'none' ? '#fff' : '#1a1a1a', color: campusTarget === 'none' ? '#111' : '#fff' }} onClick={() => setCampusTarget('none')}>Only Feed</button>
+              {CAMPUS_ITEMS.map(c => (
+                <button key={c.id} className="pill" style={{ background: campusTarget === c.id ? '#fff' : '#1a1a1a', color: campusTarget === c.id ? '#111' : '#fff' }} onClick={() => setCampusTarget(c.id)}>{c.icon} {c.title}</button>
+              ))}
+            </div>
+          </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="pill" style={{ flex: 1 }} onClick={() => setCaptured(null)}>
@@ -2478,7 +2648,6 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     </>
   );
 }
-
 function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   const [seg, setSeg] = useState('Friends');
   const [q, setQ] = useState('');
@@ -2558,6 +2727,12 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
         style={{ marginBottom: 10 }}
       />
 
+      {/* ✅ NEE WISH - CAMPUS FRIENDS NOTE */}
+      <div className="card" style={{ background: '#141414', border: '1px solid #292929', marginBottom: 10 }}>
+        <b style={{ fontSize: 14 }}>🏫 Campus Friends</b>
+        <p className="small" style={{ marginTop: 4 }}>Same college friends ni Campus → Communities / Collab Board lo kuda kalavochu.</p>
+      </div>
+
       {seg === 'Friends' && (
         <>
           {friends.length === 0 ? (
@@ -2585,7 +2760,11 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
                       <b>{u.name}</b>
                       <div className="small">@{u.username}</div>
                     </div>
-      </div>
+      <div>
+                      <b>{u.name}</b>
+                      <div className="small">@{u.username}</div>
+                    </div>
+                  </div>
                   <button
                     className="pill"
                     style={{ background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }}
@@ -2668,7 +2847,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
       )}
 
       {seg === 'Find' && (
-        <>
+<>
           <div className="section-caption">Rawly users - Firebase nunchi</div>
           {suggested.length === 0 ? (
             <p className="small center">No users yet. Friend account tho login chesi chudu.</p>
@@ -2707,6 +2886,8 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
   const [name, setName] = useState(profile?.name || '');
   const [bio, setBio] = useState(profile?.bio || '');
   const [isPublic, setIsPublic] = useState(true);
+  // ✅ NEE WISH - PROFILE CAMPUS POSTS
+  const [campusPosts, setCampusPosts] = useState([]);
 
   const friendIds = (friends || []).map(f => (typeof f === 'string' ? f : f.id));
 
@@ -2717,6 +2898,17 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
       if (typeof profile.isPublic === 'boolean') setIsPublic(profile.isPublic);
     }
   }, [profile]);
+
+  useEffect(() => {
+    return onValue(ref(db, 'campus'), s => {
+      const v = s.val() || {};
+      const all = [];
+      Object.entries(v).forEach(([cat, obj]) => {
+        Object.entries(obj || {}).forEach(([id, it]) => { if (it.userId === user.uid) all.push({ id, cat, ...it }); });
+      });
+      setCampusPosts(all.reverse());
+    });
+  }, [db, user.uid]);
 
   const myPosts = posts.filter(p => p.userId === user.uid);
   const myPhotos = myPosts.filter(p => p.type === 'REAL' || p.type === 'photo');
@@ -2797,7 +2989,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
       </div>
 
       <div className="seg2">
-        {['Photos', 'Clips', 'Story archive', 'Recaps'].map(s => (
+        {['Photos', 'Clips', 'Story archive', 'Recaps', 'Campus'].map(s => (
           <button key={s} className={seg === s ? 'on' : ''} onClick={() => setSeg(s)}>
             {s}
           </button>
@@ -2829,8 +3021,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
           )}
         </>
       )}
-
-      {seg === 'Clips' && (
+  {seg === 'Clips' && (
         <>
           {myReels.length === 0 ? (
             <p className="small center">No clips yet. Capture lo Clip record chesi Post chey.</p>
@@ -2885,7 +3076,7 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
       )}
 
       {seg === 'Recaps' && (
-        <>
+<>
           <div className="card" style={{ borderTop: '3px solid #ff5a8a' }}>
             <b>Recap Video - Rawly Moments Only</b>
             <p className="small" style={{ marginTop: 6 }}>
@@ -2923,6 +3114,21 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
             showToast={showToast}
             db={db}
           />
+        </>
+      )}
+
+      {/* ✅ NEE WISH - PROFILE CAMPUS SEG */}
+      {seg === 'Campus' && (
+        <>
+          {campusPosts.length === 0 ? (
+            <p className="small center">No Campus posts yet. Capture lo Campus select chesi post chey — leka Home → Campus lo post chey.</p>
+          ) : campusPosts.map(cp => (
+            <div key={cp.id} className="card" style={{ marginTop: 10, background: '#141414' }}>
+              <div className="row-between"><b>{CAMPUS_ITEMS.find(c => c.id === cp.cat)?.title || cp.cat}</b><span className="small">{timeAgo(cp.createdAt)}</span></div>
+              <p style={{ marginTop: 8 }}>{cp.text}</p>
+              {cp.media && <img src={cp.media} alt="" style={{ width: '100%', borderRadius: 12, marginTop: 8 }} />}
+            </div>
+          ))}
         </>
       )}
     </>
@@ -3157,6 +3363,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
   const [showShare, setShowShare] = useState(false);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [showCampusShare, setShowCampusShare] = useState(false);
   const videoRef = useRef(null);
 
   const togglePlayPause = () => {
@@ -3168,6 +3375,15 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
       videoRef.current.pause();
       setPaused(true);
     }
+  };
+
+  const shareToCampus = async (campusId) => {
+    await push(ref(db, `campus/${campusId}`), {
+      text: p.caption || 'Shared from Feed', userId: p.userId, username: p.username,
+      media: p.media || '', createdAt: new Date().toISOString(), likes: 0, fromPostId: p.id
+    });
+    setShowCampusShare(false);
+    showToast('Campus lo Shared!', CAMPUS_ITEMS.find(c => c.id === campusId)?.title || '');
   };
 
   const u = U(p.userId);
@@ -3244,7 +3460,21 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
             <path d="M20 3 L11.5 14" />
           </svg>
         </button>
+
+        {/* ✅ NEE WISH - SHARE TO CAMPUS */}
+        <button className="act" onClick={() => setShowCampusShare(!showCampusShare)} style={{ fontSize: 22 }}>🏫</button>
       </div>
+
+      {showCampusShare && (
+        <div className="card" style={{ margin: '0 12px 10px', background: '#141414', border: '1px solid #292929' }}>
+          <b style={{ fontSize: 14 }}>Share to Campus</b>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+            {CAMPUS_ITEMS.map(c => (
+              <button key={c.id} className="pill" onClick={() => shareToCampus(c.id)}>{c.icon} {c.title}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="post-stats">
         <b><CommentsCount postId={p.id} db={db} /> comments</b>
@@ -3413,6 +3643,8 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                 <span className="small">{timeAgo(cur.createdAt)} ago</span>
               </div>
               <p style={{ marginTop: 8, textShadow: '0 1px 4px #000' }}>{cur.caption}</p>
+              {/* ✅ CAMPUS CLIP BADGE */}
+              {cur.campusId && <span style={{ background: '#fff', color: '#111', fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 99, display: 'inline-block', marginTop: 6 }}>🏫 {CAMPUS_ITEMS.find(c => c.id === cur.campusId)?.title || 'Campus'}</span>}
 
               {commentsOpenId === cur.id && (
                 <div className="card" style={{ marginTop: 10, maxHeight: 220, overflowY: 'auto' }}>
@@ -3454,7 +3686,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
           <p>No moments yet</p>
           <p className="small">Photo / Clip / Story post chesi - Recap vasthundi.</p>
         </div>
-    ) : (
+         ) : (
         dates.map(key => {
           const recap = getRecapFor(user.uid, key);
           const { label, tag } = formatRecapDate(key);
@@ -3521,7 +3753,9 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
 }
 
 async function exportRecapVideo(moments, opts, onProgress) {
-  const { durationPer = 3, title = 'My RAWLY Day' } = opts || {};
+  const { durationPer = 3, title = 'My RAWLY Day', campusTitle = '', campusId = '' } = opts || {};
+  // ✅ NEE WISH - CAMPUS EXPORT - Campus nunchi export chesthe badge vasthundi
+  const campusLabel = campusTitle || (campusId ? (CAMPUS_ITEMS.find(c => c.id === campusId)?.title || campusId) : '');
   const c = document.createElement('canvas');
   c.width = 720;
   c.height = 1280;
@@ -3579,6 +3813,18 @@ async function exportRecapVideo(moments, opts, onProgress) {
       const w = mw * scale;
       const h = mh * scale;
       ctx.drawImage(media, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    }
+
+    // ✅ NEE WISH - CAMPUS BADGE - TOP LO
+    if (campusLabel) {
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.roundRect(40, 40, 280, 54, 27);
+      ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.font = 'bold 26px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('🏫 ' + campusLabel.slice(0, 18), 58, 76);
     }
 
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
