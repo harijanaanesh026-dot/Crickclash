@@ -176,9 +176,7 @@ input[type="time"] { width: auto; padding: 8px; }
 .chat-bottom-nav span { cursor: pointer; padding: 6px 8px; border-radius: 99px; }
 .chat-bottom-nav span:active { background: #1a1a1a; color: #fff; }
 
-/* ============================================================ */
-/* ✅ NEE WISH OKATE - CAMPUS SECTION CSS - Idhi Okkate Add */
-/* ============================================================ */
+/* ✅ NEE WISH OKATE - CAMPUS SECTION CSS */
 .campus-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 14px 14px; }
 .campus-card { background: #141414; border: 1px solid #292929; border-radius: 20px; padding: 14px; cursor: pointer; }
 .campus-card:active { transform: scale(.97); }
@@ -191,4 +189,4 @@ input[type="time"] { width: auto; padding: 8px; }
 .campus-post { background: #141414; border: 1px solid #222; border-radius: 16px; padding: 14px; margin-top: 10px; }
 .campus-badge { background: #fff; color: #111; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 99px; display: inline-block; }
 .campus-chip { background: #1a1a1a; border: 1px solid #292929; color: #fff; padding: 8px 12px; border-radius: 99px; font-size: 13px; cursor: pointer; }
-.campus-chip.on { background: #fff; color: #111; font-weight: 700;
+.campus-chip.on { background: #fff; color: #111; font-weight: 700; }
