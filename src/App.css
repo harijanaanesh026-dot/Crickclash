@@ -170,3 +170,19 @@ input[type="time"] { width: auto; padding: 8px; }
 .drop-item { background: #141414; border: 1px solid #292929; border-radius: 16px; padding: 14px; margin-top: 10px; cursor: pointer; }
 .drop-item:active { background: #1a1a1a; }
 .drop-badge { background: #fff; color: #111; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 99px; display: inline-block; }
+
+/* ============================================================ */
+/* ✅ REAL REACTION BAR — POST + CLIPS */
+/* ============================================================ */
+.act { transition: transform .15s ease; }
+.act:active { transform: scale(1.35); }
+.actions { align-items: flex-start; }
+@keyframes pickerUp { from { opacity: 0; transform: translateY(10px) scale(.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes burstUp { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); } 30% { opacity: 1; transform: translate(-50%, -6px) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -30px) scale(1); } }
+.reaction-picker { animation: pickerUp .2s ease both; }
+.reaction-burst { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 26px; animation: burstUp .7s ease both; pointer-events: none; }
+.clips-double-heart { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 4; }
+.clips-double-heart span { font-size: 110px; animation: burstUp .8s ease both; }
+.realmoji-cam-circle { width: 200px; height: 200px; border-radius: 50%; overflow: hidden; margin: 14px auto; background: #111; border: 3px solid #ffc247; }
+.realmoji-cam-circle video { width: 100%; height: 100%; object-fit: cover; }
+.reaction-badge { position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,.7); font-size: 11px; padding: 2px 6px; border-radius: 99px; }
