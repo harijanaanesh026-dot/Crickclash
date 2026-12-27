@@ -2934,7 +2934,6 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
 }
 
 function ReactionBar({ postId, user, db, side }) {
-  const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
   const [showPicker, setShowPicker] = useState(false);
   const [showCam, setShowCam] = useState(false);
@@ -2946,35 +2945,19 @@ function ReactionBar({ postId, user, db, side }) {
   const isRight = side === 'right';
 
   useEffect(() => {
-    const off1 = onValue(ref(db, `posts/${postId}/reactions`), s => {
-      setReactions(s.val() || {});
-    });
-    const off2 = onValue(ref(db, `posts/${postId}/realmojis`), s => {
+    const off = onValue(ref(db, `posts/${postId}/realmojis`), s => {
       setRealmojis(s.val() || {});
     });
-    return () => {
-      off1();
-      off2();
-    };
+    return () => off();
   }, [postId, db]);
 
-  const myReaction = reactions[user?.uid];
   const myRealmoji = realmojis[user?.uid];
 
   const counts = {};
-  Object.values(reactions).forEach(e => {
-    counts[e] = (counts[e] || 0) + 1;
+  Object.values(realmojis).forEach(r => {
+    counts[r.emoji] = (counts[r.emoji] || 0) + 1;
   });
   const top3 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
-
-  const react = async (emoji) => {
-    if (myReaction === emoji) {
-      await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: null });
-    } else {
-      await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: emoji });
-    }
-    setShowPicker(false);
-  };
 
   const openRealmojiCam = async (emoji) => {
     setPickEmoji(emoji);
@@ -3022,37 +3005,37 @@ function ReactionBar({ postId, user, db, side }) {
       userId: user.uid,
       createdAt: new Date().toISOString()
     });
-    await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: pickEmoji });
     closeCam();
   };
 
   const deleteRealmoji = async () => {
+    if (!window.confirm('RealMoji delete cheyala?')) return;
     await remove(ref(db, `posts/${postId}/realmojis/${user.uid}`));
-    await update(ref(db, `posts/${postId}/reactions`), { [user.uid]: null });
   };
 
   return (
     <div style={{ position: 'relative' }}>
       <button
         className="act"
-        onClick={() => setShowPicker(!showPicker)}
+        onClick={() => {
+          if (myRealmoji) deleteRealmoji();
+          else setShowPicker(!showPicker);
+        }}
         style={{ fontSize: 26, padding: 0, background: 'transparent', border: 'none' }}
       >
         {myRealmoji ? (
           <img
             src={myRealmoji.image}
             alt=""
-            style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ffc247' }}
+            style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff' }}
           />
-        ) : (
-          myReaction || '🤍'
-        )}
+        ) : '🤍'}
       </button>
 
       {top3.length > 0 && (
         <div style={{ display: 'flex', gap: 2, marginTop: 2, justifyContent: isRight ? 'flex-end' : 'flex-start' }}>
           {top3.map(([e, c]) => (
-            <span key={e} style={{ fontSize: 12, background: '#1a1a1a', padding: '2px 6px', borderRadius: 99 }}>
+            <span key={e} style={{ fontSize: 12, background: '#1c1c1e', padding: '2px 6px', borderRadius: 99 }}>
               {e} {c}
             </span>
           ))}
@@ -3089,41 +3072,29 @@ function ReactionBar({ postId, user, db, side }) {
             bottom: 45,
             left: isRight ? 'auto' : 0,
             right: isRight ? 0 : 'auto',
-            background: '#1a1a1a',
-            border: '1px solid #333',
+            background: '#1c1c1e',
+            border: '1px solid #2c2c2e',
             borderRadius: 20,
-            padding: '10px',
+            padding: '12px',
             zIndex: 20,
             width: 240,
             boxShadow: '0 8px 20px rgba(0,0,0,0.5)'
           }}
         >
-          <b style={{ fontSize: 12 }}>Normal Reaction</b>
-          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-            {EMOJIS.map(e => (
-              <span key={e} onClick={() => react(e)} style={{ fontSize: 26, cursor: 'pointer' }}>
-                {e}
-              </span>
-            ))}
-          </div>
-
-          <b style={{ fontSize: 12, display: 'block', marginTop: 12 }}>RealMoji - Face Selfie 📸</b>
-          <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
+          <b style={{ fontSize: 13 }}>RealMoji - Face Selfie 📸</b>
+          <p className="small" style={{ marginTop: 4 }}>Emoji choose chey - Nee face tho react avvu - BeReal laga!</p>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
             {EMOJIS.map(e => (
               <span
                 key={'rm-' + e}
                 onClick={() => openRealmojiCam(e)}
-                style={{ fontSize: 26, cursor: 'pointer', position: 'relative' }}
+                style={{ fontSize: 30, cursor: 'pointer', position: 'relative' }}
               >
                 {e}
                 <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 10 }}>📸</span>
               </span>
             ))}
           </div>
-
-          <p className="small" style={{ marginTop: 8 }}>
-            Emoji meedha click chey - Face Selfie - RealMoji avthundi!
-          </p>
         </div>
       )}
 
@@ -3131,10 +3102,10 @@ function ReactionBar({ postId, user, db, side }) {
         <div className="backdrop" onClick={closeCam}>
           <div className="sheet" onClick={e => e.stopPropagation()} style={{ textAlign: 'center' }}>
             <div className="handle" />
-            <h3>RealMoji - {pickEmoji} - Face Pettu!</h3>
-            <p className="small">{pickEmoji} - La - Face Expression - Pettuko!</p>
+            <h3>RealMoji - {pickEmoji}</h3>
+            <p className="small">{pickEmoji} la Face Expression pettu!</p>
 
-            <div style={{ width: 200, height: 200, borderRadius: '50%', overflow: 'hidden', margin: '14px auto', background: '#111', border: '3px solid #ffc247' }}>
+            <div style={{ width: 200, height: 200, borderRadius: '50%', overflow: 'hidden', margin: '14px auto', background: '#111', border: '3px solid #fff' }}>
               <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
 
@@ -3144,7 +3115,7 @@ function ReactionBar({ postId, user, db, side }) {
               <button className="pill" style={{ flex: 1 }} onClick={closeCam}>
                 Cancel
               </button>
-              <button className="pill" style={{ flex: 1, background: '#ffc247', color: '#111' }} onClick={captureRealmoji}>
+              <button className="pill" style={{ flex: 1, background: '#fff', color: '#000' }} onClick={captureRealmoji}>
                 📸 Capture RealMoji
               </button>
             </div>
@@ -3181,7 +3152,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
     <article className="post">
       <div className="post-head">
         <div className="row" style={{ flex: 1, cursor: 'pointer' }} onClick={() => setProfileOpen(true)}>
-          <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }}>
+          <div className="av" style={{ background: '#1c1c1e' }}>
             {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
           </div>
           <div>
@@ -3192,7 +3163,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
         <button className="iconbtn" onClick={onOpenMenu}>...</button>
       </div>
 
-      <div className="media" style={{ background: hue(p.hue || 20), position: 'relative' }}>
+      <div className="media" style={{ background: '#1c1c1e', position: 'relative' }}>
         {isVideo ? (
           <>
             <video
@@ -3225,7 +3196,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
         ) : isImgUrl(p.media) ? (
           <img src={p.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
-          <div style={{ width: '100%', height: '100%', background: hue(p.hue || 20) }} />
+          <div style={{ width: '100%', height: '100%', background: '#1c1c1e' }} />
         )}
         <div className="media-cap">{p.caption}</div>
       </div>
@@ -3237,7 +3208,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" />
           </svg>
-          <span style={{ position: 'absolute', top: -6, right: -8, background: '#ffc247', color: '#111', fontSize: 11, fontWeight: 800, minWidth: 18, height: 18, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>
+          <span style={{ position: 'absolute', top: -6, right: -8, background: '#fff', color: '#000', fontSize: 11, fontWeight: 800, minWidth: 18, height: 18, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>
             <CommentsCount postId={p.id} db={db} />
           </span>
         </button>
@@ -3251,7 +3222,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu }) {
       </div>
 
       <div className="post-stats">
-        <b><CommentsCount postId={p.id} db={db} /> comments</b>
+        <b><CommentsCount postId={p.id} db={db} /> comments • {Object.keys(p.realmojis || {}).length} RealMojis</b>
       </div>
 
       {commentsOpen && (
@@ -3293,6 +3264,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const [shareId, setShareId] = useState(null);
   const [pausedId, setPausedId] = useState(null);
   const [muted, setMuted] = useState(true);
+  const [doubleTapHeart, setDoubleTapHeart] = useState(null);
   const videoRefs = useRef({});
 
   if (clips.length === 0) {
@@ -3307,7 +3279,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
           <p className="small">Capture lo Clip record chesi Post chey - Fake clips chupincham.</p>
           <button
             className="pill large"
-            style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff', padding: 14, marginTop: 14 }}
+            style={{ width: '100%', background: '#fff', color: '#000', padding: 14, marginTop: 14 }}
             onClick={() => setTab('capture')}
           >
             Record First Clip
@@ -3329,6 +3301,11 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
     }
   };
 
+  const handleDoubleTap = (id) => {
+    setDoubleTapHeart(id);
+    setTimeout(() => setDoubleTapHeart(null), 800);
+  };
+
   return (
     <div style={{ height: 'calc(100vh - 110px)', overflowY: 'scroll', scrollSnapType: 'y mandatory', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
       <div style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', justifyContent: 'center', padding: '10px 0', background: 'rgba(0,0,0,0.4)' }}>
@@ -3341,7 +3318,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
         return (
           <div
             key={cur.id}
-            style={{ height: 'calc(100vh - 130px)', scrollSnapAlign: 'start', position: 'relative', background: hue(cur.hue || 210), overflow: 'hidden', marginBottom: 8, borderRadius: 16 }}
+            style={{ height: 'calc(100vh - 130px)', scrollSnapAlign: 'start', position: 'relative', background: '#000', overflow: 'hidden', marginBottom: 8, borderRadius: 16 }}
           >
             {isVid ? (
               <>
@@ -3357,6 +3334,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                   onContextMenu={e => e.preventDefault()}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   onClick={() => togglePlay(cur.id)}
+                  onDoubleClick={() => handleDoubleTap(cur.id)}
                 />
                 {pausedId === cur.id && (
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
@@ -3365,9 +3343,14 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                     </span>
                   </div>
                 )}
+                {doubleTapHeart === cur.id && (
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 4 }}>
+                    <span style={{ fontSize: 110, animation: 'burstUp .8s ease both' }}>❤️</span>
+                  </div>
+                )}
               </>
             ) : (
-              <div style={{ width: '100%', height: '100%', background: hue(cur.hue || 210) }} />
+              <div style={{ width: '100%', height: '100%', background: '#1c1c1e' }} onDoubleClick={() => handleDoubleTap(cur.id)} />
             )}
 
             <div style={{ position: 'absolute', right: 10, bottom: 110, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 3 }}>
@@ -3375,7 +3358,9 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                 <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: '50%', padding: 4 }}>
                   <ReactionBar postId={cur.id} user={user} db={db} side="right" />
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>React</span>
+                <span style={{ fontSize: 12, fontWeight: 700, textShadow: '0 1px 4px #000' }}>
+                  {Object.keys(cur.realmojis || {}).length} RealMojis
+                </span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
@@ -3410,7 +3395,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
 
             <div style={{ position: 'absolute', left: 12, right: 80, bottom: 12, zIndex: 3 }}>
               <div className="row">
-                <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>
+                <div className="av sm" style={{ background: '#1c1c1e' }}>
                   {(u.name || 'U')[0]}
                 </div>
                 <b style={{ textShadow: '0 1px 4px #000' }}>@{u.username}</b>
@@ -3419,7 +3404,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               <p style={{ marginTop: 8, textShadow: '0 1px 4px #000' }}>{cur.caption}</p>
 
               {commentsOpenId === cur.id && (
-                <div className="card" style={{ marginTop: 10, maxHeight: 220, overflowY: 'auto' }}>
+                <div style={{ marginTop: 10, maxHeight: 220, overflowY: 'auto', background: 'rgba(0,0,0,0.6)', borderRadius: 14, padding: 10 }}>
                   <NestedComments postId={cur.id} user={user} profile={profile} db={db} />
                 </div>
               )}
@@ -3454,17 +3439,17 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
       <p className="small" style={{ marginTop: 4 }}>Nee rawly moments - Day wise - Tap to view / Export</p>
 
       {dates.length === 0 ? (
-        <div className="card" style={{ textAlign: 'center', marginTop: 12 }}>
+        <div style={{ textAlign: 'center', marginTop: 12, padding: '14px 0' }}>
           <p>No moments yet</p>
           <p className="small">Photo / Clip / Story post chesi - Recap vasthundi.</p>
         </div>
-     ) : (
+      ) : (
         dates.map(key => {
           const recap = getRecapFor(user.uid, key);
           const { label, tag } = formatRecapDate(key);
           const isOpen = openDate === key;
           return (
-            <div key={key} className="card" style={{ marginTop: 10 }}>
+            <div key={key} style={{ marginTop: 10, padding: '14px 0', borderBottom: '1px solid #1c1c1e' }}>
               <div
                 className="row-between"
                 onClick={() => setOpenDate(isOpen ? null : key)}
@@ -3481,7 +3466,7 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
                 <div style={{ marginTop: 12 }}>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {recap.moments.map(m => (
-                      <div key={m.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', background: hue(m.hue) }}>
+                      <div key={m.id} style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', background: '#1c1c1e' }}>
                         {isImgUrl(m.media) ? (
                           <img src={m.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
@@ -3494,14 +3479,14 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
                   <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                     <button
                       className="pill"
-                      style={{ flex: 1, background: '#fff', color: '#111' }}
+                      style={{ flex: 1, background: '#fff', color: '#000' }}
                       onClick={() => setRecapView({ userId: user.uid, dateKey: key })}
                     >
                       View
                     </button>
                     <button
                       className="pill"
-                      style={{ flex: 1, background: '#ff5a8a', color: '#fff' }}
+                      style={{ flex: 1, background: '#fff', color: '#000' }}
                       onClick={async () => {
                         setExportingDate(key);
                         try {
@@ -3523,6 +3508,8 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
     </div>
 );
 }
+
+
 
 async function exportRecapVideo(moments, opts, onProgress) {
   const { durationPer = 3, title = 'My RAWLY Day' } = opts || {};
