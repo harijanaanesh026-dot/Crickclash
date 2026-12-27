@@ -2559,45 +2559,50 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, pinne
   };
   const u = U(p.userId);
   const isVideo = isVidUrl(p.media);
-  const isPinned = pinnedIds?.includes(p.id);
   return (
-    <article className="post">
-      <div className="post-head">
-        <div className="row" style={{ flex: 1, cursor: 'pointer' }} onClick={() => setProfileOpen(true)}>
-          <div className="av" style={{ background: '#1c1c1e' }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-          <div>
-            <b>{u.username} {isPinned ? '📌' : ''}</b>
-            <div className="small">{timeAgo(p.createdAt)} ago {isPinned ? '• Pinned' : ''}</div>
-          </div>
+    <article style={{ background: '#000', padding: '6px 12px 18px', borderBottom: '1px solid #111' }}>
+      {/* HEADER - BeReal Style */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0 10px' }}>
+        <div onClick={() => setProfileOpen(true)} style={{ width: 42, height: 42, borderRadius: '50%', overflow: 'hidden', background: '#222', flexShrink: 0 }}>
+          {u.photo ? <img src={u.photo} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 }}>{(u.name || 'U')[0]}</div>}
         </div>
-        <button className="iconbtn" onClick={onOpenMenu}>...</button>
-      </div>
-      <div style={{ position: 'relative' }} onClick={() => { if (isVideo) togglePlayPause(); }}>
-        <DualMedia item={p} videoRef={videoRef} muted={muted} />
-        {isVideo && paused && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 4 }}>
-            <span style={{ background: 'rgba(0,0,0,0.6)', width: 70, height: 70, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30 }}>⏸</span>
+        <div style={{ flex: 1, cursor: 'pointer' }} onClick={() => setProfileOpen(true)}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <b style={{ fontSize: 16, fontWeight: 700 }}>{u.username}</b>
+            <span style={{ background: '#1DA1F2', color: '#fff', width: 17, height: 17, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11 }}>✓</span>
           </div>
-        )}
-        {isVideo && (
-          <button onClick={(e) => { e.stopPropagation(); setMuted(!muted); }} style={{ position: 'absolute', bottom: 10, right: 10, background: 'rgba(0,0,0,0.6)', border: 'none', color: '#fff', width: 34, height: 34, borderRadius: '50%', fontSize: 16, zIndex: 5 }}>{muted ? '🔇' : '🔊'}</button>
-        )}
-        <div className="media-cap" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 4 }}>{p.caption}</div>
+          <div style={{ fontSize: 14, color: '#8e8e8e', marginTop: 1 }}>{new Date(p.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</div>
+        </div>
+        <button onClick={onOpenMenu} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 22, letterSpacing: 2 }}>...</button>
       </div>
-      <div className="actions">
-        <ReactionBar postId={p.id} user={user} db={db} side="left" />
-        <button className="act" onClick={() => setCommentsOpen(!commentsOpen)} style={{ position: 'relative' }}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.5 C6.5 3.5 2.5 7 2.5 11.3 C2.5 14 4 16.3 6.3 17.6 L5.2 20.5 L8.8 19.2 C9.9 19.6 10.9 19.8 12 19.8 C17.5 19.8 21.5 16.2 21.5 11.3 C21.5 7 17.5 3.5 12 3.5 Z" /></svg>
-          <span style={{ position: 'absolute', top: -6, right: -8, background: '#fff', color: '#000', fontSize: 11, fontWeight: 800, minWidth: 18, height: 18, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}><CommentsCount postId={p.id} db={db} /></span>
-        </button>
-        <button className="act" onClick={() => setShowShare(true)}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 L20 3 L15.5 21 L11.5 14 Z" /><path d="M20 3 L11.5 14" /></svg>
-        </button>
+
+      {/* CAPTION - Photo paina BOLD */}
+      <div style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25, padding: '0 0 12px', color: '#fff' }}>{p.caption}</div>
+
+      {/* PHOTO - BeReal Exact */}
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '3/4', borderRadius: 22, overflow: 'hidden', background: '#111' }} onClick={() => { if (isVideo) togglePlayPause(); }}>
+        <DualMedia item={p} videoRef={videoRef} muted={muted} style={{ width: '100%', height: '100%', aspectRatio: 'auto', borderRadius: 0 }} />
+        {isVideo && paused && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ background: 'rgba(0,0,0,0.6)', width: 70, height: 70, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>⏸</span></div>}
+        
+        {/* RIGHT BOTTOM ICONS - BeReal la */}
+        <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', zIndex: 6 }}>
+          <button onClick={(e) => { e.stopPropagation(); setShowShare(true); }} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 28, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.8))' }}>➤</button>
+          <button onClick={(e) => { e.stopPropagation(); setCommentsOpen(!commentsOpen); }} style={{ background: '#fff', border: 'none', width: 38, height: 34, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 900, color: '#000', position: 'relative' }}>
+            <span style={{ position: 'absolute', bottom: -5, left: 8, width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: '5px solid #fff' }} />
+            <CommentsCount postId={p.id} db={db} />+
+          </button>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', width: 38, height: 38, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>😊</div>
+        </div>
       </div>
-      <div className="post-stats"><b><CommentsCount postId={p.id} db={db} /> comments • {Object.keys(p.realmojis || {}).length} RealMojis</b></div>
-      {commentsOpen && (<div style={{ padding: '0 12px 14px' }}><NestedComments postId={p.id} user={user} profile={profile} db={db} /></div>)}
-      {profileOpen && (<UserProfileSheet userId={p.userId} U={U} posts={posts} onClose={() => setProfileOpen(false)} user={user} profile={profile} showToast={showToast} />)}
-      {showShare && (<ShareSheet item={p} type={p.type === 'REEL' || p.type === 'reel' ? 'clip' : 'photo'} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />)}
+
+      {/* VIEW COMMENTS */}
+      <div onClick={() => setCommentsOpen(!commentsOpen)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 0 0', color: '#8e8e8e', fontSize: 16, cursor: 'pointer' }}>
+        <span style={{ fontSize: 20 }}>💬</span> View all <CommentsCount postId={p.id} db={db} /> comments
+      </div>
+
+      {commentsOpen && <div style={{ paddingTop: 10 }}><NestedComments postId={p.id} user={user} profile={profile} db={db} /></div>}
+      {profileOpen && <UserProfileSheet userId={p.userId} U={U} posts={posts} onClose={() => setProfileOpen(false)} user={user} profile={profile} showToast={showToast} />}
+      {showShare && <ShareSheet item={p} type={p.type === 'REEL' ? 'clip' : 'photo'} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
     </article>
   );
 }
