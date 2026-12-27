@@ -1386,3 +1386,5 @@ function ProfileRecapSingle({ user, profile, getRecapFor, getAllRecapDates, form
   const blob = await done;
   return blob;
 }
+
+export default App;
