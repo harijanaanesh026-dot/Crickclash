@@ -137,3 +137,43 @@ input[type="time"] { width: auto; padding: 8px; }
 @keyframes sheetUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (max-width: 380px) { .app { padding-bottom: 80px; } .tagline { font-size: 26px; } }
+
+/* --- BEREAL REAL LOOK OVERRIDE --- */
+body { background: #000 !important; font-family: Arial, Helvetica, sans-serif !important; }
+
+.post { border-bottom: 1px solid #222 !important; padding-bottom: 6px !important; }
+
+.media {
+  aspect-ratio: 3/4 !important;
+  border-radius: 0px !important;
+  margin: 0px !important;
+}
+
+.media img, .media video {
+  object-fit: cover !important;
+  border-radius: 0px !important;
+}
+
+.dual-front {
+  top: 12px !important;
+  left: 12px !important;
+  width: 110px !important;
+  height: 145px !important;
+  border-radius: 10px !important;
+  border: 2px solid #fff !important;
+  box-shadow: 0px 4px 15px rgba(0,0,0,0.7) !important;
+}
+
+.media-cap {
+  position: static !important;
+  background: #000 !important;
+  padding: 10px 14px !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+
+.post-head { padding: 10px 14px 8px !important; }
+.post-head b { font-size: 15px !important; font-weight: 700 !important; }
+
+.actions { padding: 2px 10px !important; }
+.bnav { border-radius: 0px !important; border-top: 1px solid #222 !important; background: #000 !important; }
