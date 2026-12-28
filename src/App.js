@@ -57,17 +57,10 @@ function randomTimeInWindow(uid, dateKey, type, from, to) {
 const MUSIC_CATEGORIES = ['All', 'Mass', 'Love', 'Chill', 'Sad', 'Party', 'Devotional', 'LoFi', 'Trending'];
 const MUSIC_TRACKS = [
   { id: 'mass1', name: 'Mass Beat - Entry', artist: 'RAWLY Beats', cat: 'Mass', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-  { id: 'mass2', name: 'Power Intro', artist: 'RAWLY Beats', cat: 'Mass', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
-  { id: 'mass3', name: 'Hero Entry BGM', artist: 'RAWLY Beats', cat: 'Mass', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
   { id: 'love1', name: 'Love Feel - Soft', artist: 'RAWLY Beats', cat: 'Love', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' },
-  { id: 'love2', name: 'Nee Kosam', artist: 'RAWLY Beats', cat: 'Love', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3' },
-  { id: 'love3', name: 'Heart Beat', artist: 'RAWLY Beats', cat: 'Love', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3' },
   { id: 'chill1', name: 'Chill Evening', artist: 'RAWLY Beats', cat: 'Chill', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3' },
-  { id: 'chill2', name: 'Good Vibes', artist: 'RAWLY Beats', cat: 'Chill', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' },
   { id: 'sad1', name: 'Emotional Piano', artist: 'RAWLY Beats', cat: 'Sad', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3' },
   { id: 'party1', name: 'Party Night', artist: 'RAWLY Beats', cat: 'Party', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3' },
-  { id: 'dev1', name: 'Devotional Calm', artist: 'RAWLY Beats', cat: 'Devotional', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-11.mp3' },
-  { id: 'lofi1', name: 'LoFi Study', artist: 'RAWLY Beats', cat: 'LoFi', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3' },
   { id: 'trend1', name: 'Trending Reel Beat', artist: 'RAWLY Beats', cat: 'Trending', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3' },
   { id: 'none', name: 'No Music', artist: 'Original Sound', cat: 'All', url: '' },
 ];
@@ -165,6 +158,11 @@ function RealReactionsLeft({ postId, db, user, isStory, storyId }) {
       )}
     </>
   );
+}
+
+// ===== FIX — RealReactionSheet not defined error raakunda — Alias =====
+function RealReactionSheet(props) {
+  return <RealReactionsLeft {...props} />;
 }
 
 function RawlyLogo({ size }) {
@@ -733,7 +731,7 @@ function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast 
   );
 }
 
-// ===== StoryViewer — WISHES =====
+// ===== StoryViewer — LEFT Count matrame, RIGHT Count ledu =====
 function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, profile, db }) {
   const s = stories[idx];
   const [showShareStory, setShowShareStory] = useState(false);
@@ -775,12 +773,10 @@ function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, pro
         {s.frontMedia && <div className="bereal-pip">{isVidUrl(s.frontMedia) ? <video src={s.frontMedia} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={s.frontMedia} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
         {locSticker && <div style={{ position: 'absolute', bottom: 90, left: 12, background: 'rgba(0,0,0,.6)', padding: '6px 12px', borderRadius: 99, fontSize: 13 }}>📍 {locSticker}</div>}
 
-        {/* LEFT BOTTOM — Count ikkade matrame */}
         <div style={{ position: 'absolute', left: 12, bottom: 20, zIndex: 10 }} onClick={e => e.stopPropagation()}>
           <RealReactionsLeft postId={s.id} db={db} user={user} isStory={true} storyId={s.id} />
         </div>
 
-        {/* RIGHT: 😊 → 💬 → ↗ — Count ledu */}
         <div style={{ position: 'absolute', right: 12, bottom: 20, display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', zIndex: 10 }} onClick={e => e.stopPropagation()}>
           <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ReactionBar postId={s.id} user={user} db={db} side="right" isStory={true} storyId={s.id} />
@@ -964,337 +960,158 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
 );
 }
 
+// ===== DiscoverTab — OKKASARI matrame =====
 function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('All');
-  const [friends, setFriends] = useState([]);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [showFriends, setShowFriends] = useState(false);
-  const [activeSheet, setActiveSheet] = useState(null);
-  const [selectedPost, setSelectedPost] = useState(null);
   const [showShare, setShowShare] = useState(null);
-  const [showReactions, setShowReactions] = useState(null);
-
-  useEffect(() => {
-    return onValue(ref(db, 'friend_requests'), s => {
-      const v = s.val() || {};
-      const acc = Object.values(v).filter(r => r.status === 'accepted' && (r.fromId === user.uid || r.toId === user.uid));
-      setFriends(acc.map(r => (r.fromId === user.uid ? r.toId : r.fromId)));
-    });
-  }, [db, user.uid]);
 
   const filtered = posts.filter(p => {
-    const u = U(p.userId);
-    if (filter === 'Friends' && !friends.includes(p.userId) && p.userId !== user.uid) return false;
-    if (filter === 'Photos' && !['REAL', 'photo'].includes(p.type)) return false;
-    if (filter === 'Clips' && !['REEL', 'reel'].includes(p.type)) return false;
-    if (q.trim()) { const s = (p.caption || '') + ' ' + (u.name || '') + ' ' + (u.username || ''); if (!s.toLowerCase().includes(q.toLowerCase())) return false; }
+    if (filter === 'Photos' && !(p.type === 'REAL' || p.type === 'photo')) return false;
+    if (filter === 'Clips' && !(p.type === 'REEL' || p.type === 'reel' || p.type === 'CLIP')) return false;
+    if (q && !((p.caption || '').toLowerCase().includes(q.toLowerCase()) || (p.username || '').toLowerCase().includes(q.toLowerCase()))) return false;
     return true;
   });
 
-  const categories = [
-    { id: 'All', icon: '🏠', label: 'All' },
-    { id: 'Friends', icon: '👥', label: 'Friends' },
-    { id: 'Photos', icon: '📸', label: 'Photos' },
-    { id: 'Clips', icon: '🎬', label: 'Clips' },
-  ];
-
-  if (selectedUser) return <UserProfileSheet userId={selectedUser} U={U} posts={posts} onClose={() => setSelectedUser(null)} user={user} profile={profile} showToast={showToast} />;
-
   return (
     <div>
-      <div className="topbar"><b style={{ fontSize: 26 }}>Discover</b><button className="iconbtn" onClick={() => setTab('friends')}>👥</button></div>
-      <div style={{ position: 'relative', margin: '6px 0 14px' }}>
-        <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#888', fontSize: 18 }}>🔍</span>
-        <input placeholder="Search posts, users..." value={q} onChange={e => setQ(e.target.value)} style={{ paddingLeft: 42, background: '#111', border: '1px solid #222' }} />
+      <div className="row-between" style={{ padding: '12px 0' }}>
+        <b style={{ fontSize: 24 }}>Discover</b>
+        <button className="iconbtn" onClick={() => setTab('home')}>X</button>
       </div>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-        {categories.map(c => (
-          <button key={c.id} className={`chip ${filter === c.id ? 'on' : ''}`} onClick={() => setFilter(c.id)}>{c.icon} {c.label}</button>
+      <input placeholder="🔍 Search posts, people, captions..." value={q} onChange={e => setQ(e.target.value)} />
+      <div className="chiprow" style={{ marginTop: 12 }}>
+        {['All', 'Photos', 'Clips'].map(f => (
+          <button key={f} className={`chip ${filter === f ? 'on' : ''}`} onClick={() => setFilter(f)}>{f}</button>
         ))}
       </div>
-
       {filtered.length === 0 ? (
-        <div className="center" style={{ marginTop: 30 }}><div style={{ fontSize: 52 }}>🔍</div><h2>No Results Found</h2><p className="small">Search vere name tho try chey.</p></div>
+        <div className="center" style={{ padding: 30 }}><div style={{ fontSize: 50 }}>🔍</div><h3 style={{ marginTop: 10 }}>Nothing Found</h3><p className="small">Search vere word tho try chey.</p></div>
       ) : (
         <div className="grid3">
-          {filtered.map(p => {
-            const u = U(p.userId);
-            return (
-              <div key={p.id} className="cell" onClick={() => setSelectedPost(p)}>
-                <DualMedia p={p} style={{ width: '100%', height: '100%', borderRadius: 0 }} />
-                {['REEL', 'reel'].includes(p.type) && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22 }}>▶</span>}
-                <div style={{ position: 'absolute', bottom: 4, left: 4, display: 'flex', alignItems: 'center', gap: 4, zIndex: 5 }}>
-                  <div className="av" style={{ width: 22, height: 22, fontSize: 9, background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}</div>
-                  <span style={{ fontSize: 10, fontWeight: 700, textShadow: '0 1px 4px #000' }}>@{u.username}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {selectedPost && (
-        <div className="backdrop" onClick={() => setSelectedPost(null)}>
-          <div className="sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
-            <div className="handle" />
-            <div className="row-between" style={{ marginBottom: 12 }}>
-              <div className="row"><div className="av" style={{ background: `hsl(${U(selectedPost.userId).hue} 55% 42%)` }}>{(U(selectedPost.userId).name || 'U')[0]}</div><div><b>{U(selectedPost.userId).name}</b><div className="small">@{U(selectedPost.userId).username} • {timeAgo(selectedPost.createdAt)} ago</div></div></div>
-              <button className="iconbtn" onClick={() => setSelectedPost(null)}>X</button>
-            </div>
-            <div style={{ borderRadius: 16, overflow: 'hidden', aspectRatio: '1/1', position: 'relative' }}><DualMedia p={selectedPost} style={{ width: '100%', height: '100%' }} /></div>
-            {selectedPost.caption && <p style={{ marginTop: 12, fontSize: 16 }}>{selectedPost.caption}</p>}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <button className="pill" style={{ flex: 1, background: '#fff', color: '#111' }} onClick={() => setShowReactions(selectedPost)}>😊 Real React</button>
-              <button className="pill" style={{ flex: 1 }} onClick={() => setActiveSheet({ type: 'comments', postId: selectedPost.id })}>💬 Comments</button>
-              <button className="pill" style={{ flex: 1 }} onClick={() => setShowShare(selectedPost)}>↗ Share</button>
-            </div>
-            <button className="pill" style={{ width: '100%', marginTop: 10, background: '#1a1a1a' }} onClick={() => { setSelectedPost(null); setSelectedUser(selectedPost.userId); }}>View Profile →</button>
-          </div>
-        </div>
-      )}
-      {activeSheet?.type === 'comments' && (
-        <div className="backdrop" onClick={() => setActiveSheet(null)}>
-          <div className="sheet" onClick={e => e.stopPropagation()}><div className="handle" /><div className="row-between"><b>Comments</b><button className="iconbtn" onClick={() => setActiveSheet(null)}>X</button></div><NestedComments postId={activeSheet.postId} user={user} profile={profile} db={db} /></div>
-        </div>
-      )}
-      {showShare && <ShareSheet item={showShare} type={showShare.type === 'REEL' || showShare.type === 'reel' ? 'reel' : 'photo'} user={user} profile={profile} db={db} onClose={() => setShowShare(null)} showToast={showToast} />}
-      {showReactions && <RealReactionSheet item={showReactions} type="photo" user={user} profile={profile} db={db} onClose={() => setShowReactions(null)} showToast={showToast} />}
-    </div>
-  );
-}
-
-// ===== RecapViewer =====
-function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, profile, db, onExport, exportState }) {
-  const recap = getRecapFor(recapView.uid, recapView.dateKey);
-  const [selected, setSelected] = useState(null);
-  if (!recap.moments.length) return (
-    <div className="backdrop" onClick={onClose}><div className="sheet" onClick={e => e.stopPropagation()}><div className="handle" /><div className="center" style={{ padding: 20 }}><div style={{ fontSize: 52 }}>📅</div><h2>No Moments</h2><p className="small">Ee roju emi post cheyaledu.</p><button className="pill" style={{ marginTop: 14 }} onClick={onClose}>Close</button></div></div></div>
-  );
-  const p = profile || {};
-  return (
-    <div className="backdrop" onClick={onClose}>
-      <div className="sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
-        <div className="handle" />
-        <div className="row-between"><b style={{ fontSize: 18 }}>My RAWLY Day — {recapView.dateKey}</b><button className="iconbtn" onClick={onClose}>X</button></div>
-        <p className="small" style={{ marginTop: 6 }}>{recap.moments.length} moments • {recapView.uid === user.uid ? 'Nee day' : 'Friend day'}</p>
-        <div className="grid3" style={{ marginTop: 12 }}>
-          {recap.moments.map(m => (
-            <div key={m.id} className="cell" onClick={() => setSelected(m)}>
-              {isImgUrl(m.media) ? <img src={m.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                : isVidUrl(m.media) ? <video src={m.media} muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ background: hue(m.hue || 20), width: '100%', height: '100%' }} />}
-              {m.type === 'reel' && <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>▶</span>}
-              {m.frontMedia && <img src={m.frontMedia} alt="" style={{ position: 'absolute', top: 4, left: 4, width: 26, height: 34, objectFit: 'cover', borderRadius: 6, border: '2px solid #000' }} />}
-              <span style={{ position: 'absolute', bottom: 4, right: 4, fontSize: 9, background: 'rgba(0,0,0,.6)', padding: '2px 6px', borderRadius: 99 }}>{new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
+          {filtered.map(p => (
+            <div key={p.id} className="cell" onClick={() => setShowShare(p)}>
+              <DualMedia p={p} style={{ width: '100%', height: '100%', borderRadius: 0 }} />
+              {(p.type === 'REEL' || p.type === 'reel') && <span style={{ position: 'absolute', top: 6, right: 6, fontSize: 14 }}>🎬</span>}
             </div>
           ))}
         </div>
-        {exportState?.exporting ? <p className="small center" style={{ marginTop: 12 }}>Exporting... {exportState.progress}%</p> : exportState?.url ? (
-          <div className="card" style={{ marginTop: 12 }}><video src={exportState.url} controls style={{ width: '100%', borderRadius: 12 }} /><a href={exportState.url} download="rawly-recap.webm" style={{ display: 'block', textAlign: 'center', marginTop: 8, color: '#ffc247', fontWeight: 800 }}>⬇ Download Recap Video</a></div>
-        ) : null}
-        <button className="pill large" style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff', padding: 15, marginTop: 14 }} onClick={() => onExport(recap.moments)}>🎬 Export Recap Video</button>
-        <button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={onClose}>Close</button>
-      </div>
-      {selected && (
-        <div className="backdrop" onClick={() => setSelected(null)} style={{ zIndex: 120 }}>
-          <div className="sheet" onClick={e => e.stopPropagation()}><div className="handle" /><div style={{ borderRadius: 16, overflow: 'hidden', aspectRatio: '1/1' }}><DualMedia p={selected} style={{ width: '100%', height: '100%' }} /></div>{selected.caption && <p style={{ marginTop: 12 }}>{selected.caption}</p>}<button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={() => setSelected(null)}>Close</button></div>
-        </div>
       )}
+      {showShare && <ShareSheet item={showShare} type="photo" user={user} profile={profile} db={db} onClose={() => setShowShare(null)} showToast={showToast} />}
     </div>
   );
 }
 
-// ===== ShareSheet — Copy / WhatsApp / Instagram / X / Telegram / Save / Share =====
+// ===== ShareSheet — OKKASARI matrame =====
 function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
-  if (!item) return null;
-  const link = window.location.origin + (type === 'story' ? `/story/${item.id}` : `/post/${item.id}`);
-  const text = `${profile?.username || 'RAWLY'} — ${item.caption || 'Check this on RAWLY'} ${link}`;
+  const link = window.location.origin + '/' + (type === 'story' ? 'story/' : 'post/') + (item?.id || '');
+  const text = encodeURIComponent(`${item?.caption || 'Check this RAWLY moment!'} ${link}`);
+
   const doCopy = async () => {
-    try { await navigator.clipboard.writeText(link); setCopied(true); showToast('Link Copied!', link); setTimeout(() => setCopied(false), 2000); }
-    catch { window.prompt('Copy this link:', link); }
+    try { await navigator.clipboard.writeText(link); setCopied(true); showToast && showToast('Link Copied', ''); setTimeout(() => setCopied(false), 2000); } catch {}
   };
-  const doSave = () => {
-    setSaved(!saved);
-    if (!saved) { const arr = JSON.parse(localStorage.getItem('rawly_saved') || '[]'); if (!arr.includes(item.id)) localStorage.setItem('rawly_saved', JSON.stringify([...arr, item.id])); showToast('Saved!', 'Saved lo kanipisthundi'); }
-    else showToast('Unsaved', '');
-  };
-  const doNativeShare = async () => {
-    try { if (navigator.share) await navigator.share({ title: 'RAWLY', text, url: link }); else doCopy(); }
-    catch {}
-  };
-  const doOpen = (url) => window.open(url, '_blank', 'noopener,noreferrer');
+  const openShare = (url) => { window.open(url, '_blank'); };
+
   return (
-    <div className="backdrop" onClick={onClose} style={{ zIndex: 130 }}>
+    <div className="backdrop" onClick={onClose}>
       <div className="sheet" onClick={e => e.stopPropagation()}>
         <div className="handle" />
-        <div className="row-between"><b style={{ fontSize: 18 }}>Share {type === 'reel' ? 'Clip' : type === 'story' ? 'Story' : 'Photo'}</b><button className="iconbtn" onClick={onClose}>X</button></div>
-        {item.caption && <p className="small" style={{ marginTop: 8 }}>{item.caption}</p>}
+        <div className="row-between"><b style={{ fontSize: 18 }}>Share {type === 'story' ? 'Story' : type === 'reel' ? 'Clip' : 'Post'}</b><button className="iconbtn" onClick={onClose}>X</button></div>
         <div className="share-grid">
-          <button className="share-item" onClick={doCopy}><span>🔗</span>{copied ? 'Copied ✓' : 'Copy'}</button>
-          <button className="share-item" onClick={() => doOpen(`https://wa.me/?text=${encodeURIComponent(text)}`)}><span>💚</span>WhatsApp</button>
-          <button className="share-item" onClick={() => { doCopy(); doOpen('https://www.instagram.com/'); }}><span>📸</span>Instagram</button>
-          <button className="share-item" onClick={() => doOpen(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`)}><span>𝕏</span>X</button>
-          <button className="share-item" onClick={() => doOpen(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`)}><span>✈️</span>Telegram</button>
-          <button className="share-item" onClick={doSave}><span>{saved ? '🔖' : '📌'}</span>{saved ? 'Saved' : 'Save'}</button>
-          <button className="share-item" onClick={doNativeShare}><span>↗</span>Share</button>
-          <button className="share-item" onClick={onClose}><span>✕</span>Close</button>
+          <button className="share-item" onClick={doCopy}><span>🔗</span>{copied ? 'Copied!' : 'Copy'}</button>
+          <button className="share-item" onClick={() => openShare(`https://wa.me/?text=${text}`)}><span>💬</span>WhatsApp</button>
+          <button className="share-item" onClick={() => openShare(`https://www.instagram.com/`)}><span>📸</span>Instagram</button>
+          <button className="share-item" onClick={() => openShare(`https://twitter.com/intent/tweet?text=${text}`)}><span>𝕏</span>X</button>
+          <button className="share-item" onClick={() => openShare(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(item?.caption || '')}`)}><span>✈️</span>Telegram</button>
+          <button className="share-item" onClick={async () => {
+            const a = document.createElement('a');
+            if (isDataUrl(item?.media)) { a.href = item.media; a.download = `rawly-${item.id}.jpg`; a.click(); }
+            showToast && showToast('Saved!', 'Download ayindhi');
+          }}><span>⬇️</span>Save</button>
+          <button className="share-item" onClick={async () => {
+            try { if (navigator.share) await navigator.share({ title: 'RAWLY', text: item?.caption || '', url: link }); else doCopy(); } catch {}
+          }}><span>↗</span>Share</button>
+          <button className="share-item" onClick={onClose}><span>❌</span>Close</button>
         </div>
-        <div className="card" style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{link}</span><button className="pill" onClick={doCopy}>{copied ? 'Copied ✓' : 'Copy'}</button></div>
+        <div className="card" style={{ marginTop: 12 }}>
+          <p className="small">Link</p><p style={{ fontSize: 13, wordBreak: 'break-all' }}>{link}</p>
+        </div>
       </div>
     </div>
   );
 }
 
+// ===== ChatTab — OKKASARI matrame =====
 function ChatTab({ user, profile, allUsers, friends, db }) {
-  const [chats, setChats] = useState([]);
-  const [openChatId, setOpenChatId] = useState(null);
-  const [selectedUserId, setSelectedUserId] = useState(null);
-  const [search, setSearch] = useState('');
-  const [showNewChat, setShowNewChat] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [msgs, setMsgs] = useState([]);
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+
+  const chatId = (a, b) => [a, b].sort().join('_');
 
   useEffect(() => {
-    if (!user) return;
-    return onValue(ref(db, 'chats'), s => {
+    if (!selected) return;
+    return onValue(ref(db, `chats/${chatId(user.uid, selected.id)}`), s => {
       const v = s.val() || {};
-      const myChats = Object.entries(v).filter(([id, c]) => c.members?.includes(user.uid)).map(([id, c]) => ({ id, ...c }));
-      myChats.sort((a, b) => new Date(b.lastMessageAt || b.createdAt || 0) - new Date(a.lastMessageAt || a.createdAt || 0));
-      setChats(myChats);
+      setMsgs(Object.entries(v).map(([id, m]) => ({ id, ...m })).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)));
     });
-  }, [db, user]);
+  }, [selected, db, user.uid]);
 
-  const openChat = (id, otherId) => { setOpenChatId(id); setSelectedUserId(otherId); setShowNewChat(false); };
-  const startNewChat = async (otherId) => {
-    if (otherId === user.uid) { showToastMsg('Nee tho chat cheyalem'); return; }
-    try {
-      const ids = [user.uid, otherId].sort();
-      const snap = await get(ref(db, 'chats'));
-      const v = snap.val() || {};
-      const existing = Object.entries(v).find(([id, c]) => c.members && c.members.length === 2 && c.members.includes(user.uid) && c.members.includes(otherId));
-      if (existing) { openChat(existing[0], otherId); return; }
-      const newRef = push(ref(db, 'chats'));
-      await set(newRef, { members: ids, createdAt: new Date().toISOString(), lastMessage: '', lastMessageAt: new Date().toISOString() });
-      openChat(newRef.key, otherId);
-    } catch (e) { window.alert(e.message); }
+  const sendMsg = async () => {
+    if (!text.trim() || !selected) return;
+    await push(ref(db, `chats/${chatId(user.uid, selected.id)}`), {
+      fromId: user.uid, fromName: profile?.name || 'You', text: text.trim(), createdAt: new Date().toISOString()
+    });
+    setText('');
   };
-  const showToastMsg = (m) => { const t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#1a1a1a;padding:12px 18px;border-radius:12px;z-index:9999;color:#fff;font-size:14px;'; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); };
-  const otherIdOf = (c) => c.members?.find(m => m !== user.uid);
 
-  if (openChatId) {
-    const otherId = selectedUserId || otherIdOf(chats.find(c => c.id === openChatId) || {});
-    const other = allUsers.find(u => u.id === otherId) || { name: 'User', username: 'user', hue: 100 };
-    return <ChatRoom chatId={openChatId} other={other} otherId={otherId} user={user} profile={profile} db={db} onBack={() => setOpenChatId(null)} />;
+  const people = allUsers.filter(u => u.id !== user.uid && ((u.name || '').toLowerCase().includes(q.toLowerCase()) || (u.username || '').toLowerCase().includes(q.toLowerCase())));
+
+  if (selected) {
+    return (
+      <div>
+        <div className="row-between" style={{ padding: '12px 0' }}>
+          <div className="row">
+            <button className="iconbtn" onClick={() => setSelected(null)}>‹</button>
+            <div className="av sm" style={{ background: `hsl(${selected.hue} 55% 42%)` }}>{selected.photo ? <img src={selected.photo} alt="" /> : (selected.name || 'U')[0]}</div>
+            <div><b>{selected.name}</b><div className="small">@{selected.username} • {selected.online ? '🟢 Online' : 'Offline'}</div></div>
+          </div>
+          <button className="iconbtn">📞</button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minHeight: 320 }}>
+          {msgs.length === 0 ? <p className="small center" style={{ padding: 30 }}>No messages yet — Say Hi! 👋</p> : msgs.map(m => (
+            <div key={m.id} style={{ alignSelf: m.fromId === user.uid ? 'flex-end' : 'flex-start', background: m.fromId === user.uid ? '#ffc247' : '#1a1a1a', color: m.fromId === user.uid ? '#111' : '#fff', padding: '10px 14px', borderRadius: 18, maxWidth: '80%', fontSize: 15 }}>{m.text}<div className="small" style={{ color: m.fromId === user.uid ? '#555' : '#888', fontSize: 11 }}>{timeAgo(m.createdAt)} ago</div></div>
+          ))}
+        </div>
+        <div className="chat-input" style={{ position: 'sticky', bottom: 90, background: '#111', padding: 8, borderRadius: 99, marginTop: 12 }}>
+          <input placeholder="Message..." value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendMsg()} />
+          <button className="send" onClick={sendMsg}>➤</button>
+        </div>
+      </div>
+    );
   }
-
-  const filteredUsers = allUsers.filter(u => u.id !== user.uid && (!search.trim() || (u.name || '').toLowerCase().includes(search.toLowerCase()) || (u.username || '').toLowerCase().includes(search.toLowerCase())));
-  const filteredChats = chats.filter(c => { const oid = otherIdOf(c); const ou = allUsers.find(u => u.id === oid); return !search.trim() || (ou?.name || '').toLowerCase().includes(search.toLowerCase()) || (ou?.username || '').toLowerCase().includes(search.toLowerCase()); });
 
   return (
     <div>
-      <div className="topbar"><b style={{ fontSize: 26 }}>Chat</b><button className="iconbtn" onClick={() => setShowNewChat(!showNewChat)}>{showNewChat ? 'X' : '✏️'}</button></div>
-      <div style={{ position: 'relative', margin: '6px 0 14px' }}>
-        <span style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#888' }}>🔍</span>
-        <input placeholder="Search friends..." value={search} onChange={e => setSearch(e.target.value)} style={{ paddingLeft: 42, background: '#111', border: '1px solid #222' }} />
-      </div>
-      {showNewChat && (
-        <div className="card" style={{ marginBottom: 14 }}>
-          <b>New Chat — Friends</b>
-          {filteredUsers.length === 0 ? <p className="small" style={{ marginTop: 8 }}>Friends leru. Friends tab lo add chey.</p> : filteredUsers.slice(0, 10).map(u => (
-            <div key={u.id} className="row-between" style={{ marginTop: 10 }}>
-              <div className="row"><div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small">@{u.username}</div></div></div>
-              <button className="pill" onClick={() => startNewChat(u.id)}>Chat →</button>
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="section-caption">Chats</div>
-      {filteredChats.length === 0 ? (
-        <div className="center" style={{ padding: '30px 0' }}><div style={{ fontSize: 52 }}>💬</div><h2 style={{ marginTop: 10 }}>No Chats Yet</h2><p className="small">Friends tho chat start chey.</p><button className="pill" style={{ marginTop: 12 }} onClick={() => setShowNewChat(true)}>Start New Chat</button></div>
-      ) : filteredChats.map(c => {
-        const oid = otherIdOf(c);
-        const ou = allUsers.find(u => u.id === oid) || { name: 'User', username: 'user', hue: 100 };
-        return (
-          <div key={c.id} className="card row-between" style={{ marginTop: 8 }} onClick={() => openChat(c.id, oid)}>
-            <div className="row"><div className="av" style={{ background: `hsl(${ou.hue} 55% 42%)` }}>{ou.photo ? <img src={ou.photo} alt="" /> : (ou.name || 'U')[0]}</div><div><b>{ou.name}</b><div className="small">@{ou.username} • {c.lastMessage ? c.lastMessage.slice(0, 30) : 'Say hi 👋'}</div></div></div>
-            <span>›</span>
+      <div className="row-between" style={{ padding: '12px 0' }}><b style={{ fontSize: 24 }}>Chat</b><span className="small">{friends.length} friends</span></div>
+      <input placeholder="🔍 Search chat..." value={q} onChange={e => setQ(e.target.value)} />
+      <p style={{ margin: '14px 0 8px' }}><b>Friends — Tap to Chat</b></p>
+      {people.length === 0 ? <p className="small">Evaru leru — Friends Tab lo Add chey.</p> : people.map(u => (
+        <div key={u.id} className="card row-between" style={{ marginBottom: 8 }} onClick={() => setSelected(u)}>
+          <div className="row">
+            <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
+            <div><b>{u.name}</b><div className="small">@{u.username} {friends.includes(u.id) ? '• Friend' : ''}</div></div>
           </div>
-        );
-      })}
+          <span>›</span>
+        </div>
+      ))}
     </div>
   );
 }
 
-function ChatRoom({ chatId, other, otherId, user, profile, db, onBack }) {
-  const [messages, setMessages] = useState([]);
-  const [text, setText] = useState('');
-  const [img, setImg] = useState(null);
-  const [otherTyping, setOtherTyping] = useState(false);
-  const endRef = useRef(null);
-
-  useEffect(() => {
-    return onValue(ref(db, `chats/${chatId}/messages`), s => {
-      const v = s.val() || {};
-      setMessages(Object.entries(v).map(([id, m]) => ({ id, ...m })).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)));
-    });
-  }, [chatId, db]);
-
-  useEffect(() => {
-    return onValue(ref(db, `chats/${chatId}/typing/${otherId}`), s => setOtherTyping(!!s.val()));
-  }, [chatId, db, otherId]);
-
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, otherTyping]);
-
-  const send = async () => {
-    if (!text.trim() && !img) return;
-    const payload = { senderId: user.uid, senderName: profile?.name || 'You', text: text.trim(), image: img || '', createdAt: new Date().toISOString() };
-    await push(ref(db, `chats/${chatId}/messages`), payload);
-    await update(ref(db, `chats/${chatId}`), { lastMessage: text.trim() || '📷 Photo', lastMessageAt: new Date().toISOString() });
-    await set(ref(db, `chats/${chatId}/typing/${user.uid}`), false);
-    setText(''); setImg(null);
-  };
-
-  const onTyping = async (val) => {
-    setText(val);
-    await set(ref(db, `chats/${chatId}/typing/${user.uid}`), !!val.trim());
-  };
-
-  const onImg = (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => setImg(r.result);
-    r.readAsDataURL(f);
-  };
-
-  return (
-    <div style={{ paddingBottom: 20 }}>
-      <div className="topbar"><button className="iconbtn" onClick={onBack}>‹</button><div className="row"><div className="av sm" style={{ background: `hsl(${other.hue} 55% 42%)` }}>{other.photo ? <img src={other.photo} alt="" /> : (other.name || 'U')[0]}</div><div><b>{other.name}</b><div className="small">@{other.username}</div></div></div><button className="iconbtn">📞</button></div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 320 }}>
-        {messages.length === 0 ? <p className="small center" style={{ marginTop: 40 }}>No messages yet — Say hi 👋</p> : messages.map(m => {
-          const mine = m.senderId === user.uid;
-          return (
-            <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '78%', background: mine ? '#fff' : '#1a1a1a', color: mine ? '#111' : '#fff', padding: '10px 14px', borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6 }}>
-              {m.image && <img src={m.image} alt="" style={{ width: '100%', borderRadius: 12, marginBottom: 6 }} />}
-              {m.text && <div style={{ fontSize: 15 }}>{m.text}</div>}
-              <div style={{ fontSize: 10, opacity: .6, marginTop: 4, textAlign: 'right' }}>{new Date(m.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>
-            </div>
-          );
-        })}
-        {otherTyping && <div style={{ alignSelf: 'flex-start', background: '#1a1a1a', padding: '10px 14px', borderRadius: 18, fontSize: 14 }}>Typing...</div>}
-        <div ref={endRef} />
-      </div>
-      {img && <div style={{ position: 'relative', marginTop: 12, width: 120 }}><img src={img} alt="" style={{ width: 120, borderRadius: 12 }} /><button className="iconbtn" style={{ position: 'absolute', top: -8, right: -8 }} onClick={() => setImg(null)}>X</button></div>}
-      <div className="chat-input" style={{ marginTop: 14, background: '#111', borderRadius: 99, padding: '4px 4px 4px 14px' }}>
-        <label style={{ fontSize: 20, cursor: 'pointer' }}>📷<input type="file" accept="image/*" hidden onChange={onImg} /></label>
-        <input placeholder="Message..." value={text} onChange={e => onTyping(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} style={{ background: 'transparent', padding: '10px 0' }} />
-        <button className="send" onClick={send}>➤</button>
-      </div>
-    </div>
-);
-}
-
-// ===== ReactionBar — RIGHT SIDE — Count LEHU, Button matrame =====
+// ===== ReactionBar — RIGHT SIDE — Count LEHU =====
 function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
@@ -1311,7 +1128,6 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
 
   const myReaction = reactions[user?.uid];
   const myRealmoji = realmojis[user?.uid];
-  // ❌ top3 / counts — THEESESAM — RIGHT lo count vaddu
 
   const doEmoji = async (e) => {
     await set(ref(db, `${basePath}/reactions/${user.uid}`), e);
@@ -1371,9 +1187,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, saved
   const [showComments, setShowComments] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showUser, setShowUser] = useState(false);
-  const [imgError, setImgError] = useState(false);
   const u = U(p.userId);
-  const isMine = p.userId === user.uid;
   const saved = savedIds?.includes(p.id);
 
   useEffect(() => { onView(p.id); }, []);
@@ -1392,20 +1206,13 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, saved
       </div>
 
       <div className="media" style={{ position: 'relative' }}>
-        {!imgError ? (
-          <DualMedia p={p} />
-        ) : (
-          <div style={{ width: '100%', height: '100%', background: hue(p.hue || 20), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>📸</div>
-        )}
-        {/* Caption — Media paina */}
+        <DualMedia p={p} />
         {p.caption && <div className="media-cap">{p.caption}</div>}
 
-        {/* LEFT BOTTOM — Real Reactions + Count — OKKATE */}
         <div style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 10 }}>
           <RealReactionsLeft postId={p.id} db={db} user={user} />
         </div>
 
-        {/* RIGHT — 😊 → 💬 → ↗ — Count ledu */}
         <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
           <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ReactionBar postId={p.id} user={user} db={db} side="right" />
@@ -1461,22 +1268,18 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
         <div style={{ position: 'relative', width: '100%', aspectRatio: '9/16', background: '#111', borderRadius: 20, overflow: 'hidden' }}>
           <DualMedia p={clip} style={{ width: '100%', height: '100%', borderRadius: 0 }} />
 
-          {/* Top — User */}
           <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 10, zIndex: 10 }}>
             <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
             <div style={{ flex: 1 }}><b style={{ textShadow: '0 1px 6px #000' }}>@{u.username}</b><div className="small" style={{ color: '#ddd', textShadow: '0 1px 4px #000' }}>{timeAgo(clip.createdAt)} ago</div></div>
             <span style={{ background: 'rgba(0,0,0,.5)', padding: '4px 10px', borderRadius: 99, fontSize: 12 }}>🎬 Clip {idx + 1}/{clips.length}</span>
           </div>
 
-          {/* Caption — Media paina */}
           {clip.caption && <div className="media-cap" style={{ bottom: 70 }}>{clip.caption}</div>}
 
-          {/* LEFT BOTTOM — Count ikkade matrame */}
           <div style={{ position: 'absolute', left: 12, bottom: 16, zIndex: 10 }}>
             <RealReactionsLeft postId={clip.id} db={db} user={user} />
           </div>
 
-          {/* RIGHT — Count ledu */}
           <div style={{ position: 'absolute', right: 12, bottom: 16, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
             <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ReactionBar postId={clip.id} user={user} db={db} side="right" />
@@ -1735,7 +1538,6 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     </div>
   );
 
-  // ===== SEND Screen =====
   return (
     <div>
       <div className="row-between" style={{ padding: '12px 0' }}>
@@ -1794,7 +1596,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   };
   const rejectReq = async (r) => { await remove(ref(db, `friend_requests/${r.id}`)); };
 
-  const others = allUsers.filter(u => u.id !== user.uid && (u.username || '').toLowerCase().includes(q.toLowerCase()) || (u.name || '').toLowerCase().includes(q.toLowerCase()));
+  const others = allUsers.filter(u => u.id !== user.uid && ((u.username || '').toLowerCase().includes(q.toLowerCase()) || (u.name || '').toLowerCase().includes(q.toLowerCase())));
 
   return (
     <div>
@@ -1893,7 +1695,6 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
         </div>
       </div>
 
-      {/* Recap */}
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="row-between"><b>📅 My Recaps — {recapDates.length} days</b><button className="pill" onClick={() => setShowRecaps(!showRecaps)}>{showRecaps ? 'Hide' : 'View'}</button></div>
         {showRecaps && (
@@ -1941,7 +1742,6 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
   );
 }
 
-// ===== Export Recap Video =====
 async function exportRecapVideo(moments, opts, onProgress) {
   const canvas = document.createElement('canvas');
   canvas.width = 720; canvas.height = 1280;
@@ -1949,25 +1749,71 @@ async function exportRecapVideo(moments, opts, onProgress) {
   const stream = canvas.captureStream(30);
   const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
   const chunks = [];
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-  const done = new Promise(res => rec.onstop = res);
+  rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  const done = new Promise(res => { rec.onstop = () => res(new Blob(chunks, { type: 'video/webm' })); });
   rec.start();
+  const durationPer = opts?.durationPer || 3;
   for (let i = 0; i < moments.length; i++) {
-    const mom = moments[i];
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    await new Promise((res, rej) => { img.onload = res; img.onerror = res; img.src = mom.media || ''; });
-    const start = Date.now();
-    const dur = (opts.durationPer || 3) * 1000;
-    while (Date.now() - start < dur) {
+    const m = moments[i];
+    onProgress && onProgress(Math.round(((i + 1) / moments.length) * 100));
+    const img = new Image();
+    if (isImgUrl(m.media)) {
+      await new Promise(r => { img.onload = r; img.onerror = r; img.src = m.media; });
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 720, 1280);
       try { ctx.drawImage(img, 0, 0, 720, 1280); } catch {}
-      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 1228, 720, 52);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('RAWLY', 18, 1260);
-      if (mom.caption) { ctx.font = '20px sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(mom.caption.slice(0, 30), 18, 1200); }
-      if (onProgress) onProgress(Math.round(((i + (Date.now() - start) / dur) / moments.length) * 100));
-      await new Promise(r => setTimeout(r, 33));
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 1180, 720, 100);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.fillText('RAWLY', 20, 1240);
+      if (m.caption) { ctx.font = '22px sans-serif'; ctx.fillText(m.caption.slice(0, 30), 120, 1240); }
+      await new Promise(r => setTimeout(r, durationPer * 1000));
+    } else {
+      ctx.fillStyle = hue(m.hue || 20); ctx.fillRect(0, 0, 720, 1280);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.fillText('RAWLY Moment', 40, 640);
+      await new Promise(r => setTimeout(r, 1000));
     }
   }
-  rec.stop(); await done;
-  return new Blob(chunks, { type: 'video/webm' });
+  rec.stop();
+  return done;
+}
+
+// ===== RecapViewer — OKKASARI MATRAMAE =====
+function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, profile, db, onExport, exportState }) {
+  const [idx, setIdx] = useState(0);
+  const recap = getRecapFor(recapView.uid, recapView.dateKey);
+  const moments = recap.moments;
+  const m = moments[idx];
+
+  useEffect(() => {
+    if (!moments.length) return;
+    const t = setTimeout(() => { if (idx + 1 >= moments.length) { } else setIdx(idx + 1); }, 3000);
+    return () => clearTimeout(t);
+  }, [idx, moments.length]);
+
+  if (!moments.length) return (
+    <div className="backdrop" onClick={onClose}><div className="sheet" onClick={e => e.stopPropagation()}>
+      <div className="handle" /><b>No moments for this day</b>
+      <button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={onClose}>Close</button>
+    </div></div>
+  );
+
+  return (
+    <div className="story-viewer">
+      <div className="progress">{moments.map((_, i) => (<i key={i}><b style={{ width: i < idx ? '100%' : i === idx ? '40%' : '0%' }} /></i>))}</div>
+      <div className="row-between" style={{ padding: '6px 10px' }}>
+        <b>📅 Recap — {recapView.dateKey} • {idx + 1}/{moments.length}</b>
+        <button className="iconbtn" onClick={onClose}>X</button>
+      </div>
+      <div style={{ flex: 1, position: 'relative', background: '#111', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => { if (idx + 1 < moments.length) setIdx(idx + 1); }}>
+        <DualMedia p={{ ...m, media: m.media, frontMedia: m.frontMedia }} style={{ width: '100%', height: '100%', borderRadius: 0 }} />
+        {m.caption && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 20, color: '#fff', textShadow: '0 1px 6px #000', fontWeight: 700, fontSize: 18 }}>{m.caption}</div>}
+      </div>
+      <div style={{ padding: 12, display: 'flex', gap: 8 }}>
+        <button className="pill" style={{ flex: 1 }} disabled={idx === 0} onClick={() => setIdx(idx - 1)}>‹ Prev</button>
+        <button className="pill" style={{ flex: 1, background: '#fff', color: '#111' }} disabled={idx >= moments.length - 1} onClick={() => setIdx(idx + 1)}>Next ›</button>
+      </div>
+      <div style={{ padding: '0 12px 12px' }}>
+        <button className="pill large" style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff' }} onClick={() => onExport(moments)}>{exportState?.exporting ? `Exporting... ${exportState.progress}%` : '⬇ Export Recap Video'}</button>
+        {exportState?.url && <a href={exportState.url} download="rawly-recap.webm" style={{ display: 'block', textAlign: 'center', color: '#ffc247', marginTop: 8 }}>⬇ Download Video</a>}
+      </div>
+    </div>
+);
 }
