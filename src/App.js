@@ -7,14 +7,15 @@ import './App.css';
 
 // --- 👇 NEE FIREBASE CONFIG IKKADA PETTU (Nee old key vaddu — kottha / restricted key pettu) ---
 const firebaseConfig = {
-  apiKey: "NEE_API_KEY",
-  authDomain: "rawly-9cb6d.firebaseapp.com",
-  databaseURL: "https://rawly-9cb6d-default-rtdb.firebaseio.com",
-  projectId: "rawly-9cb6d",
-  storageBucket: "rawly-9cb6d.firebasestorage.app",
-  messagingSenderId: "1046173824123",
-  appId: "NEE_APP_ID"
+  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  authDomain: "crickclash-d30fe.firebaseapp.com",
+  databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "crickclash-d30fe",
+  storageBucket: "crickclash-d30fe.firebasestorage.app",
+  messagingSenderId: "595133866613",
+  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
 };
+
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
