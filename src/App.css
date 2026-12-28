@@ -1,6 +1,7 @@
+/* ============ App.css — FINAL — 1 Part ============ */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: #000; color: #fff; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
-.app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: #000; position: relative; padding-bottom: 84px; }
+.app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: #000; position: relative; padding-bottom: 90px; }
 .app.splash { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding-bottom: 0; }
 .logo-letters { font-size: 20px; font-weight: 800; letter-spacing: 5px; margin-top: 4px; }
 .splash-sub { margin-top: 14px; font-size: 14px; opacity: .8; letter-spacing: .5px; }
@@ -18,9 +19,14 @@ input[type="time"] { width: auto; padding: 8px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; position: sticky; top: 0; background: rgba(0,0,0,.9); z-index: 20; backdrop-filter: blur(10px); }
 .logo-premium { font-size: 28px; font-weight: 900; letter-spacing: -1px; }
 .logo-premium span { color: #ff5a8a; }
+.bereal-logo { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
+.bereal-logo span { color: #ff5a8a; }
+.bereal-tabs { display: flex; gap: 4px; background: #1a1a1a; border-radius: 99px; padding: 3px; }
+.bereal-tabs button { background: transparent; border: none; color: #aaa; padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bereal-tabs button.on { background: #fff; color: #111; }
 .screen-title { font-size: 24px; font-weight: 800; }
 .iconbtn { width: 38px; height: 38px; border-radius: 50%; background: #1a1a1a; border: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; }
-.av { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0; overflow: hidden; }
+.av { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0; overflow: hidden; position: relative; }
 .av.sm { width: 34px; height: 34px; font-size: 13px; }
 .av.lg { width: 96px; height: 96px; font-size: 34px; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
@@ -29,13 +35,15 @@ input[type="time"] { width: auto; padding: 8px; }
 .story-item { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; cursor: pointer; }
 .story-item span { font-size: 12px; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ring { padding: 3px; border-radius: 50%; background: linear-gradient(45deg, #ffc247, #ff5a8a, #3ad1ff); }
-.ring .av { border: 2px solid #000; position: relative; }
+.ring .av { border: 2px solid #000; }
 .story-plus { position: absolute; bottom: -2px; right: -2px; background: #ffc247; color: #111; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid #000; }
 .chiprow { display: flex; gap: 8px; padding: 4px 14px 10px; }
 .chip { background: #1a1a1a; border: none; color: #fff; padding: 8px 16px; border-radius: 99px; font-size: 14px; cursor: pointer; }
 .chip.on { background: #fff; color: #111; font-weight: 700; }
 .post { border-bottom: 1px solid #1a1a1a; padding-bottom: 14px; margin-bottom: 10px; }
-.post-head { display: flex; align-items: center; padding: 10px 14px; gap: 10px; }
+.post-card { background: #0a0a0a; border-bottom: 1px solid #1a1a1a; padding: 12px 14px 16px; margin-bottom: 8px; }
+.post-head { display: flex; align-items: center; padding: 10px 0; gap: 10px; }
+.post-media { border-radius: 16px; overflow: hidden; position: relative; background: #111; }
 .row { display: flex; align-items: center; gap: 10px; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .userinfo { display: flex; flex-direction: column; flex: 1; }
@@ -44,18 +52,6 @@ input[type="time"] { width: auto; padding: 8px; }
 .actions { display: flex; gap: 4px; padding: 10px 10px 0; }
 .act { background: none; border: none; color: #fff; padding: 6px; cursor: pointer; font-size: 24px; }
 .post-stats { padding: 4px 14px 0; font-size: 14px; }
-.bnav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 402px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 999px; display: flex; justify-content: space-between; align-items: center; padding: 6px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
-.bnav button { background: none; border: none; color: #888; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 8px 0; flex: 1; border-radius: 999px; position: relative; z-index: 2; transition: color .3s ease, transform .15s ease; }
-.bnav button.on { background: transparent; color: #fff; }
-.bnav button:active { transform: scale(.92); }
-.bnav-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 5); background: #3d3d3d; border-radius: 999px; z-index: 1; transition: transform .35s cubic-bezier(.4, 0, .2, 1); box-shadow: 0 4px 12px rgba(0,0,0,.4); }
-.bnav-pill.tab-home { transform: translateX(0%); }
-.bnav-pill.tab-clips { transform: translateX(100%); }
-.bnav-pill.tab-capture { transform: translateX(200%); }
-.bnav-pill.tab-chat { transform: translateX(300%); }
-.bnav-pill.tab-profile { transform: translateX(400%); }
-.bnav-pill.tab-discover { transform: translateX(0%); }
-.bnav-pill.tab-friends { transform: translateX(400%); }
 .card { background: #111; border: 1px solid #222; border-radius: 16px; padding: 14px; }
 .seg { display: flex; gap: 6px; }
 .seg button { background: #1a1a1a; border: none; color: #fff; padding: 9px 16px; border-radius: 99px; font-size: 14px; cursor: pointer; }
@@ -83,7 +79,7 @@ input[type="time"] { width: auto; padding: 8px; }
 .progress b { display: block; height: 100%; background: #fff; }
 .capture-choose { display: flex; align-items: center; gap: 14px; background: #111; border: 1px solid #222; border-radius: 16px; padding: 18px 14px; margin: 0 14px 10px; cursor: pointer; }
 .capture-choose-icon { font-size: 28px; }
-.viewfinder { width: calc(100% - 28px); margin: 0 14px; aspect-ratio: 3/4; background: #111; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.viewfinder { width: calc(100% - 28px); margin: 0 14px; aspect-ratio: 3/4; background: #000; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; }
 .sim { text-align: center; font-size: 18px; font-weight: 700; }
 .viewfinder-caption { font-size: 13px; color: #aaa; font-weight: 400; }
 .zoom-row { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
@@ -120,4 +116,58 @@ input[type="time"] { width: auto; padding: 8px; }
 .clip-card { margin: 0 10px; aspect-ratio: 9/16; border-radius: 18px; overflow: hidden; position: relative; background: #111; }
 .clip-meta { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 12px 12px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
 .timeline-caption { font-size: 13px; color: #aaa; }
+.profile-head { display: flex; gap: 14px; padding: 14px; align-items: flex-start; }
+.stats-row { display: flex; justify-content: space-around; padding: 12px 14px; }
+.stats-row > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stats-row b { font-size: 18px; }
+.stats-row span { font-size: 12px; color: #aaa; }
+.dual-front { position: absolute; top: 10px; left: 10px; width: 28%; aspect-ratio: 3/4; border-radius: 12px; overflow: hidden; border: 2px solid #fff; background: #000; z-index: 3; }
+.dual-front img, .dual-front video { width: 100%; height: 100%; object-fit: cover; }
+
+/* BOTTOM NAV — Photo laaga — Home / Clips / Capture / Chat / Profile */
+.bnav-new { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 402px; background: rgba(28,28,30,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; display: flex; justify-content: space-between; align-items: center; padding: 6px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.bnav-item { background: transparent; border: none; color: #8a8a8e; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 12px; font-weight: 600; cursor: pointer; padding: 8px 0 7px; flex: 1; border-radius: 999px; transition: all .25s ease; }
+.bnav-item:active { transform: scale(.92); }
+.bnav-item.on { background: rgba(255,255,255,0.18); color: #fff; }
+.bnav-icon { line-height: 1; }
+.bnav-label { font-size: 12px; line-height: 1; }
+.bnav { display: none; }
+
+/* CLIPS — INSTAGRAM REELS SCROLL */
+.clips-scroll { height: calc(100vh - 110px); overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; -ms-overflow-style: none; }
+.clips-scroll::-webkit-scrollbar { display: none; }
+.clips-top { position: sticky; top: 0; z-index: 10; display: flex; justify-content: center; padding: 12px 0; font-size: 17px; font-weight: 800; background: rgba(0,0,0,0.35); backdrop-filter: blur(10px); }
+.clip-full { height: calc(100vh - 130px); scroll-snap-align: start; scroll-snap-stop: always; position: relative; background: #000; overflow: hidden; border-radius: 16px; margin: 0 4px 8px; }
+.clip-pause-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
+.clip-pause-overlay span { background: rgba(0,0,0,0.6); width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+.clip-actions { position: absolute; right: 10px; bottom: 110px; display: flex; flex-direction: column; gap: 16px; align-items: center; z-index: 3; }
+.clip-act { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.clip-act span { font-size: 12px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.clip-act-btn { background: rgba(0,0,0,0.45); border: none; color: #fff; width: 52px; height: 52px; font-size: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(10px); }
+.clip-mute { background: rgba(0,0,0,0.45); border: none; color: #fff; width: 40px; height: 40px; font-size: 18px; border-radius: 50%; cursor: pointer; }
+.clip-user-av { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 800; border: 2px solid #fff; }
+.clip-user-av img { width: 100%; height: 100%; object-fit: cover; }
+.clip-bottom { position: absolute; left: 12px; right: 80px; bottom: 12px; z-index: 3; }
+.clip-bottom p { margin-top: 8px; text-shadow: 0 1px 4px #000; font-size: 15px; }
+.clip-music { font-size: 13px; opacity: .9; margin-top: 6px; text-shadow: 0 1px 4px #000; }
+.clip-comments { margin-top: 10px; max-height: 220px; overflow-y: auto; }
+
+/* SHARE — WhatsApp / IG / X / Telegram */
+.share-row { display: flex; gap: 10px; overflow-x: auto; padding: 14px 0 4px; scrollbar-width: none; }
+.share-row::-webkit-scrollbar { display: none; }
+.share-btn { flex-shrink: 0; border: none; border-radius: 14px; padding: 12px 14px; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+.share-btn.wa { background: #25D366; }
+.share-btn.ig { background: linear-gradient(45deg,#feda75,#d62976,#962fbf); }
+.share-btn.tg { background: #229ED9; }
+.share-btn.x { background: #000; border: 1px solid #333; }
+.share-btn.copy { background: #1a1a1a; border: 1px solid #333; }
+.share-btn.more { background: #ffc247; color: #111; }
+.share-link { font-size: 12px; color: #aaa; word-break: break-all; margin: 6px 0 10px; }
+.realmoji-row { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.realmoji-item { position: relative; cursor: pointer; }
+.realmoji-item img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid #333; }
+.realmoji-item span { position: absolute; bottom: -4px; right: -4px; font-size: 12px; background: #111; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+.comment-like { background: none; border: none; color: #aaa; font-size: 13px; cursor: pointer; }
+.comment-like.liked { color: #ff5a5a; }
+
 @media (max-width: 380px) { .app { padding-bottom: 80px; } .tagline { font-size: 26px; } }
