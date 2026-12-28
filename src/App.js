@@ -1112,11 +1112,76 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
 }
 
 // ===== ReactionBar — RIGHT SIDE — Count LEHU =====
+// ===== RealMoji Camera — Photo laaga Exactly =====
+function RealMojiCamera({ emoji, onClose, onDone }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [stream, setStream] = useState(null);
+
+  useEffect(() => {
+    let s = null;
+    (async () => {
+      try {
+        s = await getFrontCameraStream();
+        setStream(s);
+        if (videoRef.current) videoRef.current.srcObject = s;
+      } catch (e) { window.alert('Camera permission ivvu'); onClose(); }
+    })();
+    return () => { s?.getTracks().forEach(t => t.stop()); };
+  }, []);
+
+  const capture = () => {
+    const v = videoRef.current, c = canvasRef.current;
+    if (!v) return;
+    const size = 400;
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.clip();
+    const vw = v.videoWidth, vh = v.videoHeight;
+    const scale = Math.max(size / vw, size / vh);
+    const w = vw * scale, h = vh * scale;
+    ctx.drawImage(v, (size - w) / 2, (size - h) / 2, w, h);
+    ctx.restore();
+    const dataUrl = c.toDataURL('image/jpeg', 0.85);
+    stream?.getTracks().forEach(t => t.stop());
+    onDone(dataUrl);
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(20px)', zIndex: 300, display: 'flex', flexDirection: 'column', padding: '14px 20px 30px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={() => { stream?.getTracks().forEach(t => t.stop()); onClose(); }} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 28 }}>⌄</button>
+        <b style={{ fontSize: 26, flex: 1, textAlign: 'center', marginRight: 28 }}>RealMoji</b>
+      </div>
+      <p style={{ textAlign: 'center', color: '#ccc', fontSize: 15, lineHeight: 1.4, marginTop: 14, padding: '0 20px' }}>
+        It&apos;s simple, just capture your own representation of the following emoji with a picture
+      </p>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 'min(78vw, 340px)', aspectRatio: '1/1', borderRadius: '50%', overflow: 'hidden', border: '4px solid #000', boxShadow: '0 0 0 2px rgba(255,255,255,.15)', background: '#222' }}>
+          <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <button onClick={capture} style={{ width: 78, height: 78, borderRadius: '50%', border: '4px solid #fff', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ fontSize: 38 }}>{emoji}</span>
+        </button>
+      </div>
+      <canvas ref={canvasRef} hidden />
+    </div>
+  );
+}
+
+// ===== ReactionBar — RIGHT SIDE — Count LEHU =====
 function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
   const [showPicker, setShowPicker] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [realmojiEmoji, setRealmojiEmoji] = useState(null);
+  const [selectedEmoji, setSelectedEmoji] = useState('😍');
   const basePath = isStory ? `stories/${storyId}` : `posts/${postId}`;
   const EMOJIS = ['❤️', '🔥', '😂', '😮', '😢', '👏', '😍', '🤯'];
 
@@ -1133,10 +1198,17 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
     await set(ref(db, `${basePath}/reactions/${user.uid}`), e);
     setShowPicker(false);
   };
-  const doRealmoji = async (emoji) => {
-    const image = `https://api.dicebear.com/9.x/personas/svg?seed=${user.uid}-${emoji}&backgroundColor=${encodeURIComponent('ffd5dc,ffdfbf')}`;
-    await set(ref(db, `${basePath}/realmojis/${user.uid}`), { emoji, image, createdAt: new Date().toISOString() });
+
+  // ✅ MODIFIED — Fake DiceBear LEHU — Real Camera open avthundi
+  const doRealmoji = (emoji) => {
+    setSelectedEmoji(emoji);
+    setRealmojiEmoji(emoji);
     setShowPicker(false);
+  };
+
+  const saveRealmoji = async (image) => {
+    await set(ref(db, `${basePath}/realmojis/${user.uid}`), { emoji: realmojiEmoji || selectedEmoji, image, createdAt: new Date().toISOString() });
+    setRealmojiEmoji(null);
   };
 
   return (
@@ -1150,10 +1222,11 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
           <div className="row-between"><b style={{ fontSize: 14 }}>Real Reaction</b><button onClick={() => setShowPicker(false)} style={{ background: 'none', border: 'none', color: '#fff' }}>X</button></div>
           <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
             {EMOJIS.map(e => (
-              <button key={e} onClick={() => doEmoji(e)} style={{ fontSize: 24, background: myReaction === e ? '#333' : 'transparent', border: 'none', borderRadius: 10, width: 40, height: 40 }}>{e}</button>
+              <button key={e} onClick={() => { setSelectedEmoji(e); doEmoji(e); }} style={{ fontSize: 24, background: myReaction === e ? '#333' : selectedEmoji === e ? '#333' : 'transparent', border: selectedEmoji === e ? '2px solid #ffc247' : 'none', borderRadius: 10, width: 40, height: 40 }}>{e}</button>
             ))}
           </div>
-          <button className="pill" style={{ width: '100%', marginTop: 8, background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff' }} onClick={() => doRealmoji('❤️')}>📸 RealMoji — Selfie Teesko</button>
+          <p className="small" style={{ marginTop: 8 }}>Selected: <b style={{ color: '#fff', fontSize: 16 }}>{selectedEmoji}</b> — Ee emoji tho nee face selfie vastundi</p>
+          <button className="pill" style={{ width: '100%', marginTop: 8, background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff' }} onClick={() => doRealmoji(selectedEmoji)}>{selectedEmoji} RealMoji — Face Selfie Teesko</button>
           <button className="pill" style={{ width: '100%', marginTop: 6 }} onClick={() => { setShowPicker(false); setShowAll(true); }}>See All Reactions →</button>
         </div>
       )}
@@ -1166,8 +1239,11 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
             {Object.entries(realmojis).length === 0 && Object.entries(reactions).length === 0 && <p className="small" style={{ marginTop: 12 }}>Inka reactions levu.</p>}
             {Object.entries(realmojis).map(([uid, r]) => (
               <div key={uid} className="card row" style={{ marginTop: 8 }}>
-                <img src={r.image} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
-                <div><b>{uid === user.uid ? 'You' : 'Friend'}</b><div className="small">{r.emoji} • RealMoji</div></div>
+                <div style={{ position: 'relative' }}>
+                  <img src={r.image} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
+                  <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 14, background: '#111', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.emoji}</span>
+                </div>
+                <div><b>{uid === user.uid ? 'You' : 'Friend'}</b><div className="small">{r.emoji} • RealMoji — Face Selfie</div></div>
               </div>
             ))}
             {Object.entries(reactions).map(([uid, e]) => (
@@ -1177,6 +1253,10 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
             ))}
           </div>
         </div>
+      )}
+
+      {realmojiEmoji && (
+        <RealMojiCamera emoji={realmojiEmoji} onClose={() => setRealmojiEmoji(null)} onDone={saveRealmoji} />
       )}
     </div>
   );
