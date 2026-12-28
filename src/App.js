@@ -1,4 +1,4 @@
-// ============ PART 1 / 8 — App.js ============
+// ============ PART 1 / 8 — App.js — Imports + Config + App() ============
 import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, onValue, push, set, update, remove, get } from 'firebase/database';
@@ -33,13 +33,12 @@ const MUSIC_TRACKS = [
   { id: 'm8', name: 'Chill Vibes', artist: 'Rawly', cat: 'Chill', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' },
 ];
 
-// ---------- HELPERS — anni parts ki kavali ----------
+// ---------- Helpers — Share / User / Media ----------
 const safeUid = (u) => u?.uid || u?.id || 'unknown';
 const safeName = (p) => p?.username || p?.name || 'user';
 const isImgUrl = (url) => typeof url === 'string' && (url.startsWith('data:image') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(url));
 const isVidUrl = (url) => typeof url === 'string' && (url.startsWith('data:video') || /\.(mp4|webm|mov)(\?|$)/i.test(url));
-const isDataUrl = (url) => typeof url === 'string' && url.startsWith('data:');
-const hue = (h) => `hsl(${h || 20} 55% 42%)`;
+const hue = (h) => `hsl(${h} 45% 17%)`;
 
 function timeAgo(ts) {
   if (!ts) return 'now';
@@ -52,23 +51,22 @@ function timeAgo(ts) {
   return Math.floor(h / 24) + 'd';
 }
 
-// WISH: Share — Google user peru + uid tho link
-const getShareLink = (target, user, profile) => {
+function getShareLink(post, user, profile) {
   const base = window.location.origin + window.location.pathname;
-  const id = target?.id || 'home';
-  const by = safeName(profile);
-  const type = target?.type || 'post';
-  return `${base}?post=${id}&type=${type}&sharedBy=${by}&uid=${safeUid(user)}`;
-};
-const shareToSocial = (platform, link, text) => {
-  const t = encodeURIComponent(text || 'Check this on RAWLY');
+  const name = safeName(profile);
+  if (!post?.id) return base;
+  return `${base}?post=${post.id}&by=${encodeURIComponent(name)}&uid=${safeUid(user)}`;
+}
+
+function shareToSocial(platform, link, text) {
+  const t = encodeURIComponent(text || 'Check this RAWLY moment!');
   const u = encodeURIComponent(link);
   if (platform === 'whatsapp') return `https://wa.me/?text=${t}%20${u}`;
   if (platform === 'telegram') return `https://t.me/share/url?url=${u}&text=${t}`;
   if (platform === 'twitter') return `https://twitter.com/intent/tweet?text=${t}&url=${u}`;
-  if (platform === 'instagram') return null; // Instagram ki direct share link ledhu — Copy Link + More use avthundi
-  return link;
-};
+  if (platform === 'instagram') return null; // Instagram ki direct share ledu — Copy Link use
+  return null;
+}
 
 function DualMedia({ item, videoRef, muted, style }) {
   if (!item) return null;
@@ -94,97 +92,77 @@ function DualMedia({ item, videoRef, muted, style }) {
   );
 }
 
-// WISH: CommentsCount — posts + stories rendu
 function CommentsCount({ postId, db, collection = 'posts' }) {
   const [count, setCount] = useState(0);
   useEffect(() => {
-    // comments anni `comments/{postId}` lo ne untayi — collection tho సంబంధం లేదు
-    return onValue(ref(db, `comments/${postId}`), s => {
+    return onValue(ref(db, `comments/${collection}/${postId}`), s => {
       const v = s.val() || {};
       let c = 0;
       Object.values(v).forEach(cm => { c += 1 + (cm.replies ? Object.keys(cm.replies).length : 0); });
       setCount(c);
     });
-  }, [postId, db]);
+  }, [postId, db, collection]);
   return <span>{count}</span>;
 }
 
-// WISH: NestedComments — Comment Like + Reply + Delete
 function NestedComments({ postId, user, profile, db, collection = 'posts' }) {
   const [comments, setComments] = useState([]);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState(null);
   const [replyText, setReplyText] = useState('');
-
+  const [liked, setLiked] = useState({});
   useEffect(() => {
-    return onValue(ref(db, `comments/${postId}`), s => {
+    return onValue(ref(db, `comments/${collection}/${postId}`), s => {
       const v = s.val() || {};
       const arr = Object.entries(v).map(([id, c]) => ({ id, ...c }));
       arr.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       setComments(arr);
     });
-  }, [postId, db]);
+  }, [postId, db, collection]);
 
   const addComment = async () => {
     if (!text.trim()) return;
-    await push(ref(db, `comments/${postId}`), {
-      userId: safeUid(user), username: safeName(profile), photo: profile?.photo || '',
-      text: text.trim(), createdAt: new Date().toISOString(), likes: {}
-    });
+    await push(ref(db, `comments/${collection}/${postId}`), { userId: safeUid(user), username: safeName(profile), photo: profile?.photo || '', text: text.trim(), createdAt: new Date().toISOString(), likes: 0 });
     setText('');
   };
   const addReply = async (cid) => {
     if (!replyText.trim()) return;
-    await push(ref(db, `comments/${postId}/${cid}/replies`), {
-      userId: safeUid(user), username: safeName(profile), photo: profile?.photo || '',
-      text: replyText.trim(), createdAt: new Date().toISOString()
-    });
+    await push(ref(db, `comments/${collection}/${postId}/${cid}/replies`), { userId: safeUid(user), username: safeName(profile), photo: profile?.photo || '', text: replyText.trim(), createdAt: new Date().toISOString() });
     setReplyText(''); setReplyTo(null);
   };
-  const likeComment = async (c) => {
-    const likes = c.likes || {};
-    if (likes[safeUid(user)]) await remove(ref(db, `comments/${postId}/${c.id}/likes/${safeUid(user)}`));
-    else await set(ref(db, `comments/${postId}/${c.id}/likes/${safeUid(user)}`), true);
-  };
-  const deleteComment = async (c) => {
-    if (window.confirm('Delete comment?')) await remove(ref(db, `comments/${postId}/${c.id}`));
+  const toggleLike = async (c) => {
+    const myUid = safeUid(user);
+    const isLiked = c.likedBy && c.likedBy[myUid];
+    if (isLiked) { await remove(ref(db, `comments/${collection}/${postId}/${c.id}/likedBy/${myUid}`)); await set(ref(db, `comments/${collection}/${postId}/${c.id}/likes`), Math.max(0, (c.likes || 0) - 1)); }
+    else { await set(ref(db, `comments/${collection}/${postId}/${c.id}/likedBy/${myUid}`), true); await set(ref(db, `comments/${collection}/${postId}/${c.id}/likes`), (c.likes || 0) + 1); }
+    setLiked(prev => ({ ...prev, [c.id]: !isLiked }));
   };
 
   return (
     <div className="nested-wrap">
       <div style={{ display: 'flex', gap: 8 }}>
-        <input placeholder="Add a comment..." value={text} onChange={e => setText(e.target.value)} style={{ marginTop: 0 }} onKeyDown={e => e.key === 'Enter' && addComment()} />
+        <input placeholder="Add a comment..." value={text} onChange={e => setText(e.target.value)} style={{ marginTop: 0 }} />
         <button className="pill" onClick={addComment}>Post</button>
       </div>
-      {comments.length === 0 && <p className="small" style={{ marginTop: 10 }}>No comments yet — first nuvve chey!</p>}
-      {comments.map(c => {
-        const likeCount = c.likes ? Object.keys(c.likes).length : 0;
-        const liked = c.likes && c.likes[safeUid(user)];
-        return (
-          <div key={c.id} className="nested-item">
-            <div className="row">
-              <div className="av sm" style={{ background: '#1c1c1e' }}>{c.photo ? <img src={c.photo} alt="" /> : (c.username || 'U')[0]}</div>
-              <b style={{ fontSize: 14 }}>@{c.username}</b>
-              <span className="small">{timeAgo(c.createdAt)}</span>
-              {c.userId === safeUid(user) && <button className="comment-like" onClick={() => deleteComment(c)} style={{ marginLeft: 'auto' }}>🗑️</button>}
-            </div>
-            <p style={{ fontSize: 14, marginTop: 4, marginLeft: 44 }}>{c.text}</p>
-            <div style={{ display: 'flex', gap: 12, marginLeft: 44, marginTop: 4 }}>
-              <button className={`comment-like ${liked ? 'liked' : ''}`} onClick={() => likeComment(c)}>❤️ {likeCount}</button>
-              <button className="reply-btn" style={{ margin: 0 }} onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>Reply</button>
-            </div>
-            {replyTo === c.id && (
-              <div style={{ display: 'flex', gap: 6, marginTop: 6, marginLeft: 44 }}>
-                <input placeholder="Reply..." value={replyText} onChange={e => setReplyText(e.target.value)} style={{ marginTop: 0 }} onKeyDown={e => e.key === 'Enter' && addReply(c.id)} />
-                <button className="pill" onClick={() => addReply(c.id)}>Send</button>
-              </div>
-            )}
-            {c.replies && Object.entries(c.replies).map(([rid, r]) => (
-              <div key={rid} className="nested-reply"><b style={{ fontSize: 13 }}>@{r.username}</b><p style={{ fontSize: 13 }}>{r.text}</p></div>
-            ))}
+      {comments.map(c => (
+        <div key={c.id} className="nested-item">
+          <div className="row"><div className="av sm">{c.photo ? <img src={c.photo} alt="" /> : (c.username || 'U')[0]}</div><b style={{ fontSize: 14 }}>@{c.username}</b></div>
+          <p style={{ fontSize: 14, marginTop: 4 }}>{c.text}</p>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 4 }}>
+            <button className={`comment-like ${(c.likedBy && c.likedBy[safeUid(user)]) || liked[c.id] ? 'liked' : ''}`} onClick={() => toggleLike(c)}>❤️ {c.likes || 0}</button>
+            <button className="reply-btn" style={{ margin: 0 }} onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>Reply</button>
           </div>
-        );
-      })}
+          {replyTo === c.id && (
+            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+              <input placeholder="Reply..." value={replyText} onChange={e => setReplyText(e.target.value)} style={{ marginTop: 0 }} />
+              <button className="pill" onClick={() => addReply(c.id)}>Send</button>
+            </div>
+          )}
+          {c.replies && Object.entries(c.replies).map(([rid, r]) => (
+            <div key={rid} className="nested-reply"><b style={{ fontSize: 13 }}>@{r.username}</b><p style={{ fontSize: 13 }}>{r.text}</p></div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -192,8 +170,6 @@ function NestedComments({ postId, user, profile, db, collection = 'posts' }) {
 function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast }) {
   const u = U(userId);
   const myPosts = posts.filter(p => p.userId === userId);
-  const [showShare, setShowShare] = useState(false);
-  if (showShare) return <ShareSheet post={{ id: userId, caption: `${u.name} (@${u.username}) on RAWLY`, media: u.photo || '', type: 'profile' }} user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />;
   return (
     <div className="backdrop" onClick={onClose}>
       <div className="sheet" onClick={e => e.stopPropagation()}>
@@ -204,7 +180,6 @@ function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast 
           <p className="small">@{u.username}</p>
           <p style={{ marginTop: 8 }}>{u.bio || 'Catching the unfiltered bits.'}</p>
           <p className="small" style={{ marginTop: 8 }}>{myPosts.length} Posts</p>
-          <button className="pill" style={{ marginTop: 12, background: '#ffc247', color: '#111' }} onClick={() => setShowShare(true)}>Share Profile ↗</button>
         </div>
         <div className="grid3" style={{ marginTop: 12 }}>
           {myPosts.slice(0, 9).map(p => (
@@ -217,7 +192,7 @@ function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast 
   );
 }
 
-// ---------- App — Start ----------
+// ---------- App() — FULL — Part 1 lo ne complete, split ledu ----------
 function App() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -239,10 +214,7 @@ function App() {
   const [postMenu, setPostMenu] = useState(null);
   const [pinnedIds, setPinnedIds] = useState([]);
 
-  const showToast = (title, sub) => {
-    setToast({ title, sub });
-    setTimeout(() => setToast(null), 3500);
-  };
+  const showToast = (title, sub) => { setToast({ title, sub }); setTimeout(() => setToast(null), 3500); };
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
@@ -259,11 +231,7 @@ function App() {
     return () => unsub();
   }, []);
 
-  useEffect(() => {
-    if (!user) return;
-    return onValue(ref(db, `users/${user.uid}`), s => setProfile(s.val()));
-  }, [user]);
-
+  useEffect(() => { if (!user) return; return onValue(ref(db, `users/${user.uid}`), s => setProfile(s.val())); }, [user]);
   useEffect(() => { return onValue(ref(db, 'users'), s => { const v = s.val() || {}; setAllUsers(Object.entries(v).map(([id, u]) => ({ id, uid: id, ...u }))); }); }, []);
   useEffect(() => { return onValue(ref(db, 'posts'), s => { const v = s.val() || {}; const arr = Object.entries(v).map(([id, p]) => ({ id, ...p })); arr.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); setPosts(arr); }); }, []);
   useEffect(() => { return onValue(ref(db, 'stories'), s => { const v = s.val() || {}; const arr = Object.entries(v).map(([id, st]) => ({ id, ...st })).filter(st => !st.expiresAt || st.expiresAt > Date.now()); arr.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); setStories(arr); }); }, []);
@@ -276,10 +244,7 @@ function App() {
       setFriends(acc.map(r => (r.fromId === user.uid ? r.toId : r.fromId)));
     });
   }, [user]);
-  useEffect(() => {
-    if (!user) return;
-    return onValue(ref(db, `users/${user.uid}/pinned`), s => setPinnedIds(Object.keys(s.val() || {})));
-  }, [user]);
+  useEffect(() => { if (!user) return; return onValue(ref(db, `users/${user.uid}/pinned`), s => setPinnedIds(Object.keys(s.val() || {}))); }, [user]);
 
   const U = (id) => allUsers.find(u => u.id === id || u.uid === id) || { name: 'User', username: 'user', photo: '' };
   const getRecapFor = (uid, dateKey) => {
@@ -309,35 +274,7 @@ function App() {
       showToast('Recap Ready!', 'Video kindha undhi - Download chesko');
     } catch (e) { window.alert('Export Fail: ' + e.message); } finally { setExporting(false); }
   };
-  // ... Part 2 lo continue — App return + BottomNav + HomeTab + Settings + StoryViewer
 
-  // ============ PART 2 / 8 — App Return + BottomNav + Home + Story ============
-
-function BottomNav({ tab, setTab, setCaptureMode }) {
-  const tabs = [
-    { id: 'home', label: 'Home', icon: '⌂' },
-    { id: 'clips', label: 'Clips', icon: '▶' },
-    { id: 'capture', label: 'Capture', icon: '◎' },
-    { id: 'chat', label: 'Chat', icon: '💬' },
-    { id: 'profile', label: 'Profile', icon: '○' },
-  ];
-  return (
-    <div className="bnav-new">
-      {tabs.map(t => (
-        <button key={t.id} className={tab === t.id ? 'bnav-item on' : 'bnav-item'}
-          onClick={() => { setTab(t.id); if (t.id === 'capture') setCaptureMode(null); }}>
-          <span className="bnav-icon" style={{ fontSize: t.id === 'capture' ? 26 : 22 }}>{t.icon}</span>
-          <span className="bnav-label">{t.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// App() — Part 1 lo start ayyindi, ikkada continue — App() lopala ee return ni pettu
-// NOTE: Part 1 lo App() lo state + useEffect lu unnai, ikkada return part matrame
-
-function AppReturn({ loading, user, tab, setTab, toast, setToast, showToast, posts, stories, profile, db, U, setCaptureMode, captureMode, setShowNotif, setStoryView, setRecapView, setPostMenu, postMenu, showSettings, setShowSettings, showNotif, storyView, recapView, exportState, exporting, showBeRealTime, setShowBeRealTime, friends, allUsers, getRecapFor, getAllRecapDates, formatRecapDate, handleExportRecap, pinnedIds }) {
   if (loading) {
     return (
       <div className="app splash">
@@ -347,6 +284,7 @@ function AppReturn({ loading, user, tab, setTab, toast, setToast, showToast, pos
       </div>
     );
   }
+
   if (!user) {
     return (
       <div className="app">
@@ -360,6 +298,7 @@ function AppReturn({ loading, user, tab, setTab, toast, setToast, showToast, pos
       </div>
     );
   }
+
   return (
     <div className="app">
       {toast && (
@@ -409,6 +348,29 @@ function AppReturn({ loading, user, tab, setTab, toast, setToast, showToast, pos
         </div>
       )}
       {exporting && <div className="toast"><b>Exporting Recap...</b><div className="small">Konchem wait chey</div></div>}
+    </div>
+        );
+        }
+
+    // ============ PART 2 / 8 — BottomNav + Home + Settings + StoryViewer ============
+
+function BottomNav({ tab, setTab, setCaptureMode }) {
+  const tabs = [
+    { id: 'home', label: 'Home', icon: '⌂' },
+    { id: 'clips', label: 'Clips', icon: '▶' },
+    { id: 'capture', label: 'Capture', icon: '◎' },
+    { id: 'chat', label: 'Chat', icon: '💬' },
+    { id: 'profile', label: 'Profile', icon: '○' },
+  ];
+  return (
+    <div className="bnav-new">
+      {tabs.map(t => (
+        <button key={t.id} className={tab === t.id ? 'bnav-item on' : 'bnav-item'}
+          onClick={() => { setTab(t.id); if (t.id === 'capture') setCaptureMode(null); }}>
+          <span className="bnav-icon" style={{ fontSize: t.id === 'capture' ? 26 : 22 }}>{t.icon}</span>
+          <span className="bnav-label">{t.label}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -655,7 +617,6 @@ function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, pr
   );
 }
 
-// ---------- ShareSheet — FINAL — anni chotla ide ----------
 function ShareSheet({ post, item, type, user, profile, db, onClose, showToast }) {
   const target = post || item || {};
   const shareType = target.type || type || 'post';
@@ -754,7 +715,7 @@ function ShareSheet({ post, item, type, user, profile, db, onClose, showToast })
   );
 }
 
-  // ============ PART 4 / 8 — ChatTab ============
+ // ============ PART 4 / 8 — ChatTab ============
 
 function ChatTab({ user, profile, allUsers, friends, db }) {
   const [view, setView] = useState('inbox');
@@ -993,7 +954,7 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
         );
         }
 
-      // ============ PART 5 / 8 — CaptureTab REAL CAMERA + FriendsTab ============
+     // ============ PART 5 / 8 — CaptureTab REAL CAMERA + FriendsTab ============
 
 function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUsed }) {
   const [mode, setMode] = useState(startMode || null);
@@ -1289,12 +1250,12 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
       <input placeholder="Search friends..." value={q} onChange={e => setQ(e.target.value)} style={{ marginBottom: 10 }} />
       {seg === 'Friends' && (<>{friends.length === 0 ? (<div className="center"><h3>No Friends Yet</h3><p className="small">Rawly friends ni Find lo Add chey - Fake list chupincham.</p><button className="pill large" style={{ width: '100%', background: '#fff', color: '#000', padding: 14, marginTop: 14 }} onClick={() => setSeg('Find')}>Find Rawly Friends</button></div>) : (friends.filter(f => matchQ(U2(f.id))).map(f => { const u = U2(f.id); return (<div key={f.id} className="card row-between"><div className="row"><div className="av" style={{ background: '#1c1c1e' }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small">@{u.username}</div></div></div><button className="pill" style={{ background: 'rgba(255,90,90,0.12)', color: '#ff5a5a' }} onClick={async () => { if (window.confirm(`Remove ${u.name}?`)) { if (f.reqId) await remove(ref(db, `friend_requests/${f.reqId}`)); } }}>Remove</button></div>); }))}</>)}
       {seg === 'Requests' && (<><div className="section-caption">Received</div>{reqIn.length === 0 ? (<p className="small">No received requests</p>) : (reqIn.map(r => { const u = U2(r.fromId); return (<div key={r.id} className="card row-between"><div className="row"><div className="av" style={{ background: '#1c1c1e' }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || r.fromUsername || 'U')[0]}</div><div><b>{u.name !== 'User' ? u.name : r.fromUsername}</b></div></div><div style={{ display: 'flex', gap: 6 }}><button className="pill" style={{ background: '#fff', color: '#111' }} onClick={async () => { await update(ref(db, `friend_requests/${r.id}`), { status: 'accepted' }); }}>Accept</button><button className="pill" style={{ background: '#1c1c1e', color: '#fff' }} onClick={async () => { await update(ref(db, `friend_requests/${r.id}`), { status: 'rejected' }); }}>Reject</button></div></div>); }))}<div className="section-caption" style={{ marginTop: 12 }}>Sent</div>{reqOut.length === 0 ? (<p className="small">No sent requests</p>) : (reqOut.map(r => (<div key={r.id} className="card row-between"><b>{r.toUsername}</b><button className="pill" style={{ background: '#1c1c1e', color: '#fff' }} onClick={async () => { await remove(ref(db, `friend_requests/${r.id}`)); }}>Cancel</button></div>)))}</>)}
-        {seg === 'Find' && (<><div className="section-caption">Rawly users - Firebase nunchi</div>{suggested.length === 0 ? (<p className="small center">No users yet. Friend account tho login chesi chudu.</p>) : (suggested.filter(matchQ).map(u => (<div key={u.id} className="card row-between"><div className="row"><div className="av" style={{ background: '#1c1c1e' }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small">@{u.username}</div></div></div><button className="pill" style={{ background: '#fff', color: '#111' }} onClick={() => sendReq(u)} disabled={sending === u.id}>{sending === u.id ? 'Sending...' : 'Add'}</button></div>)))}</>)}
+      {seg === 'Find' && (<><div className="section-caption">Rawly users - Firebase nunchi</div>{suggested.length === 0 ? (<p className="small center">No users yet. Friend account tho login chesi chudu.</p>) : (suggested.filter(matchQ).map(u => (<div key={u.id} className="card row-between"><div className="row"><div className="av" style={{ background: '#1c1c1e' }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small">@{u.username}</div></div></div><button className="pill" style={{ background: '#fff', color: '#111' }} onClick={() => sendReq(u)} disabled={sending === u.id}>{sending === u.id ? 'Sending...' : 'Add'}</button></div>)))}</>)}
     </>
   );
-}
+  }
 
-// ============ PART 6 / 8 — ReactionBar + PostCard + Clips (Instagram Scroll) ============
+   // ============ PART 6 / 8 — ReactionBar + PostCard + Clips (Instagram Scroll) ============
 
 function ReactionBar({ postId, post, user, profile, db, side, openSignal, collection = 'posts' }) {
   const id = postId || post?.id;
@@ -1570,7 +1531,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   );
 }
 
-// ============ PART 7 / 8 — ProfileTab + exportRecapVideo ============
+  // ============ PART 7 / 8 — ProfileTab + exportRecapVideo ============
 
 function ProfileTab({ user, profile, friends, posts, stories, showToast, db, getRecapFor, getAllRecapDates, formatRecapDate, setRecapView, onExport, exportState, onOpenSettings, allUsers, pinnedIds }) {
   const [editMode, setEditMode] = useState(false);
@@ -1772,5 +1733,7 @@ async function exportRecapVideo(moments, opts, onProgress) {
   const blob = await done;
   return blob;
 }
+
+  // ============ PART 8 / 8 — App.js LAST LINE — Export Only ============
 
 export default App;
