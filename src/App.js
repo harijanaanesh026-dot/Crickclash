@@ -1386,7 +1386,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
   const [step, setStep] = useState('choose');
   const [frontImage, setFrontImage] = useState('');
   const [backImage, setBackImage] = useState('');
-  const [dualMode, setDualMode] = useState(false);
+  const [dualMode, setDualMode] = useState(true);
   const [caption, setCaption] = useState('');
   const [isLive, setIsLive] = useState(false);
   const [frontStream, setFrontStream] = useState(null);
@@ -1428,7 +1428,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
           setBackStream(back); setDualMode(true);
         } catch {}
       }
-      showToast('Live Camera On', 'Front + Back Dual Ready');
+      showToast('Live Camera On', 'Front + Back Dual Ready — Real Time Only');
     } catch (e) { window.alert('Camera permission ivvu: ' + e.message); }
   };
 
@@ -1461,24 +1461,23 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
   }, [timer]);
 
   const capturePhoto = async () => {
-    if (isLive) {
-      const fC = frontCanvasRef.current, bC = backCanvasRef.current;
-      if (fC && frontVideoRef.current) {
-        const fv = frontVideoRef.current;
-        fC.width = fv.videoWidth || 480; fC.height = fv.videoHeight || 640;
-        const ctx = fC.getContext('2d'); ctx.drawImage(fv, 0, 0, fC.width, fC.height);
-        if (dualMode) addWatermark(fC);
-        setFrontImage(fC.toDataURL('image/jpeg', 0.7));
-      }
-      if (bC && backVideoRef.current) {
-        const bv = backVideoRef.current;
-        bC.width = bv.videoWidth || 480; bC.height = bv.videoHeight || 640;
-        const ctx = bC.getContext('2d'); ctx.drawImage(bv, 0, 0, bC.width, bC.height);
-        addWatermark(bC);
-        setBackImage(bC.toDataURL('image/jpeg', 0.7));
-      }
-      stopStreams();
+    if (!isLive) { showToast('Camera On chey', 'Mundhu Live Camera start chey'); return; }
+    const fC = frontCanvasRef.current, bC = backCanvasRef.current;
+    if (fC && frontVideoRef.current) {
+      const fv = frontVideoRef.current;
+      fC.width = fv.videoWidth || 480; fC.height = fv.videoHeight || 640;
+      const ctx = fC.getContext('2d'); ctx.drawImage(fv, 0, 0, fC.width, fC.height);
+      addWatermark(fC);
+      setFrontImage(fC.toDataURL('image/jpeg', 0.7));
     }
+    if (bC && backVideoRef.current) {
+      const bv = backVideoRef.current;
+      bC.width = bv.videoWidth || 480; bC.height = bv.videoHeight || 640;
+      const ctx = bC.getContext('2d'); ctx.drawImage(bv, 0, 0, bC.width, bC.height);
+      addWatermark(bC);
+      setBackImage(bC.toDataURL('image/jpeg', 0.7));
+    }
+    stopStreams();
     setStep('send');
   };
 
@@ -1515,23 +1514,18 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     if (!ok) showToast(next ? 'Flash On (Sim)' : 'Flash Off', '');
   };
 
-  const uploadFile = (e, which) => {
-    const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { if (which === 'front') setFrontImage(r.result); else setBackImage(r.result); setStep('send'); };
-    r.readAsDataURL(f);
-  };
+  // ❌ Gallery upload function — THEESESAM — Real Time Only
 
   const doSend = async () => {
-    if (!backImage && !frontImage) { showToast('Photo ledu', 'Mundhu photo teesko'); return; }
+    if (!backImage && !frontImage) { showToast('Photo ledu', 'Mundhu Live Camera tho capture chey'); return; }
     try {
       const payload = {
         userId: safeUid(user), username: safeName(profile), caption: caption || '',
-        media: backImage || frontImage, frontMedia: dualMode || frontImage ? frontImage : '',
+        media: backImage || frontImage, frontMedia: frontImage || '',
         type: mode === 'reel' ? 'REEL' : mode === 'story' ? 'STORY' : 'REAL',
         hue: Math.floor(Math.random() * 360), createdAt: new Date().toISOString(),
         location: location || '', musicName: selectedMusic?.name || '', views: 0,
-        isLate: new Date().getHours() >= 22
+        isLate: new Date().getHours() >= 22, isRealTime: true
       };
       if (mode === 'story') await push(ref(db, 'stories'), payload);
       else await push(ref(db, 'posts'), payload);
@@ -1543,16 +1537,26 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
 
   if (step === 'choose') return (
     <div>
-      <div className="row-between" style={{ padding: '12px 0' }}><b style={{ fontSize: 24 }}>Capture</b><span className="small">No Filters. Only Real.</span></div>
+      <div className="row-between" style={{ padding: '12px 0' }}><b style={{ fontSize: 24 }}>Capture</b><span className="small">Real Time Only • No Gallery</span></div>
       <div className="seg">
         <button className={mode === 'photo' ? 'on photo' : ''} onClick={() => setMode('photo')}>📸 Photo</button>
         <button className={mode === 'reel' ? 'on reel' : ''} onClick={() => setMode('reel')}>🎬 Reel</button>
         <button className={mode === 'story' ? 'on story' : ''} onClick={() => setMode('story')}>✨ Story</button>
       </div>
-      <label className="capture-choose"><span className="capture-choose-icon">📷</span><div style={{ flex: 1 }}><b>Take {mode === 'photo' ? 'Photo' : mode === 'reel' ? 'Reel' : 'Story'}</b><div className="small">Front + Back Dual • 2 min lo</div></div><span>›</span><input type="file" accept="image/*,video/*" capture="environment" hidden onChange={e => uploadFile(e, 'back')} /></label>
-      <label className="capture-choose"><span className="capture-choose-icon">🖼️</span><div style={{ flex: 1 }}><b>Upload from Gallery</b><div className="small">Gallery nunchi photo / video</div></div><span>›</span><input type="file" accept="image/*,video/*" hidden onChange={e => uploadFile(e, 'back')} /></label>
-      <div className="capture-choose" onClick={() => { setStep('camera'); }}><span className="capture-choose-icon">🎥</span><div style={{ flex: 1 }}><b>Open Live Camera</b><div className="small">Dual Camera • Zoom • Flash • Music</div></div><span>›</span></div>
-      <div className="card" style={{ marginTop: 6 }}>
+
+      {/* ✅ OKKATE OPTION — Live Camera */}
+      <div className="capture-choose" onClick={() => { setStep('camera'); startLive(); }} style={{ border: '1px solid #ffc247' }}>
+        <span className="capture-choose-icon">🎥</span>
+        <div style={{ flex: 1 }}><b>Open Live Camera — {mode === 'photo' ? 'Photo' : mode === 'reel' ? 'Reel (15s)' : 'Story'}</b><div className="small">Front + Back Dual • Real Time • No Filters</div></div>
+        <span>›</span>
+      </div>
+
+      <div className="card" style={{ background: 'rgba(255,194,71,.08)', border: '1px solid rgba(255,194,71,.25)' }}>
+        <b>⚡ Real Time Rule</b>
+        <p className="small" style={{ marginTop: 6 }}>Photos, Clips, Stories — anni Live Camera tho matrame vastayi. Gallery nunchi upload cheyalemu — Fake undadu, Only Real untundi.</p>
+      </div>
+
+      <div className="card" style={{ marginTop: 10 }}>
         <b>🎵 Music — {selectedMusic?.name}</b>
         <div style={{ display: 'flex', gap: 6, marginTop: 8, overflowX: 'auto' }}>
           {MUSIC_CATEGORIES.map(c => <button key={c} className={`chip ${musicCat === c ? 'on' : ''}`} onClick={() => setMusicCat(c)}>{c}</button>)}
@@ -1574,7 +1578,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     <div>
       <div className="row-between" style={{ padding: '12px 0' }}>
         <button className="iconbtn" onClick={() => { stopStreams(); setStep('choose'); }}>‹</button>
-        <b style={{ fontSize: 18 }}>{mode === 'photo' ? '📸 Photo' : mode === 'reel' ? '🎬 Reel' : '✨ Story'}</b>
+        <b style={{ fontSize: 18 }}>{mode === 'photo' ? '📸 Photo — Live' : mode === 'reel' ? '🎬 Reel — Live' : '✨ Story — Live'}</b>
         <div style={{ display: 'flex', gap: 6 }}>
           <button className="iconbtn" onClick={handleFlash}>{flash ? '💡' : '🔦'}</button>
           <button className="iconbtn" onClick={() => setDualMode(!dualMode)}>🔄</button>
@@ -1592,7 +1596,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
             )}
           </>
         ) : (
-          <div className="sim" onClick={startLive}>📷<br />Tap to Start Camera<br /><span className="viewfinder-caption">Front + Back Dual</span></div>
+          <div className="sim" onClick={startLive}>📷<br />Tap to Start Camera<br /><span className="viewfinder-caption">Real Time Only — No Gallery</span></div>
         )}
         {timer > 0 && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 90, fontWeight: 900, background: 'rgba(0,0,0,.4)', zIndex: 10 }}>{timer}</div>}
         {recording && <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}><span className="rec-timer">● REC {elapsed}s / 15s</span></div>}
@@ -1604,7 +1608,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
       </div>
 
       <div className="camera-bottom">
-        <label className="camera-thumb">🖼️<input type="file" accept="image/*,video/*" hidden onChange={e => uploadFile(e, 'back')} /></label>
+        <button className="camera-thumb" onClick={() => setDualMode(!dualMode)}>🔄</button>
         <button className={`shutter ${mode} ${recording ? 'stop' : ''}`} onClick={handleShutter}><div /></button>
         <button className="camera-thumb" onClick={() => { if (!isLive) startLive(); else stopStreams(); }}>{isLive ? '⏹' : '▶'}</button>
       </div>
@@ -1614,15 +1618,15 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
         <button className={mode === 'reel' ? 'on reel' : ''} onClick={() => setMode('reel')}>Reel</button>
         <button className={mode === 'story' ? 'on story' : ''} onClick={() => setMode('story')}>Story</button>
       </div>
-      <p className="small center">Timer: <b style={{ color: '#fff' }} onClick={() => setTimer(3)}>3s</b> • Dual: {dualMode ? 'ON' : 'OFF'} • Zoom: {zoom}x</p>
+      <p className="small center">Timer: <b style={{ color: '#fff' }} onClick={() => setTimer(3)}>3s</b> • Dual: {dualMode ? 'ON' : 'OFF'} • Zoom: {zoom}x • Real Time Only</p>
     </div>
   );
 
   return (
     <div>
       <div className="row-between" style={{ padding: '12px 0' }}>
-        <button className="iconbtn" onClick={() => setStep('choose')}>‹</button>
-        <b style={{ fontSize: 18 }}>Send RAWLY</b>
+        <button className="iconbtn" onClick={() => setStep('camera')}>‹</button>
+        <b style={{ fontSize: 18 }}>Send RAWLY — Live Capture</b>
         <span style={{ width: 38 }} />
       </div>
       <div style={{ position: 'relative', width: '100%', aspectRatio: '3/4', borderRadius: 20, overflow: 'hidden', background: '#111' }}>
@@ -1647,7 +1651,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
         <input type="checkbox" checked={recapMode} onChange={e => setRecapMode(e.target.checked)} style={{ width: 20 }} /> <span style={{ fontSize: 14 }}>Add to Today&apos;s Recap</span>
       </label>
       <button className="pill large" style={{ width: '100%', background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff', padding: 15, marginTop: 14 }} onClick={doSend}>Send RAWLY →</button>
-      <button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={() => setStep('choose')}>Retake</button>
+      <button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={() => { setFrontImage(''); setBackImage(''); setStep('camera'); startLive(); }}>🔄 Retake — Live Camera</button>
     </div>
   );
 }
