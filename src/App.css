@@ -7,7 +7,7 @@ input { background: #1a1a1a; color: #fff; border: none; padding: 14px 16px; bord
 input:focus { outline: 1px solid #333; }
 input::placeholder { color: #666; }
 
-.app { max-width: 430px; margin: 0 auto; background: #000; min-height: 100vh; padding: 0 14px 90px; position: relative; overflow-x: hidden; }
+.app { max-width: 430px; margin: 0 auto; background: #000; min-height: 100vh; padding: 0 14px 110px; position: relative; overflow-x: hidden; }
 .splash { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding-bottom: 0; }
 .splash-sub { color: #888; font-size: 14px; margin-top: 10px; letter-spacing: .5px; }
 .logo-premium { font-size: 30px; font-weight: 900; letter-spacing: -1px; }
@@ -47,7 +47,7 @@ input::placeholder { color: #666; }
 .seg2 button { flex: 1; background: #1a1a1a; color: #fff; border: none; padding: 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
 .seg2 button.on { background: #fff; color: #111; }
 
-/* ===== NEW — .seg — CaptureTab lo vaduthunnav ===== */
+/* ===== .seg — CaptureTab ===== */
 .seg { display: flex; gap: 8px; margin-bottom: 12px; }
 .seg button { flex: 1; background: #1a1a1a; color: #fff; border: none; padding: 10px; border-radius: 99px; font-size: 13px; font-weight: 700; }
 .seg button.on { background: #fff; color: #111; }
@@ -55,7 +55,7 @@ input::placeholder { color: #666; }
 .seg button.on.reel { background: #ff5a8a; color: #fff; }
 .seg button.on.story { background: #3ad1ff; color: #111; }
 
-/* ===== BeReal Dual ===== */
+/* ===== BeReal Dual — Back Full + Front TOP-LEFT ===== */
 .dual-media, .dual, .bereal-dual { position: relative; width: 100%; height: 100%; overflow: hidden; background: #111; }
 .dual-media .dual-back { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dual-media .dual-front { position: absolute; top: 14px; left: 14px; width: 28%; aspect-ratio: 3/4; object-fit: cover; border-radius: 16px; border: 3px solid #000; box-shadow: 0 6px 20px rgba(0,0,0,.6); z-index: 3; background: #111; }
@@ -70,7 +70,7 @@ input::placeholder { color: #666; }
 .post-head { display: flex; align-items: center; gap: 10px; padding: 12px; }
 .media { width: 100%; aspect-ratio: 1/1; position: relative; overflow: hidden; }
 .media img, .media video { width: 100%; height: 100%; object-fit: cover; }
-.media-cap { position: absolute; left: 12px; right: 12px; bottom: 12px; color: #fff; text-shadow: 0 1px 6px #000; font-size: 15px; font-weight: 600; z-index: 4; }
+.media-cap { position: absolute; left: 12px; right: 12px; bottom: 70px; color: #fff; text-shadow: 0 1px 6px #000; font-size: 15px; font-weight: 600; z-index: 4; }
 .actions { display: flex; gap: 14px; padding: 12px 14px 6px; align-items: center; }
 .act { background: transparent; border: none; color: #fff; font-size: 24px; line-height: 1; }
 .post-stats { padding: 4px 14px 14px; font-size: 13px; }
@@ -109,15 +109,14 @@ input::placeholder { color: #666; }
 .camera-seg button { padding: 10px; }
 .rec-timer { background: #ff3b30; color: #fff; padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 800; }
 
-.bnav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(0,0,0,.96); backdrop-filter: blur(12px); display: flex; justify-content: space-around; padding: 10px 6px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid #1a1a1a; z-index: 50; }
-.bnav button { background: none; border: none; color: #888; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; position: relative; z-index: 2; }
-.bnav button.on { color: #fff; }
-.bnav-pill { position: absolute; top: 6px; width: 60px; height: 46px; background: #1a1a1a; border-radius: 14px; transition: left .25s ease; z-index: 1; }
-.bnav-pill.tab-home { left: 4%; }
-.bnav-pill.tab-clips { left: 23%; }
-.bnav-pill.tab-capture { left: 42%; }
-.bnav-pill.tab-chat { left: 61%; }
-.bnav-pill.tab-profile { left: 80%; }
+/* ===== Bottom Nav — Photo laaga — Glossy Pill ===== */
+.bnav { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 406px; background: rgba(18,18,20,.92); backdrop-filter: blur(18px); display: flex; justify-content: space-between; padding: 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.10); box-shadow: 0 12px 32px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12); z-index: 50; }
+.bnav button { flex: 1; background: transparent; border: none; color: #7a7a7a; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0 9px; border-radius: 999px; font-size: 11px; font-weight: 600; transition: all .25s ease; }
+.bnav-ico { font-size: 24px; line-height: 1; transition: transform .25s ease; }
+.bnav button.on { background: rgba(255,255,255,.16); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.bnav button.on .bnav-ico { transform: scale(1.12); }
+.bnav button:active { transform: scale(.94); }
+.bnav-center .bnav-ico { font-size: 26px; }
 
 .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.7); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 430px; background: #111; border-radius: 24px 24px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; }
@@ -142,7 +141,7 @@ input::placeholder { color: #666; }
 .progress i b { display: block; height: 100%; background: #fff; }
 .realmoji-circle video { transform: scaleX(-1) scale(1.2); }
 
-/* ===== NEW — Share + Real Left ===== */
+/* ===== Share + Real Left ===== */
 .share-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
 .share-item { background: #1a1a1a; border: none; color: #fff; border-radius: 16px; padding: 12px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; }
 .share-item span:first-child { font-size: 22px; }
@@ -155,6 +154,19 @@ input::placeholder { color: #666; }
 .tagline { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
 .logo-letters { font-size: 14px; font-weight: 900; letter-spacing: 6px; margin-top: 6px; color: #fff; }
 .login-outline { width: 100%; background: transparent; color: #fff; border: 1px solid #333; padding: 15px; border-radius: 99px; font-size: 15px; font-weight: 700; margin-top: 10px; }
+
+/* ===== Simple App Animations ===== */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes slideUpSheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
+main { animation: fadeUp .28s ease both; }
+.post, .card, .capture-choose { animation: fadeUp .30s ease both; }
+.sheet { animation: slideUpSheet .28s ease both; }
+.backdrop { animation: popIn .20s ease both; }
+.pill, .iconbtn { transition: transform .15s ease, background .2s; }
+.pill:active, .iconbtn:active { transform: scale(.96); }
+.ring { transition: transform .2s ease; }
+.story-item:active .ring { transform: scale(.92); }
 
 @media (max-width: 360px) {
   .app { padding-left: 10px; padding-right: 10px; }
