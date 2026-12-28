@@ -22,7 +22,8 @@ const provider = new GoogleAuthProvider();
 
 const COLORS = ['#ffc247','#ff5a8a','#3ad1ff','#3ddc84','#a78bfa','#ff8a3d','#f472b6','#60a5fa'];
 const getColor = (name) => COLORS[(name || 'A').charCodeAt(0) % COLORS.length];
-const isVidUrl = (u) => !!u && (u.includes('.mp4') || u.includes('.webm') || u.includes('video') || u.includes('blob:') || u.startsWith('data:[STRIPPED]
+// CORRECT — idi pettu
+const isVidUrl = (u) => !!u && (u.includes('.mp4') || u.includes('.webm') || u.includes('video') || u.includes('blob:') || u.startsWith('data:video'));
 const fmtTime = (ts) => { if(!ts) return ''; try { const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 const fmtDate = (ts) => { if(!ts) return ''; try { const d = ts.toDate ? ts.toDate() : new Date(ts); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch { return ''; } };
 const MUSIC_LIST = [{ name: 'All Time Hits' }, { name: 'Telugu Beats' }, { name: 'Hindi Party' }, { name: 'English Pop' }, { name: 'Trending Now' }, { name: 'Chill Vibes' }];
