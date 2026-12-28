@@ -1772,5 +1772,3 @@ async function exportRecapVideo(moments, opts, onProgress) {
   const blob = await done;
   return blob;
 }
-
-export default App;
