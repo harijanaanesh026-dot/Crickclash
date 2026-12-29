@@ -939,7 +939,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
         <div className="card" style={{ marginTop: 14 }}>
           {view === 'account' ? (<><p>Name: {profile?.name}</p><p>Username: @{profile?.username}</p><p>Email: {profile?.email || user?.email}</p><p className="small">Bio: {profile?.bio}</p></>)
             : view === 'about' ? (<p>RAWLY • Version 1.0.0 - Three moments a day. No filters. Real Time Only.</p>)
-        : (<p className="small">Ee option - Soon - V1 lo Basic ga undhi.</p>)}
+          : (<p className="small">Ee option - Soon - V1 lo Basic ga undhi.</p>)}
         </div>
         <button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={() => setView('main')}>Back to Settings</button>
       </div></div>
