@@ -983,30 +983,17 @@ function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
   const [q, setQ] = useState('');
   const [showShare, setShowShare] = useState(null);
   const [viewPost, setViewPost] = useState(null);
-
-  const filtered = posts.filter((p) => {
-    const low = q.toLowerCase();
-    return (p.caption || '').toLowerCase().includes(low) || (p.username || '').toLowerCase().includes(low);
-  });
-
+  const filtered = posts.filter(p => (p.caption || '').toLowerCase().includes(q.toLowerCase()) || (p.username || '').toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
-      <div className="row-between" style={{ padding: '12px 0' }}>
-        <b style={{ fontSize: 24 }}>Discover</b>
-        <span className="small">{posts.length} posts</span>
-      </div>
-      <input placeholder="Search posts, captions, users..." value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="row-between" style={{ padding: '12px 0' }}><b style={{ fontSize: 24 }}>Discover</b><span className="small">{posts.length} posts</span></div>
+      <input placeholder="🔍 Search posts, captions, users..." value={q} onChange={e => setQ(e.target.value)} />
       <div style={{ display: 'flex', gap: 8, marginTop: 12, overflowX: 'auto' }}>
-        {['#rawly', '#nofilter', '#real', '#hyderabad', '#friends'].map((t) => (
-          <button key={t} className="chip" onClick={() => setQ(t.replace('#', ''))}>{t}</button>
-        ))}
+        {['#rawly', '#nofilter', '#real', '#hyderabad', '#friends'].map(t => <button key={t} className="chip" onClick={() => setQ(t.replace('#', ''))}>{t}</button>)}
       </div>
-
-      {filtered.length === 0 ? (
-        <p className="small center" style={{ padding: 24 }}>Emi dorakaledu - vere word try chey.</p>
-      ) : (
+      {filtered.length === 0 ? <p className="small center" style={{ padding: 24 }}>Emi dorakaledu — vere word try chey.</p> : (
         <div className="grid3" style={{ marginTop: 12 }}>
-          {filtered.map((p) => (
+          {filtered.map(p => (
             <div key={p.id} className="cell" onClick={() => setViewPost(p)}>
               <DualMedia p={p} style={{ width: '100%', height: '100%', borderRadius: 0 }} />
               <RealCountBadge postId={p.id} db={db} />
@@ -1014,42 +1001,24 @@ function DiscoverTab({ posts, U, user, profile, db, showToast, setTab }) {
           ))}
         </div>
       )}
-
       {viewPost && (
         <div className="backdrop" onClick={() => setViewPost(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
+          <div className="sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
             <div className="handle" />
-            <div className="row-between">
-              <b>@{U(viewPost.userId).username}</b>
-              <button className="iconbtn" onClick={() => setViewPost(null)}>X</button>
-            </div>
+            <div className="row-between"><b>@{U(viewPost.userId).username}</b><button className="iconbtn" onClick={() => setViewPost(null)}>X</button></div>
             <div style={{ marginTop: 12 }}>
-              <PostCard
-                p={viewPost}
-                user={user}
-                profile={profile}
-                U={U}
-                db={db}
-                showToast={showToast}
-                posts={posts}
-                onOpenMenu={() => {}}
-                onView={() => {}}
-              />
+              <PostCard p={viewPost} user={user} profile={profile} U={U} db={db} showToast={showToast} posts={posts} onOpenMenu={() => {}} savedIds={[]} onToggleSave={() => {}} onRepost={() => {}} onView={() => {}} />
             </div>
-            <button className="pill" style={{ width: '100%', marginTop: 10 }} onClick={() => setShowShare(viewPost)}>
-              Share This
-            </button>
+            <button className="pill" style={{ width: '100%', marginTop: 10 }} onClick={() => setShowShare(viewPost)}>↗ Share This</button>
           </div>
         </div>
       )}
-
-      {showShare && (
-        <ShareSheet item={showShare} type="photo" user={user} profile={profile} db={db} onClose={() => setShowShare(null)} showToast={showToast} />
-      )}
+      {showShare && <ShareSheet item={showShare} type="photo" user={user} profile={profile} db={db} onClose={() => setShowShare(null)} showToast={showToast} />}
     </div>
   );
 }
 
+// ===== ShareSheet — Photo laaga — Grid: Chat / Story / Copy / More =====
 function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   const [copied, setCopied] = useState(false);
   const [sentTo, setSentTo] = useState([]);
@@ -1059,13 +1028,13 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   const link = window.location.origin + '/' + (type === 'story' ? 'story/' : 'post/') + (item.id || '');
 
   useEffect(() => {
-    return onValue(ref(db, 'chats'), (s) => {
+    return onValue(ref(db, 'chats'), s => {
       const v = s.val() || {};
       const list = [];
       Object.entries(v).forEach(([id, c]) => {
         if (c.participants?.includes(user.uid)) {
-          const otherId = c.participants.find((x) => x !== user.uid);
-          list.push({ id: id, otherId: otherId, lastMessage: c.lastMessage || '', lastAt: c.lastAt || c.createdAt });
+          const otherId = c.participants.find(x => x !== user.uid);
+          list.push({ id, otherId, lastMessage: c.lastMessage || '', lastAt: c.lastAt || c.createdAt });
         }
       });
       list.sort((a, b) => new Date(b.lastAt || 0) - new Date(a.lastAt || 0));
@@ -1074,139 +1043,71 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   }, [db, user.uid]);
 
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      showToast('Link Copied', '');
-    } catch (e) {
-      window.alert(link);
-    }
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); showToast('Link Copied', ''); }
+    catch { window.alert(link); }
   };
 
   const shareToChat = async (chat) => {
-    const msgText = type === 'story'
-      ? `Story chudu: ${item.caption || ''} ${link}`
-      : `Post chudu: ${item.caption || ''} ${link}`;
-    await push(ref(db, `chats/${chat.id}/messages`), {
-      senderId: user.uid,
-      senderName: profile?.name || 'User',
-      text: msgText,
-      createdAt: new Date().toISOString(),
-      isShare: true,
-      sharedItem: { id: item.id, type: type, media: item.media, caption: item.caption || '' }
-    });
-    await update(ref(db, `chats/${chat.id}`), {
-      lastMessage: 'Shared a ' + type,
-      lastAt: new Date().toISOString()
-    });
-    setSentTo((prev) => [...prev, chat.id]);
+    const msgText = type === 'story' ? `📸 Story chudu: ${item.caption || ''} ${link}` : `📸 Post chudu: ${item.caption || ''} ${link}`;
+    await push(ref(db, `chats/${chat.id}/messages`), { senderId: user.uid, senderName: profile?.name || 'User', text: msgText, createdAt: new Date().toISOString(), isShare: true, sharedItem: { id: item.id, type, media: item.media, caption: item.caption || '' } });
+    await update(ref(db, `chats/${chat.id}`), { lastMessage: '📸 Shared a ' + type, lastAt: new Date().toISOString() });
+    setSentTo(prev => [...prev, chat.id]);
     showToast('Sent to Chat!', 'Message lo link vellindi');
   };
 
   const shareToStory = async () => {
     try {
-      await push(ref(db, 'stories'), {
-        userId: user.uid,
-        username: profile?.username || 'you',
-        media: item.media,
-        frontMedia: item.frontMedia || '',
-        caption: 'Shared: ' + (item.caption || ''),
-        type: 'STORY',
-        hue: 20,
-        createdAt: new Date().toISOString(),
-        sharedFrom: item.id,
-        views: 0
-      });
+      await push(ref(db, 'stories'), { userId: user.uid, username: profile?.username || 'you', media: item.media, frontMedia: item.frontMedia || '', caption: 'Shared: ' + (item.caption || ''), type: 'STORY', hue: 20, createdAt: new Date().toISOString(), sharedFrom: item.id, views: 0 });
       showToast('Shared to Your Story!', '24h untundi');
       onClose();
-    } catch (e) {
-      window.alert(e.message);
-    }
+    } catch (e) { window.alert(e.message); }
   };
 
   const nativeShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'RAWLY', text: item.caption || 'Check this RAWLY!', url: link });
-      } catch (e) {}
-    } else {
-      copyLink();
-    }
+    if (navigator.share) { try { await navigator.share({ title: 'RAWLY', text: item.caption || 'Check this RAWLY!', url: link }); } catch {} }
+    else copyLink();
   };
 
-  const filteredChats = chats.filter((c) => (c.otherId || '').toLowerCase().includes(search.toLowerCase()));
+  const filteredChats = chats.filter(c => (c.otherId || '').toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
+      <div className="sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
         <div className="handle" />
-        <div className="row-between">
-          <b style={{ fontSize: 20 }}>Share</b>
-          <button className="iconbtn" onClick={onClose}>X</button>
-        </div>
-
+        <div className="row-between"><b style={{ fontSize: 20 }}>Share</b><button className="iconbtn" onClick={onClose}>X</button></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginTop: 16, textAlign: 'center' }}>
-          <div onClick={() => setShowChatPicker(true)}>
-            <div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>💬</div>
-            <div className="small" style={{ marginTop: 6 }}>Chat</div>
-          </div>
-          <div onClick={shareToStory}>
-            <div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>✨</div>
-            <div className="small" style={{ marginTop: 6 }}>Story</div>
-          </div>
-          <div onClick={copyLink}>
-            <div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>{copied ? '✅' : '🔗'}</div>
-            <div className="small" style={{ marginTop: 6 }}>{copied ? 'Copied!' : 'Copy Link'}</div>
-          </div>
-          <div onClick={nativeShare}>
-            <div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>⋯</div>
-            <div className="small" style={{ marginTop: 6 }}>More</div>
-          </div>
+          <div onClick={() => setShowChatPicker(true)}><div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>💬</div><div className="small" style={{ marginTop: 6 }}>Chat</div></div>
+          <div onClick={shareToStory}><div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>✨</div><div className="small" style={{ marginTop: 6 }}>Story</div></div>
+          <div onClick={copyLink}><div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>{copied ? '✅' : '🔗'}</div><div className="small" style={{ marginTop: 6 }}>{copied ? 'Copied!' : 'Copy Link'}</div></div>
+          <div onClick={nativeShare}><div style={{ width: 58, height: 58, borderRadius: '50%', background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, margin: '0 auto' }}>⋯</div><div className="small" style={{ marginTop: 6 }}>More</div></div>
         </div>
 
         {!showChatPicker ? (
           <div style={{ marginTop: 16 }}>
-            <input placeholder="Search chats..." value={search} onChange={(e) => setSearch(e.target.value)} onClick={() => setShowChatPicker(true)} readOnly />
-            <p className="small center" style={{ marginTop: 10 }}>Chat lo pampali ante - Chat icon click chey</p>
+            <input placeholder="🔍 Search chats..." value={search} onChange={e => setSearch(e.target.value)} onClick={() => setShowChatPicker(true)} readOnly />
+            <p className="small center" style={{ marginTop: 10 }}>Chat lo pampali ante — Chat icon click chey</p>
           </div>
         ) : (
           <div style={{ marginTop: 16 }}>
-            <input placeholder="Search chats..." value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
+            <input placeholder="🔍 Search chats..." value={search} onChange={e => setSearch(e.target.value)} autoFocus />
             <div style={{ maxHeight: 260, overflowY: 'auto', marginTop: 10 }}>
-              {filteredChats.length === 0 ? (
-                <p className="small center" style={{ padding: 16 }}>Chats levu - Mundhu Chat lo friend tho matladu.</p>
-              ) : (
-                filteredChats.map((c) => (
-                  <div key={c.id} className="card row-between" style={{ marginBottom: 8 }}>
-                    <div className="row">
-                      <div className="av sm" style={{ background: 'hsl(200 55% 42%)' }}>{(c.otherId || 'U')[0].toUpperCase()}</div>
-                      <div>
-                        <b>{(c.otherId || '').slice(0, 12)}...</b>
-                        <div className="small">{c.lastMessage || 'No messages'}</div>
-                      </div>
-                    </div>
-                    <button
-                      className="pill"
-                      style={{ background: sentTo.includes(c.id) ? '#1a1a1a' : '#fff', color: sentTo.includes(c.id) ? '#888' : '#111' }}
-                      onClick={() => shareToChat(c)}
-                    >
-                      {sentTo.includes(c.id) ? 'Sent' : 'Send'}
-                    </button>
-                  </div>
-                ))
-              )}
+              {filteredChats.length === 0 ? <p className="small center" style={{ padding: 16 }}>Chats levu — Mundhu Chat lo friend tho matladu.</p> : filteredChats.map(c => (
+                <div key={c.id} className="card row-between" style={{ marginBottom: 8 }}>
+                  <div className="row"><div className="av sm" style={{ background: 'hsl(200 55% 42%)' }}>{(c.otherId || 'U')[0].toUpperCase()}</div><div><b>{(c.otherId || '').slice(0, 12)}...</b><div className="small">{c.lastMessage || 'No messages'}</div></div></div>
+                  <button className="pill" style={{ background: sentTo.includes(c.id) ? '#1a1a1a' : '#fff', color: sentTo.includes(c.id) ? '#888' : '#111' }} onClick={() => shareToChat(c)}>{sentTo.includes(c.id) ? 'Sent ✓' : 'Send'}</button>
+                </div>
+              ))}
             </div>
             <button className="pill" style={{ width: '100%', marginTop: 8 }} onClick={() => setShowChatPicker(false)}>Back</button>
           </div>
         )}
-
         <button className="pill" style={{ width: '100%', marginTop: 14 }} onClick={onClose}>Close</button>
       </div>
     </div>
   );
 }
 
+// ===== ChatTab =====
 function ChatTab({ user, profile, allUsers, friends, db }) {
   const [chats, setChats] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
@@ -1216,13 +1117,13 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
   const [showNew, setShowNew] = useState(false);
 
   useEffect(() => {
-    return onValue(ref(db, 'chats'), (s) => {
+    return onValue(ref(db, 'chats'), s => {
       const v = s.val() || {};
       const list = [];
       Object.entries(v).forEach(([id, c]) => {
         if (c.participants?.includes(user.uid)) {
-          const otherId = c.participants.find((x) => x !== user.uid);
-          list.push({ id: id, otherId: otherId, lastMessage: c.lastMessage || '', lastAt: c.lastAt || c.createdAt });
+          const otherId = c.participants.find(x => x !== user.uid);
+          list.push({ id, otherId, lastMessage: c.lastMessage || '', lastAt: c.lastAt || c.createdAt });
         }
       });
       list.sort((a, b) => new Date(b.lastAt || 0) - new Date(a.lastAt || 0));
@@ -1232,114 +1133,51 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
 
   useEffect(() => {
     if (!activeChat) return;
-    return onValue(ref(db, `chats/${activeChat.id}/messages`), (s) => {
+    return onValue(ref(db, `chats/${activeChat.id}/messages`), s => {
       const v = s.val() || {};
-      const list = Object.entries(v).map(([id, m]) => ({ id: id, ...m }));
-      list.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-      setMessages(list);
+      setMessages(Object.entries(v).map(([id, m]) => ({ id, ...m })).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))));
     });
   }, [activeChat, db]);
 
   const startChat = async (other) => {
-    const existing = chats.find((c) => c.otherId === other.id);
-    if (existing) {
-      setActiveChat(existing);
-      setShowNew(false);
-      return;
-    }
-    const newRef = await push(ref(db, 'chats'), {
-      participants: [user.uid, other.id],
-      createdAt: new Date().toISOString(),
-      lastMessage: '',
-      lastAt: new Date().toISOString()
-    });
+    const existing = chats.find(c => c.otherId === other.id);
+    if (existing) { setActiveChat(existing); setShowNew(false); return; }
+    const newRef = await push(ref(db, 'chats'), { participants: [user.uid, other.id], createdAt: new Date().toISOString(), lastMessage: '', lastAt: new Date().toISOString() });
     setActiveChat({ id: newRef.key, otherId: other.id, lastMessage: '' });
     setShowNew(false);
   };
 
   const sendMsg = async () => {
     if (!text.trim() || !activeChat) return;
-    await push(ref(db, `chats/${activeChat.id}/messages`), {
-      senderId: user.uid,
-      senderName: profile?.name || 'User',
-      text: text.trim(),
-      createdAt: new Date().toISOString()
-    });
-    await update(ref(db, `chats/${activeChat.id}`), {
-      lastMessage: text.trim(),
-      lastAt: new Date().toISOString()
-    });
+    await push(ref(db, `chats/${activeChat.id}/messages`), { senderId: user.uid, senderName: profile?.name || 'User', text: text.trim(), createdAt: new Date().toISOString() });
+    await update(ref(db, `chats/${activeChat.id}`), { lastMessage: text.trim(), lastAt: new Date().toISOString() });
     setText('');
   };
 
-  const otherUser = (id) => {
-    return allUsers.find((u) => u.id === id) || { name: id?.slice(0, 8) || 'User', username: 'user', hue: 200 };
-  };
+  const otherUser = (id) => allUsers.find(u => u.id === id) || { name: id?.slice(0, 8) || 'User', username: 'user', hue: 200 };
 
   if (activeChat) {
     const ou = otherUser(activeChat.otherId);
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 150px)' }}>
         <div className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid #222' }}>
-          <div className="row">
-            <button className="iconbtn" onClick={() => setActiveChat(null)}>‹</button>
-            <div className="av sm" style={{ background: `hsl(${ou.hue} 55% 42%)` }}>
-              {ou.photo ? <img src={ou.photo} alt="" /> : (ou.name || 'U')[0]}
-            </div>
-            <div>
-              <b>{ou.name}</b>
-              <div className="small">@{ou.username} - Online</div>
-            </div>
-          </div>
+          <div className="row"><button className="iconbtn" onClick={() => setActiveChat(null)}>‹</button><div className="av sm" style={{ background: `hsl(${ou.hue} 55% 42%)` }}>{ou.photo ? <img src={ou.photo} alt="" /> : (ou.name || 'U')[0]}</div><div><b>{ou.name}</b><div className="small">@{ou.username} • Online</div></div></div>
           <button className="iconbtn">📞</button>
         </div>
-
         <div style={{ flex: 1, overflowY: 'auto', padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {messages.length === 0 ? (
-            <p className="small center" style={{ marginTop: 40 }}>Say Hi!<br />First message pampu.</p>
-          ) : (
-            messages.map((m) => {
-              const mine = m.senderId === user.uid;
-              return (
-                <div
-                  key={m.id}
-                  style={{
-                    alignSelf: mine ? 'flex-end' : 'flex-start',
-                    maxWidth: '78%',
-                    background: mine ? 'linear-gradient(90deg,#ffc247,#ff5a8a)' : '#1c1c1c',
-                    color: '#fff',
-                    padding: '10px 14px',
-                    borderRadius: mine ? '18px 18px 4px 18px' : '18px 18px 18px 4px'
-                  }}
-                >
-                  {m.sharedItem ? (
-                    <div>
-                      <div style={{ fontSize: 13, opacity: 0.9 }}>Shared {m.sharedItem.type}</div>
-                      {m.sharedItem.media && (
-                        <img src={m.sharedItem.media} alt="" style={{ width: 160, height: 200, objectFit: 'cover', borderRadius: 12, marginTop: 6 }} />
-                      )}
-                      <div style={{ fontSize: 14, marginTop: 4 }}>{m.sharedItem.caption}</div>
-                    </div>
-                  ) : (
-                    m.text
-                  )}
-                  <div className="small" style={{ textAlign: 'right', marginTop: 4, opacity: 0.7 }}>{timeAgo(m.createdAt)}</div>
-                </div>
-              );
-            })
-          )}
+          {messages.length === 0 ? <p className="small center" style={{ marginTop: 40 }}>Say Hi! 👋<br />First message pampu.</p> : messages.map(m => {
+            const mine = m.senderId === user.uid;
+            return (
+              <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '78%', background: mine ? 'linear-gradient(90deg,#ffc247,#ff5a8a)' : '#1c1c1c', color: mine ? '#fff' : '#fff', padding: '10px 14px', borderRadius: mine ? '18px 18px 4px 18px' : '18px 18px 18px 4px' }}>
+                {m.sharedItem ? (<div><div style={{ fontSize: 13, opacity: .9 }}>📸 Shared {m.sharedItem.type}</div>{m.sharedItem.media && <img src={m.sharedItem.media} alt="" style={{ width: 160, height: 200, objectFit: 'cover', borderRadius: 12, marginTop: 6 }} />}<div style={{ fontSize: 14, marginTop: 4 }}>{m.sharedItem.caption}</div></div>) : m.text}
+                <div className="small" style={{ textAlign: 'right', marginTop: 4, opacity: .7 }}>{timeAgo(m.createdAt)}</div>
+              </div>
+            );
+          })}
         </div>
-
         <div style={{ display: 'flex', gap: 8, padding: '10px 0' }}>
-          <input
-            placeholder="Message..."
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && sendMsg()}
-          />
-          <button className="pill" style={{ background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff' }} onClick={sendMsg}>
-            Send
-          </button>
+          <input placeholder="Message..." value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendMsg()} />
+          <button className="pill" style={{ background: 'linear-gradient(90deg,#ffc247,#ff5a8a)', color: '#fff' }} onClick={sendMsg}>Send</button>
         </div>
       </div>
     );
@@ -1347,57 +1185,29 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
 
   return (
     <div>
-      <div className="row-between" style={{ padding: '12px 0' }}>
-        <b style={{ fontSize: 24 }}>Chat</b>
-        <button className="pill" onClick={() => setShowNew(true)}>+ New</button>
-      </div>
-      <input placeholder="Search chats..." value={search} onChange={(e) => setSearch(e.target.value)} />
-
+      <div className="row-between" style={{ padding: '12px 0' }}><b style={{ fontSize: 24 }}>Chat</b><button className="pill" onClick={() => setShowNew(true)}>+ New</button></div>
+      <input placeholder="🔍 Search chats..." value={search} onChange={e => setSearch(e.target.value)} />
       {showNew && (
         <div className="card" style={{ marginTop: 12 }}>
-          <div className="row-between">
-            <b>Start New Chat</b>
-            <button className="iconbtn" onClick={() => setShowNew(false)}>X</button>
-          </div>
-          {allUsers.filter((u) => u.id !== user.uid).map((u) => (
+          <div className="row-between"><b>Start New Chat</b><button className="iconbtn" onClick={() => setShowNew(false)}>X</button></div>
+          {allUsers.filter(u => u.id !== user.uid).map(u => (
             <div key={u.id} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid #222' }}>
-              <div className="row">
-                <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>
-                  {u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}
-                </div>
-                <div>
-                  <b>{u.name}</b>
-                  <div className="small">@{u.username}</div>
-                </div>
-              </div>
+              <div className="row"><div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div><div><b>{u.name}</b><div className="small">@{u.username}</div></div></div>
               <button className="pill" style={{ background: '#fff', color: '#111' }} onClick={() => startChat(u)}>Chat</button>
             </div>
           ))}
         </div>
       )}
-
       <div style={{ marginTop: 12 }}>
-        {chats.length === 0 ? (
-          <p className="small center" style={{ padding: 30 }}>No chats yet.<br />+ New click chesi friend tho matladu.</p>
-        ) : (
-          chats.filter((c) => (otherUser(c.otherId).name || '').toLowerCase().includes(search.toLowerCase())).map((c) => {
-            const ou = otherUser(c.otherId);
-            return (
-              <div key={c.id} className="card row-between" style={{ marginBottom: 8 }} onClick={() => setActiveChat(c)}>
-                <div className="row">
-                  <div className="av" style={{ background: `hsl(${ou.hue} 55% 42%)` }}>
-                    {ou.photo ? <img src={ou.photo} alt="" /> : (ou.name || 'U')[0]}
-                  </div>
-                  <div>
-                    <b>{ou.name}</b>
-                    <div className="small">{c.lastMessage || 'Start chatting...'}</div>
-                  </div>
-                </div>
-                <span className="small">{c.lastAt ? timeAgo(c.lastAt) : ''}</span>
-              </div>
-            );
-          })
-        )}
+        {chats.length === 0 ? <p className="small center" style={{ padding: 30 }}>No chats yet.<br />+ New click chesi friend tho matladu.</p> : chats.filter(c => (otherUser(c.otherId).name || '').toLowerCase().includes(search.toLowerCase())).map(c => {
+          const ou = otherUser(c.otherId);
+          return (
+            <div key={c.id} className="card row-between" style={{ marginBottom: 8 }} onClick={() => setActiveChat(c)}>
+              <div className="row"><div className="av" style={{ background: `hsl(${ou.hue} 55% 42%)` }}>{ou.photo ? <img src={ou.photo} alt="" /> : (ou.name || 'U')[0]}</div><div><b>{ou.name}</b><div className="small">{c.lastMessage || 'Start chatting...'}</div></div></div>
+              <span className="small">{c.lastAt ? timeAgo(c.lastAt) : ''}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
