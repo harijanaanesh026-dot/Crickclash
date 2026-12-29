@@ -22,13 +22,13 @@ import {
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyA0H7V9qJ3PZ2mK8xQwRtYvBnC4dEfGhI",
-  authDomain: "rawly-app.firebaseapp.com",
-  databaseURL: "https://rawly-app-default-rtdb.firebaseio.com",
-  projectId: "rawly-app",
-  storageBucket: "rawly-app.appspot.com",
-  messagingSenderId: "123456789012",
-  appId: "1:123456789012:web:abcdef1234567890"
+  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  authDomain: "crickclash-d30fe.firebaseapp.com",
+  databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "crickclash-d30fe",
+  storageBucket: "crickclash-d30fe.firebasestorage.app",
+  messagingSenderId: "595133866613",
+  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
 };
 
 const app = initializeApp(firebaseConfig);
