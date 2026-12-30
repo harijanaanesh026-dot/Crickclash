@@ -47,11 +47,19 @@ input::placeholder { color: #666; }
 .seg2 button.on { background: #fff; color: #111; }
 .dual-media, .dual, .bereal-dual { position: relative; width: 100%; height: 100%; overflow: hidden; background: #111; }
 .dual-media .dual-back { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dual-media .dual-front { position: absolute; top: 14px; left: 14px; width: 28%; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; border: 2px solid #000; z-index: 3; background: #111; }
-.dual-media .dual-watermark { position: absolute; right: 10px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .5px; z-index: 4; }
-.bereal-pip { position: absolute; top: 14px; left: 14px; width: 28%; aspect-ratio: 3/4; border-radius: 12px; border: 2px solid #000; overflow: hidden; z-index: 5; background: #111; }
+/* FIX: Front PIP — Photo laaga 36%, black border, rounded 14 */
+.dual-media .dual-front { position: absolute; top: 12px; left: 12px; width: 36%; aspect-ratio: 3/4; object-fit: cover; border-radius: 14px; border: 2px solid #000; z-index: 3; background: #111; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.dual-media .dual-watermark { display: none; }
+.bereal-pip { position: absolute; top: 12px; left: 12px; width: 36%; aspect-ratio: 3/4; border-radius: 14px; border: 2px solid #000; overflow: hidden; z-index: 5; background: #111; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
 .bereal-pip img, .bereal-pip video { width: 100%; height: 100%; object-fit: cover; }
 .late-badge { position: absolute; top: 12px; right: 12px; background: #ff3b30; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px; z-index: 6; }
+
+/* ===== ENTIRE POST — BeReal Photo laaga ===== */
+.post-bereal { background: #000; margin-bottom: 28px; }
+.media-bereal { width: 100%; aspect-ratio: 3/4; position: relative; overflow: hidden; border-radius: 22px; background: #111; }
+.media-bereal .dual-media { height: 100%; }
+.media-bereal .dual-media .dual-back { height: 100%; }
+.act-bereal { width: 48px; height: 48px; border-radius: 50%; background: transparent; border: none; color: #fff; display: flex; align-items: center; justify-content: center; }
 .post { background: #111; border: 1px solid #222; border-radius: 16px; margin-bottom: 16px; overflow: hidden; }
 .post-head { display: flex; align-items: center; gap: 10px; padding: 12px; }
 .media { width: 100%; aspect-ratio: 1/1; position: relative; overflow: hidden; }
@@ -70,11 +78,13 @@ input::placeholder { color: #666; }
 .grid3 .cell { aspect-ratio: 1/1; background: #111; overflow: hidden; position: relative; border-radius: 4px; }
 .grid3 .cell.tall { aspect-ratio: 3/4; }
 .grid3 .cell img, .grid3 .cell video { width: 100%; height: 100%; object-fit: cover; }
+/* Grid lo PIP chinna ga — full post lo peddaga */
+.grid3 .cell .dual-front { top: 4px; left: 4px; width: 36%; border-radius: 6px; border: 1px solid #000; box-shadow: none; }
 .section-caption { font-size: 12px; color: #999; letter-spacing: 1px; text-transform: uppercase; margin: 10px 0 8px; font-weight: 700; }
 .timeline-caption { font-size: 13px; color: #999; }
 .capture-choose { display: flex; align-items: center; gap: 14px; background: #111; border: 1px solid #222; border-radius: 16px; padding: 16px; margin-bottom: 10px; }
 .capture-choose-icon { font-size: 30px; width: 52px; height: 52px; background: #1A1A1A; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-.viewfinder { width: 100%; aspect-ratio: 3/4; background: #111; border-radius: 16px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; }
+.viewfinder { width: 100%; aspect-ratio: 3/4; background: #111; border-radius: 22px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; }
 .viewfinder .sim { color: #888; font-size: 18px; font-weight: 700; text-align: center; line-height: 1.5; }
 .viewfinder-caption { color: #999; font-size: 12px; }
 .zoom-row { display: flex; gap: 8px; justify-content: center; margin: 12px 0 6px; }
@@ -128,7 +138,10 @@ input::placeholder { color: #666; }
 .login-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: #999; font-size: 13px; }
 .login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: #222; }
 .google-btn { width: 100%; background: #fff; color: #111; border: none; padding: 14px; border-radius: 99px; font-weight: 600; font-size: 15px; }
+/* Clips — Same Post Style — Full scroll */
 .clips-scroll { height: calc(100vh - 145px); overflow-y: auto; scroll-snap-type: y mandatory; border-radius: 16px; scrollbar-width: none; }
 .clips-scroll::-webkit-scrollbar { display: none; }
-.clip-item { position: relative; height: calc(100vh - 145px); scroll-snap-align: start; overflow: hidden; background: #111; border-radius: 16px; margin-bottom: 10px; }
+.clip-item { position: relative; height: calc(100vh - 145px); scroll-snap-align: start; overflow: hidden; background: #111; border-radius: 22px; margin-bottom: 10px; }
+/* Clips lo kuda Front PIP — Post laaga */
+.clip-item .dual-front { top: 12px !important; left: 12px !important; width: 36% !important; aspect-ratio: 3/4; border-radius: 14px !important; border: 2px solid #000 !important; box-shadow: 0 4px 16px rgba(0,0,0,.5); z-index: 5; }
 @media (max-width: 360px) { .app { padding-left: 10px; padding-right: 10px; } .logo-premium { font-size: 26px; } }
