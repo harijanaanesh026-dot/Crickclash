@@ -5,13 +5,13 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import './App.css';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD9BfrAh8djKof1Bu6FLG0Fz7X10NCdm6g",
+  apiKey: "PASTE_API_KEY",
   authDomain: "crickclash-d30fe.firebaseapp.com",
   databaseURL: "https://crickclash-d30fe-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "crickclash-d30fe",
-  storageBucket: "crickclash-d30fe.firebasestorage.app",
-  messagingSenderId: "595133866613",
-  appId: "1:595133866613:web:dda3f0509462310cb74e3c"
+  storageBucket: "crickclash-d30fe.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -94,7 +94,8 @@ const getFrontCameraStream = async () => {
   return navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } }, audio: false });
 };
 
-// ===== DualMedia — Back Full + Front TOP-LEFT =====
+// ===== DualMedia — Back Full + Front TOP-LEFT — Photo laaga =====
+// FIX: watermark tesesam — photo clean ga untundi
 function DualMedia({ p, style }) {
   if (!p) return null;
   const front = p.frontMedia || p.frontImage || '';
@@ -104,7 +105,6 @@ function DualMedia({ p, style }) {
         : isImgUrl(p.media) ? <img src={p.media} alt="" className="dual-back" />
         : <div className="dual-back" style={{ background: hue(p.hue || 20), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>📸</div>}
       {front && (isVidUrl(front) ? <video src={front} autoPlay loop playsInline muted className="dual-front" /> : <img src={front} alt="" className="dual-front" />)}
-      <span className="dual-watermark">RAWLY •</span>
       {p.isLate && <span className="late-badge">Late Capture</span>}
     </div>
   );
@@ -372,7 +372,7 @@ export default function App() {
   const U = (id) => {
     if (id === 'me' || id === user?.uid) return { name: profile?.name || profile?.username || 'You', username: profile?.username || 'you', hue: 20, online: true, photo: profile?.photo || '' };
     const f = allUsers.find(u => u.id === id);
-    return f || { name: 'User', username: 'user', hue: 100, online: false };
+    return f || { name: 'User', username: 'user', hue: 100, online: false, photo: '' };
   };
 
   const onLogout = async () => {
@@ -537,7 +537,6 @@ export default function App() {
         {tab === 'profile' && <ProfileTab user={user} profile={profile} friends={friends} posts={posts} stories={stories} showToast={showToast} db={db} getRecapFor={getRecapFor} getAllRecapDates={getAllRecapDates} formatRecapDate={formatRecapDate} setRecapView={setRecapView} onExport={handleExport} exportState={exportState} onOpenSettings={() => setSheet('settings')} savedIds={savedIds} onToggleSave={toggleSave} />}
       </main>
 
-      {/* FLOATING PILL BOTTOM NAV — 1st Photo Style + 2nd Photo Labels */}
       <nav className="bnav">
         <button className={tab === 'home' ? 'on' : ''} onClick={() => setTab('home')}><span className="bnav-ico">⌂</span><span>Home</span></button>
         <button className={tab === 'clips' ? 'on' : ''} onClick={() => setTab('clips')}><span className="bnav-ico">▶</span><span>Clips</span></button>
@@ -703,7 +702,7 @@ function UserProfileSheet({ userId, U, posts, onClose, user, profile, showToast 
   const isMe = userId === user?.uid;
   const myPosts = posts.filter(p => p.userId === userId);
   const photos = myPosts.filter(p => p.type === 'REAL' || p.type === 'photo');
-  const clips = myPosts.filter(p => p.type === 'REEL' || p.type === 'reel');
+  const clips = myPosts.filter(p => p.type === 'REEL' || p.type === 'reel' || p.type === 'CLIP');
   const [following, setFollowing] = useState(false);
   return (
     <div className="backdrop" onClick={onClose}>
@@ -753,7 +752,7 @@ function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, pro
       <div className="progress">{stories.map((_, i) => (<i key={i}><b style={{ width: i < idx ? '100%' : i === idx ? '30%' : '0%' }} /></i>))}</div>
       <div className="row-between" style={{ padding: '6px 10px' }}>
         <div className="row">
-          <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{(u.name || 'U')[0]}</div>
+          <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
           <b style={{ color: '#fff' }}>{u.name}</b><span className="small">{timeAgo(s.createdAt)} ago</span>
           {s.isLate && <span className="late-badge" style={{ position: 'static' }}>Late</span>}
         </div>
@@ -770,16 +769,12 @@ function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, pro
           : isVidUrl(s.media) ? <video src={s.media} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : 'Photo'}
         {s.frontMedia && <div className="bereal-pip">{isVidUrl(s.frontMedia) ? <video src={s.frontMedia} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={s.frontMedia} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
 
-        <div style={{ position: 'absolute', left: 12, bottom: 20, zIndex: 10 }} onClick={e => e.stopPropagation()}>
-          <RealReactionsLeft postId={s.id} db={db} user={user} isStory={true} storyId={s.id} />
-        </div>
-
-        <div style={{ position: 'absolute', right: 12, bottom: 20, display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', zIndex: 10 }} onClick={e => e.stopPropagation()}>
-          <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ position: 'absolute', right: 12, bottom: 20, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }} onClick={e => e.stopPropagation()}>
+          <button onClick={() => setShowShareStory(true)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: 32, filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
+          <button onClick={() => setShowEditor(!showEditor)} style={{ background: '#fff', border: 'none', width: 46, height: 40, borderRadius: 14, fontSize: 16, fontWeight: 900, color: '#111' }}>💬</button>
+          <div style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,.4)' }}>
             <ReactionBar postId={s.id} user={user} db={db} side="right" isStory={true} storyId={s.id} />
           </div>
-          <button onClick={() => setShowEditor(!showEditor)} style={{ background: '#fff', border: 'none', width: 44, height: 38, borderRadius: 12, fontSize: 15, fontWeight: 900, color: '#111' }}>💬</button>
-          <button onClick={() => setShowShareStory(true)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: 30, filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
         </div>
 
         {showEditor && (
@@ -907,7 +902,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
     </div></div>
   );
 
-   if (view !== 'main') {
+  if (view !== 'main') {
     const titles = { account: 'Account', content: 'Content Preferences', chat: 'Chat settings', appearance: 'Appearance', language: 'Language', accessibility: 'Accessibility', help: 'Help & support', report: 'Report a problem', terms: 'Terms & policies', about: 'About RAWLY', storage: 'Storage & Data' };
     return (
       <div className="backdrop" onClick={onClose}><div className="sheet" onClick={e => e.stopPropagation()}>
@@ -1014,9 +1009,6 @@ function DiscoverTab({ posts, U, user, profile, db, showToast, setTab, savedIds,
                 onToggleSave={onToggleSave}
               />
             </div>
-            <button className="pill" style={{ width: '100%', marginTop: 10 }} onClick={() => setShowShare(viewPost)}>
-              Share This
-            </button>
           </div>
         </div>
       )}
@@ -1037,6 +1029,7 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
   const link = window.location.origin + '/' + (type === 'story' ? 'story/' : 'post/') + (item.id || '');
 
   useEffect(() => {
+    if (!user?.uid) return;
     return onValue(ref(db, 'chats'), (s) => {
       const v = s.val() || {};
       const list = [];
@@ -1049,7 +1042,7 @@ function ShareSheet({ item, type, user, profile, db, onClose, showToast }) {
       list.sort((a, b) => new Date(b.lastAt || 0) - new Date(a.lastAt || 0));
       setChats(list);
     });
-  }, [db, user.uid]);
+  }, [db, user?.uid]);
 
   const copyLink = async () => {
     try {
@@ -1250,7 +1243,7 @@ function ChatTab({ user, profile, allUsers, friends, db }) {
   };
 
   const otherUser = (id) => {
-    return allUsers.find((u) => u.id === id) || { name: id?.slice(0, 8) || 'User', username: 'user', hue: 200 };
+    return allUsers.find((u) => u.id === id) || { name: id?.slice(0, 8) || 'User', username: 'user', hue: 200, photo: '' };
   };
 
   if (activeChat) {
@@ -1478,7 +1471,7 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
 
   return (
     <div style={{ position: 'relative' }}>
-      <button className="act" onClick={() => { setShowPicker(!showPicker); setShowAll(false); }} style={{ fontSize: myRealmoji ? 0 : 24 }}>
+      <button className="act" onClick={() => { setShowPicker(!showPicker); setShowAll(false); }} style={{ fontSize: myRealmoji ? 0 : 24, background: 'none', border: 'none', color: '#111' }}>
         {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff' }} /> : (myReaction || '😊')}
       </button>
       {showPicker && (
@@ -1506,12 +1499,12 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
                   <img src={r.image} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
                   <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 14, background: '#fff', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.emoji}</span>
                 </div>
-                <div><b>{uid === user.uid ? 'You' : 'Friend'}</b><div className="small">{r.emoji} • RealMoji — Face Selfie</div></div>
+                <div><b>{uid === user?.uid ? 'You' : 'Friend'}</b><div className="small">{r.emoji} • RealMoji — Face Selfie</div></div>
               </div>
             ))}
             {Object.entries(reactions).map(([uid, e]) => (
               <div key={uid} className="card row" style={{ marginTop: 8 }}>
-                <span style={{ fontSize: 26 }}>{e}</span><b>{uid === user.uid ? 'You' : 'Friend'}</b>
+                <span style={{ fontSize: 26 }}>{e}</span><b>{uid === user?.uid ? 'You' : 'Friend'}</b>
               </div>
             ))}
           </div>
@@ -1522,7 +1515,7 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   );
 }
 
-// ===== PostCard — Home Feed — NO Repost, NO Views, NO Location =====
+// ===== PostCard — ENTIRE POST — BeReal Photo laaga =====
 function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, savedIds, onToggleSave }) {
   const [showComments, setShowComments] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -1530,39 +1523,47 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, saved
   const u = U(p.userId);
   const saved = savedIds?.includes(p.id);
   return (
-    <div className="post">
-      <div className="post-head">
-        <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }} onClick={() => setShowUser(true)}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-        <div style={{ flex: 1 }} onClick={() => setShowUser(true)}>
-          <div><b>@{u.username}</b>{p.isLate && <span style={{ background: '#ff3b30', color: '#fff', fontSize: 10, padding: '2px 6px', borderRadius: 99, marginLeft: 6 }}>Late</span>}</div>
-          <div className="small">{timeAgo(p.createdAt)} ago</div>
+    <div className="post-bereal">
+      {/* HEADER — Photo laaga */}
+      <div className="row" style={{ padding: '8px 2px 10px' }}>
+        <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)`, width: 44, height: 44 }} onClick={() => setShowUser(true)}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
+        <div style={{ flex: 1, lineHeight: 1.1 }} onClick={() => setShowUser(true)}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><b style={{ fontSize: 17 }}>{u.username}</b>{p.isLate && <span style={{ background: '#ff3b30', color: '#fff', fontSize: 10, padding: '2px 6px', borderRadius: 99 }}>Late</span>}</div>
+          <div className="small" style={{ fontSize: 14, color: '#888' }}>{timeAgo(p.createdAt)} ago</div>
         </div>
-        <button className="iconbtn" onClick={() => onOpenMenu()}>⋯</button>
+        <button onClick={() => onOpenMenu()} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 22, letterSpacing: 2 }}>•••</button>
       </div>
-      <div className="media" style={{ position: 'relative' }}>
+
+      {/* CAPTION — Photo paina, peddaga */}
+      {p.caption && <p style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.25, margin: '2px 2px 12px' }}>{p.caption}</p>}
+
+      {/* MAIN PHOTO — Back full + Front PIP Top-Left */}
+      <div className="media-bereal">
         <DualMedia p={p} />
-        {p.caption && <div className="media-cap">{p.caption}</div>}
-        <div style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 10 }}><RealReactionsLeft postId={p.id} db={db} user={user} /></div>
-        <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
-          <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReactionBar postId={p.id} user={user} db={db} side="right" /></div>
-          <button className="act" onClick={() => setShowComments(!showComments)} style={{ filter: 'drop-shadow(0 2px 4px #000)' }}>💬</button>
-          <button className="act" onClick={() => setShowShare(true)} style={{ filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
+        {/* RIGHT BOTTOM — Photo lo laaga: Share → Comments → Reaction */}
+        <div style={{ position: 'absolute', right: 12, bottom: 14, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
+          <button className="act-bereal" onClick={() => setShowShare(true)} style={{ background: 'transparent', fontSize: 32, filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
+          <button className="act-bereal" onClick={() => setShowComments(!showComments)} style={{ background: '#fff', color: '#111', width: 46, height: 40, borderRadius: 14, fontSize: 16, fontWeight: 800, position: 'relative' }}>
+            💬<span style={{ position: 'absolute', top: -6, right: -8, background: '#fff', color: '#111', fontSize: 11, fontWeight: 800, padding: '1px 4px', borderRadius: 6, boxShadow: '0 1px 4px #000' }}><CommentsCount postId={p.id} db={db} />+</span>
+          </button>
+          <div style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,.4)' }}><ReactionBar postId={p.id} user={user} db={db} side="right" /></div>
         </div>
       </div>
-      <div className="post-stats">
-        <div className="row-between">
-          <span className="small">💬 <CommentsCount postId={p.id} db={db} /> comments</span>
-          <button onClick={() => onToggleSave(p.id)} style={{ background: 'none', border: 'none', fontSize: 22, opacity: saved ? 1 : 0.45 }} title={saved ? 'Saved - Click to Unsave' : 'Save'}>🔖</button>
-        </div>
-        {showComments && <NestedComments postId={p.id} user={user} profile={profile} db={db} />}
+
+      {/* KINDA — View all comments */}
+      <div className="row-between" style={{ padding: '12px 2px 2px' }}>
+        <button onClick={() => setShowComments(!showComments)} style={{ background: 'none', border: 'none', color: '#888', fontSize: 17, display: 'flex', gap: 8, alignItems: 'center' }}>💬 View all <CommentsCount postId={p.id} db={db} /> comments</button>
+        <button onClick={() => onToggleSave(p.id)} style={{ background: 'none', border: 'none', fontSize: 20, opacity: saved ? 1 : 0.4 }}>🔖</button>
       </div>
+      {showComments && <div style={{ padding: '10px 2px 4px' }}><NestedComments postId={p.id} user={user} profile={profile} db={db} /></div>}
+
       {showShare && <ShareSheet item={p} type="photo" user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
       {showUser && <UserProfileSheet userId={p.userId} U={U} posts={posts} onClose={() => setShowUser(false)} user={user} profile={profile} showToast={showToast} />}
     </div>
   );
 }
 
-// ===== ClipsTab — Vertical Scroll — Simple + Attractive =====
+// ===== ClipsTab — Same Post Style — Vertical Scroll =====
 function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const [showShare, setShowShare] = useState(null);
   const [showComments, setShowComments] = useState(null);
@@ -1607,29 +1608,31 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
         {clips.map((clip, i) => {
           const u = U(clip.userId);
           const isActive = activeId === clip.id;
+          const front = clip.frontMedia || clip.frontImage || '';
           return (
             <div key={clip.id} data-id={clip.id} className="clip-item">
               <div style={{ position: 'absolute', inset: 0 }}>
                 {isVidUrl(clip.media)
                   ? <video src={clip.media} autoPlay={isActive} loop playsInline muted={!isActive} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   : <DualMedia p={clip} style={{ width: '100%', height: '100%', borderRadius: 0 }} />}
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,.65) 0%, transparent 30%, transparent 70%, rgba(0,0,0,.35) 100%)' }} />
+                {/* FIX: Video clips lo kuda Front PIP kanipinchali */}
+                {isVidUrl(clip.media) && front && (isVidUrl(front) ? <video src={front} autoPlay loop playsInline muted className="dual-front" /> : <img src={front} alt="" className="dual-front" />)}
+                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,.65) 0%, transparent 30%, transparent 70%, rgba(0,0,0,.35) 100%)', pointerEvents: 'none' }} />
               </div>
+              {/* TOP HEADER — Post laaga */}
               <div style={{ position: 'absolute', top: 14, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 10, zIndex: 10 }}>
-                <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-                <div style={{ flex: 1 }}><b style={{ textShadow: '0 1px 6px #000', color: '#fff' }}>@{u.username}</b><div className="small" style={{ color: '#ddd', textShadow: '0 1px 4px #000' }}>{timeAgo(clip.createdAt)} ago</div></div>
+                <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)`, width: 40, height: 40 }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
+                <div style={{ flex: 1, lineHeight: 1.1 }}><b style={{ textShadow: '0 1px 6px #000', color: '#fff', fontSize: 16 }}>{u.username}</b><div className="small" style={{ color: '#ddd' }}>{timeAgo(clip.createdAt)} ago</div></div>
                 <span style={{ background: 'rgba(0,0,0,.5)', padding: '4px 10px', borderRadius: 99, fontSize: 12, color: '#fff' }}>{i + 1}/{clips.length}</span>
               </div>
-              <div style={{ position: 'absolute', left: 12, right: 70, bottom: 18, zIndex: 10 }}>
-                <b style={{ textShadow: '0 1px 6px #000', color: '#fff' }}>@{u.username}</b>
-                {clip.caption && <p style={{ marginTop: 4, fontSize: 14, lineHeight: 1.4, textShadow: '0 1px 6px #000', color: '#fff' }}>{clip.caption}</p>}
-                {clip.musicName && <p className="small" style={{ color: '#fff', marginTop: 6 }}>🎵 {clip.musicName}</p>}
-                <div style={{ marginTop: 10 }}><RealReactionsLeft postId={clip.id} db={db} user={user} /></div>
-              </div>
-              <div style={{ position: 'absolute', right: 12, bottom: 18, display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', zIndex: 10 }}>
-                <div style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReactionBar postId={clip.id} user={user} db={db} side="right" /></div>
-                <button className="act" onClick={() => setShowComments(showComments === clip.id ? null : clip.id)} style={{ filter: 'drop-shadow(0 2px 4px #000)', fontSize: 28 }}>💬</button>
-                <button className="act" onClick={() => setShowShare(clip)} style={{ filter: 'drop-shadow(0 2px 4px #000)', fontSize: 28 }}>↗</button>
+              {/* CAPTION — Pain a, peddaga */}
+              {clip.caption && <p style={{ position: 'absolute', top: 60, left: 12, right: 12, zIndex: 10, fontSize: 20, fontWeight: 700, color: '#fff', textShadow: '0 1px 6px #000', lineHeight: 1.25 }}>{clip.caption}</p>}
+              {clip.musicName && <p className="small" style={{ position: 'absolute', left: 12, bottom: 18, zIndex: 10, color: '#fff', textShadow: '0 1px 4px #000' }}>🎵 {clip.musicName}</p>}
+              {/* RIGHT BOTTOM — Same as Post: Share → Comments → Reaction */}
+              <div style={{ position: 'absolute', right: 12, bottom: 18, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
+                <button className="act-bereal" onClick={() => setShowShare(clip)} style={{ background: 'transparent', fontSize: 32, filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
+                <button className="act-bereal" onClick={() => setShowComments(showComments === clip.id ? null : clip.id)} style={{ background: '#fff', color: '#111', width: 46, height: 40, borderRadius: 14, fontSize: 16, fontWeight: 800 }}>💬</button>
+                <div style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 8px rgba(0,0,0,.4)' }}><ReactionBar postId={clip.id} user={user} db={db} side="right" /></div>
               </div>
               {showComments === clip.id && (
                 <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: '#111', border: '1px solid #222', borderRadius: '20px 20px 0 0', padding: 14, maxHeight: '45%', overflowY: 'auto', zIndex: 20 }} onClick={e => e.stopPropagation()}>
@@ -1727,20 +1730,25 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
   const capturePhoto = async () => {
     if (!isLive) { showToast('Camera On chey', 'Mundhu Live Camera start chey'); return; }
     const fC = frontCanvasRef.current, bC = backCanvasRef.current;
+    let fData = '', bData = '';
     if (fC && frontVideoRef.current) {
       const fv = frontVideoRef.current;
       fC.width = fv.videoWidth || 480; fC.height = fv.videoHeight || 640;
       const ctx = fC.getContext('2d'); ctx.drawImage(fv, 0, 0, fC.width, fC.height);
       addWatermark(fC);
-      setFrontImage(fC.toDataURL('image/jpeg', 0.7));
+      fData = fC.toDataURL('image/jpeg', 0.7);
+      setFrontImage(fData);
     }
-    if (bC && backVideoRef.current) {
+    if (bC && backVideoRef.current && backStream) {
       const bv = backVideoRef.current;
       bC.width = bv.videoWidth || 480; bC.height = bv.videoHeight || 640;
       const ctx = bC.getContext('2d'); ctx.drawImage(bv, 0, 0, bC.width, bC.height);
       addWatermark(bC);
-      setBackImage(bC.toDataURL('image/jpeg', 0.7));
+      bData = bC.toDataURL('image/jpeg', 0.7);
+      setBackImage(bData);
     }
+    // FIX: Back camera lekapothe Front ne Back ga pettu — Post empty avvakunda
+    if (!bData && fData) setBackImage(fData);
     stopStreams();
     setStep('send');
   };
@@ -1847,7 +1855,7 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
           <>
             {backStream ? <video ref={backVideoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div className="sim">Back Camera<br /><span className="viewfinder-caption">Front + Back Dual Ready</span></div>}
             {frontStream && (
-              <div style={{ position: 'absolute', top: 14, left: 14, width: '28%', aspectRatio: '3/4', borderRadius: 16, overflow: 'hidden', border: '3px solid #fff', boxShadow: '0 6px 20px rgba(0,0,0,.6)', zIndex: 5 }}>
+              <div style={{ position: 'absolute', top: 12, left: 12, width: '36%', aspectRatio: '3/4', borderRadius: 14, overflow: 'hidden', border: '2px solid #000', boxShadow: '0 4px 16px rgba(0,0,0,.5)', zIndex: 5 }}>
                 <video ref={frontVideoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
             )}
@@ -1883,9 +1891,9 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
         <b style={{ fontSize: 18 }}>Send RAWLY — Live Capture</b>
         <span style={{ width: 38 }} />
       </div>
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '3/4', borderRadius: 16, overflow: 'hidden', background: '#111' }}>
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '3/4', borderRadius: 22, overflow: 'hidden', background: '#111' }}>
         {backImage ? (isVidUrl(backImage) ? <video src={backImage} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={backImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />) : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>📸</div>}
-        {frontImage && <div style={{ position: 'absolute', top: 14, left: 14, width: '28%', aspectRatio: '3/4', borderRadius: 16, overflow: 'hidden', border: '3px solid #fff' }}>{isVidUrl(frontImage) ? <video src={frontImage} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={frontImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
+        {frontImage && <div style={{ position: 'absolute', top: 12, left: 12, width: '36%', aspectRatio: '3/4', borderRadius: 14, overflow: 'hidden', border: '2px solid #000', boxShadow: '0 4px 16px rgba(0,0,0,.5)' }}>{isVidUrl(frontImage) ? <video src={frontImage} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={frontImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
         {caption && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, color: '#fff', textShadow: '0 1px 6px #000', fontWeight: 600 }}>{caption}</div>}
       </div>
       <input placeholder="Add a caption... #rawly" value={caption} onChange={e => setCaption(e.target.value)} style={{ marginTop: 12 }} />
@@ -1924,6 +1932,7 @@ function FriendsTab({ user, profile, allUsers, showToast, db, setTab }) {
   }, [db, user.uid]);
 
   const sendReq = async (to) => {
+    if (sent.includes(to.id)) return;
     await push(ref(db, 'friend_requests'), { fromId: user.uid, fromName: profile?.name || 'User', toId: to.id, status: 'pending', createdAt: new Date().toISOString() });
     showToast('Request Sent', `To @${to.username}`);
   };
@@ -2097,9 +2106,10 @@ function ProfileTab({ user, profile, friends, posts, stories, showToast, db, get
             <div className="handle" />
             <div className="row-between"><b>@{profile?.username} — Post</b><button className="iconbtn" onClick={() => setViewPost(null)}>X</button></div>
             <div style={{ marginTop: 12 }}>
+              {/* FIX: Full BeReal Post — Caption paina, PIP top-left, Right-bottom buttons */}
               <PostCard p={viewPost} user={user} profile={profile} U={(id) => ({ name: profile?.name, username: profile?.username, hue: 20, photo: profile?.photo })} db={db} showToast={showToast} posts={posts} onOpenMenu={() => {}} savedIds={savedIds} onToggleSave={onToggleSave} />
             </div>
-            <p className="small center" style={{ marginTop: 8 }}>LEFT lo Real Reactions click chey — evaru react chesaro full list vasthundi</p>
+            <p className="small center" style={{ marginTop: 8 }}>😊 Reaction button click chey — evaru react chesaro full list vasthundi</p>
           </div>
         </div>
       )}
@@ -2112,7 +2122,10 @@ async function exportRecapVideo(moments, opts, onProgress) {
   canvas.width = 720; canvas.height = 1280;
   const ctx = canvas.getContext('2d');
   const stream = canvas.captureStream(30);
-  const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+  // FIX: vp9 lekapothe default mimeType tho try chey — lekapothe crash
+  let rec;
+  try { rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' }); }
+  catch (e) { rec = new MediaRecorder(stream); }
   const chunks = [];
   rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
   const done = new Promise(res => rec.onstop = () => res(new Blob(chunks, { type: 'video/webm' })));
@@ -2127,7 +2140,14 @@ async function exportRecapVideo(moments, opts, onProgress) {
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 720, 1280);
       if (img) ctx.drawImage(img, 0, 0, 720, 1280);
       else { ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 720, 1280); ctx.fillStyle = '#fff'; ctx.font = '60px Arial'; ctx.fillText('📸', 320, 640); }
-      if (front) { ctx.save(); ctx.beginPath(); ctx.roundRect(36, 36, 190, 250, 18); ctx.clip(); ctx.drawImage(front, 36, 36, 190, 250); ctx.restore(); }
+      // FIX: Front PIP — Post laaga Top-Left, 36% width, black border
+      if (front) {
+        const pw = 260, ph = 345, px = 24, py = 24;
+        ctx.save();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(px - 3, py - 3, pw + 6, ph + 6, 18); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 16); ctx.clip(); ctx.drawImage(front, px, py, pw, ph);
+        ctx.restore();
+      }
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 1080, 720, 200);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 34px Arial'; ctx.fillText(opts.title || 'My RAWLY Day', 36, 1140);
       ctx.font = '26px Arial'; ctx.fillText((m.caption || '').slice(0, 40), 36, 1185);
@@ -2162,6 +2182,7 @@ function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, pr
       </div>
       <div style={{ flex: 1, background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', position: 'relative' }} onClick={() => { if (idx + 1 >= moments.length) onClose(); else setIdx(idx + 1); }}>
         {m && (isImgUrl(m.media) ? <img src={m.media} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : isVidUrl(m.media) ? <video src={m.media} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 60 }}>📸</span>)}
+        {/* Front PIP — Post laaga Top-Left */}
         {m?.frontMedia && <div className="bereal-pip">{isVidUrl(m.frontMedia) ? <video src={m.frontMedia} autoPlay loop playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.frontMedia} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
         <div style={{ position: 'absolute', left: 12, bottom: 16, right: 12 }}><b style={{ textShadow: '0 1px 6px #000', color: '#fff' }}>{m?.caption || ''}</b><div className="small" style={{ color: '#ddd' }}>{idx + 1}/{moments.length} • {m?.type}</div></div>
       </div>
