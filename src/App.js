@@ -133,7 +133,7 @@ function DualMedia({ p, style }) {
   );
 }
 
-// ===== Real Reaction — LEFT Okate RED Count =====
+// ===== Real Reaction — LEFT Okate PHOTO — WHITE Border — MODIFIED =====
 function RealReactionsLeft({ postId, db, user, isStory, storyId }) {
   const [realmojis, setRealmojis] = useState({});
   const [showAll, setShowAll] = useState(false);
@@ -143,9 +143,13 @@ function RealReactionsLeft({ postId, db, user, isStory, storyId }) {
   }, [postId, db, basePath]);
   const list = Object.entries(realmojis);
   if (list.length === 0) return null;
+  const first = list[0][1]; // 👈 Okate — first RealMoji photo matrame
   return (
     <>
-      <div className="br-left-count" onClick={() => setShowAll(true)}>📸 {list.length}</div>
+      <div className="br-left-photo" onClick={() => setShowAll(true)}>
+        <img src={first.image} alt="" />
+        <span>{first.emoji}</span>
+      </div>
       {showAll && (
         <div className="backdrop" onClick={() => setShowAll(false)}>
           <div className="sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '70vh' }}>
@@ -176,12 +180,12 @@ function RealReactionsLeft({ postId, db, user, isStory, storyId }) {
 }
 function RealReactionSheet(props) { return <RealReactionsLeft {...props} />; }
 function SingleRealCount({ postId, db }) {
-  const [count, setCount] = useState(0);
+  const [list, setList] = useState([]);
   useEffect(() => {
-    return onValue(ref(db, `posts/${postId}/realmojis`), s => setCount(Object.keys(s.val() || {}).length));
+    return onValue(ref(db, `posts/${postId}/realmojis`), s => setList(Object.values(s.val() || {})));
   }, [postId, db]);
-  if (count === 0) return null;
-  return <div className="br-left-count">📸 {count}</div>;
+  if (list.length === 0) return null;
+  return <div className="br-left-photo"><img src={list[0].image} alt="" /><span>{list[0].emoji}</span></div>;
 }
 function RealCountBadge({ postId, db }) { return <SingleRealCount postId={postId} db={db} />; }
 
@@ -762,12 +766,13 @@ function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, pro
         <div style={{ position: 'absolute', left: 12, bottom: 20, zIndex: 10 }} onClick={e => e.stopPropagation()}>
           <RealReactionsLeft postId={s.id} db={db} user={user} isStory={true} storyId={s.id} />
         </div>
+        {/* RIGHT — MODIFIED — Paina Real, Kindha Comments, Kindha Share — Anni WHITE */}
         <div className="br-actions" onClick={e => e.stopPropagation()}>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }}>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }}>
             <ReactionBar postId={s.id} user={user} db={db} side="right" isStory={true} storyId={s.id} />
           </button>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowEditor(!showEditor)}>💬</button>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowShareStory(true)}>↗</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowEditor(!showEditor)}>💬</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowShareStory(true)}>↗</button>
         </div>
         {showEditor && (
           <div style={{ position: 'absolute', bottom: 20, left: 12, right: 70, background: '#111', border: '1px solid #222', padding: 12, borderRadius: 14, zIndex: 20 }} onClick={e => e.stopPropagation()}>
@@ -885,7 +890,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
       <button className="pill" style={{ width: '100%', marginTop: 12 }} onClick={() => setView('main')}>Back</button>
     </div></div>
   );
-  if (view !== 'main') {
+    if (view !== 'main') {
     const titles = { account: 'Account', content: 'Content Preferences', chat: 'Chat settings', appearance: 'Appearance', language: 'Language', accessibility: 'Accessibility', help: 'Help & support', report: 'Report a problem', terms: 'Terms & policies', about: 'About RAWLY', storage: 'Storage & Data' };
     return (
       <div className="backdrop" onClick={onClose}><div className="sheet" onClick={e => e.stopPropagation()}>
@@ -906,8 +911,8 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
         <div className="handle" />
         <div className="row-between">
           <div><div className="small" style={{ letterSpacing: 1, fontWeight: 600 }}>YOUR EXPERIENCE</div><h1 style={{ fontSize: 42, fontWeight: 800, letterSpacing: -1, marginTop: 2 }}>Settings</h1></div>
-          <button className="iconbtn" style={{ width: 52, height: 52 }}>🔍</button>
-         </div>
+            <button className="iconbtn" style={{ width: 52, height: 52 }}>🔍</button>
+        </div>
         <div className="set-list" style={{ marginTop: 16 }}>
           {[['account', '👤', 'Account'], ['privacy', '🔒', 'Privacy'], ['notifications', '🔔', 'Notifications'], ['content', '⚙️', 'Content Preferences'], ['storage', '💾', 'Storage & Data'], ['capture', '📷', 'Capture settings'], ['chat', '💬', 'Chat settings'], ['help', '❔', 'Help'], ['about', 'ℹ️', 'About RAWLY']].map(([key, icon, title]) => (
             <div key={key} className="set-row" onClick={() => setView(key)}><span style={{ fontSize: 20 }}>{icon}</span><b style={{ flex: 1, fontSize: 18 }}>{title}</b><span>›</span></div>
@@ -1281,7 +1286,7 @@ function RealMojiCamera({ emoji, onClose, onDone }) {
   );
 }
 
-// ===== ReactionBar — RIGHT SIDE — RED Button =====
+// ===== ReactionBar — RIGHT SIDE — WHITE Button — MODIFIED =====
 function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
@@ -1313,7 +1318,7 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   };
   return (
     <div style={{ position: 'relative' }}>
-      <button className="act" onClick={() => { setShowPicker(!showPicker); setShowAll(false); }} style={{ fontSize: myRealmoji ? 0 : 24, color: '#fff' }}>
+      <button className="act" onClick={() => { setShowPicker(!showPicker); setShowAll(false); }} style={{ fontSize: myRealmoji ? 0 : 24, color: '#111' }}>
         {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff' }} /> : (myReaction || '😊')}
       </button>
       {showPicker && (
@@ -1357,7 +1362,7 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   );
 }
 
-// ===== PostCard — Home Feed — BeReal Layout — Left RED Count / Right RED Symbols =====
+// ===== PostCard — Home Feed — BeReal Layout — Left WHITE Photo / Right WHITE Symbols — MODIFIED =====
 function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, savedIds, onToggleSave }) {
   const [showComments, setShowComments] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -1378,10 +1383,11 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, saved
       <div className="br-media">
         <DualMedia p={p} style={{ borderRadius: 24 }} />
         <RealReactionsLeft postId={p.id} db={db} user={user} />
+        {/* RIGHT — Paina Real, Kindha Comments, Kindha Share — Anni WHITE */}
         <div className="br-actions">
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }}><ReactionBar postId={p.id} user={user} db={db} side="right" /></button>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowComments(!showComments)}>💬</button>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowShare(true)}>↗</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }}><ReactionBar postId={p.id} user={user} db={db} side="right" /></button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowComments(!showComments)}>💬</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowShare(true)}>↗</button>
         </div>
       </div>
       <div className="br-comments-bar" onClick={() => setShowComments(true)}>💬 View all <CommentsCount postId={p.id} db={db} /> comments</div>
@@ -1398,7 +1404,7 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, saved
   );
 }
 
-// ===== ClipsTab — Vertical Scroll — Same BeReal RED Layout =====
+// ===== ClipsTab — Vertical Scroll — Same BeReal WHITE Layout — MODIFIED =====
 function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   const [showShare, setShowShare] = useState(null);
   const [showComments, setShowComments] = useState(null);
@@ -1459,10 +1465,11 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
                 {clip.musicName && <p className="small" style={{ color: '#fff', marginTop: 6 }}>🎵 {clip.musicName}</p>}
               </div>
               <div style={{ position: 'absolute', left: 12, bottom: 90, zIndex: 10 }}><RealReactionsLeft postId={clip.id} db={db} user={user} /></div>
+              {/* RIGHT — Paina Real, Kindha Comments, Kindha Share — Anni WHITE */}
               <div className="br-actions" style={{ bottom: 18 }}>
-                <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }}><ReactionBar postId={clip.id} user={user} db={db} side="right" /></button>
-                <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowComments(showComments === clip.id ? null : clip.id)}>💬</button>
-                <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowShare(clip)}>↗</button>
+                <button className="br-act" style={{ background: '#fff', color: '#111' }}><ReactionBar postId={clip.id} user={user} db={db} side="right" /></button>
+                <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowComments(showComments === clip.id ? null : clip.id)}>💬</button>
+                <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowShare(clip)}>↗</button>
               </div>
               {showComments === clip.id && (
                 <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: '#1C1C1E', borderRadius: '20px 20px 0 0', padding: 14, maxHeight: '45%', overflowY: 'auto', zIndex: 20 }} onClick={e => e.stopPropagation()}>
@@ -1479,7 +1486,7 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
   );
 }
 
-  function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUsed, allUsers }) {
+function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUsed, allUsers }) {
   const [mode, setMode] = useState(startMode || 'photo');
   const [step, setStep] = useState('choose');
   const [frontImage, setFrontImage] = useState('');
@@ -1986,10 +1993,11 @@ function RecapViewer({ recapView, onClose, getRecapFor, posts, stories, user, pr
         {m && (isImgUrl(m.media) ? <img src={m.media} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : isVidUrl(m.media) ? <video src={m.media} autoPlay loop playsInline muted preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 60 }}>📸</span>)}
         {m?.frontMedia && <div className="bereal-pip" style={{ borderColor: '#FF3B30' }}>{isVidUrl(m.frontMedia) ? <video src={m.frontMedia} autoPlay loop playsInline muted preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.frontMedia} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>}
         {m?.id && <div style={{ position: 'absolute', left: 12, bottom: 70, zIndex: 10 }} onClick={e => e.stopPropagation()}><SingleRealCount postId={m.id} db={db} /></div>}
+        {/* RIGHT — MODIFIED — Paina Real, Kindha Comments, Kindha Share — Anni WHITE */}
         <div className="br-actions" style={{ bottom: 70 }} onClick={e => e.stopPropagation()}>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }}>😊</button>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }}>💬</button>
-          <button className="br-act" style={{ background: '#FF3B30', color: '#fff' }} onClick={() => setShowShare(true)}>↗</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }}>😊</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }}>💬</button>
+          <button className="br-act" style={{ background: '#fff', color: '#111' }} onClick={() => setShowShare(true)}>↗</button>
         </div>
         <div style={{ position: 'absolute', left: 12, bottom: 16, right: 12 }}><b style={{ textShadow: '0 1px 6px #000', color: '#fff' }}>{m?.caption || ''}</b><div className="small" style={{ color: '#ddd' }}>{idx + 1}/{moments.length} • {m?.type}</div></div>
       </div>
