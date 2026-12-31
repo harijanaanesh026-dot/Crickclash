@@ -94,20 +94,6 @@ const getFrontCameraStream = async () => {
   return navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'user' }, width: { ideal: 480 }, height: { ideal: 640 } }, audio: false });
 };
 
-// ===== WISH 1 MATRAMAE ADD CHESA =====
-const getBackCameraStream = async () => {
-  const devices = await navigator.mediaDevices.enumerateDevices();
-  const vids = devices.filter(d => d.kind === 'videoinput');
-  const backCam = vids.find(d => /back|rear|environment/i.test(d.label)) || vids[0];
-  if (backCam?.deviceId) return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: backCam.deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-  return navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-};
-const getDualCameraStreams = async () => {
-  const results = await Promise.allSettled([getFrontCameraStream(), getBackCameraStream()]);
-  return { front: results[0].status === 'fulfilled' ? results[0].value : null, back: results[1].status === 'fulfilled' ? results[1].value : null };
-};
-const attachStream = (videoEl, stream) => { if (!videoEl || !stream) return; videoEl.srcObject = stream; videoEl.play().catch(() => {}); };
-
 // ===== DualMedia — Back Full + Front TOP-LEFT =====
 function DualMedia({ p, style }) {
   if (!p) return null;
@@ -792,10 +778,8 @@ function StoryViewer({ stories, idx, setIdx, onClose, U, hue, timeAgo, user, pro
           <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <ReactionBar postId={s.id} user={user} db={db} side="right" isStory={true} storyId={s.id} />
           </div>
-          {/* WISH 2 MATRAMAE — Comments: 44x44 white circle, Reaction tho same */}
-          <button onClick={() => setShowEditor(!showEditor)} style={{ background: '#fff', border: 'none', width: 44, height: 44, borderRadius: '50%', fontSize: 20, fontWeight: 900, color: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>💬</button>
-          {/* WISH 2 MATRAMAE — Share: 44x44 white circle, Reaction tho same */}
-          <button onClick={() => setShowShareStory(true)} style={{ background: '#fff', border: 'none', width: 44, height: 44, borderRadius: '50%', color: '#111', fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>↗</button>
+          <button onClick={() => setShowEditor(!showEditor)} style={{ background: '#fff', border: 'none', width: 44, height: 38, borderRadius: 12, fontSize: 15, fontWeight: 900, color: '#111' }}>💬</button>
+          <button onClick={() => setShowShareStory(true)} style={{ background: 'transparent', border: 'none', color: '#fff', fontSize: 30, filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
         </div>
 
         {showEditor && (
@@ -923,7 +907,7 @@ function SettingsSheet({ settings, setSettings, onClose, onLogout, user, db, pro
     </div></div>
   );
 
-      if (view !== 'main') {
+   if (view !== 'main') {
     const titles = { account: 'Account', content: 'Content Preferences', chat: 'Chat settings', appearance: 'Appearance', language: 'Language', accessibility: 'Accessibility', help: 'Help & support', report: 'Report a problem', terms: 'Terms & policies', about: 'About RAWLY', storage: 'Storage & Data' };
     return (
       <div className="backdrop" onClick={onClose}><div className="sheet" onClick={e => e.stopPropagation()}>
@@ -1408,7 +1392,7 @@ function RealMojiCamera({ emoji, onClose, onDone }) {
       try {
         s = await getFrontCameraStream();
         setStream(s);
-        attachStream(videoRef.current, s);
+        if (videoRef.current) videoRef.current.srcObject = s;
       } catch (e) { window.alert('Camera permission ivvu'); onClose(); }
     })();
     return () => { s?.getTracks().forEach(t => t.stop()); };
@@ -1561,10 +1545,8 @@ function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, saved
         <div style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 10 }}><RealReactionsLeft postId={p.id} db={db} user={user} /></div>
         <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
           <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReactionBar postId={p.id} user={user} db={db} side="right" /></div>
-          {/* WISH 2 MATRAMAE — Comments: #fff 44x44 circle */}
-          <button className="act" onClick={() => setShowComments(!showComments)} style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#111' }}>💬</button>
-          {/* WISH 2 MATRAMAE — Share: #fff 44x44 circle */}
-          <button className="act" onClick={() => setShowShare(true)} style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#111' }}>↗</button>
+          <button className="act" onClick={() => setShowComments(!showComments)} style={{ filter: 'drop-shadow(0 2px 4px #000)' }}>💬</button>
+          <button className="act" onClick={() => setShowShare(true)} style={{ filter: 'drop-shadow(0 2px 4px #000)' }}>↗</button>
         </div>
       </div>
       <div className="post-stats">
@@ -1646,10 +1628,8 @@ function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
               </div>
               <div style={{ position: 'absolute', right: 12, bottom: 18, display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', zIndex: 10 }}>
                 <div style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReactionBar postId={clip.id} user={user} db={db} side="right" /></div>
-                {/* WISH 2 MATRAMAE — Comments: #fff 48x48 circle, Reaction 48 tho same */}
-                <button className="act" onClick={() => setShowComments(showComments === clip.id ? null : clip.id)} style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, color: '#111' }}>💬</button>
-                {/* WISH 2 MATRAMAE — Share: #fff 48x48 circle, Reaction 48 tho same */}
-                <button className="act" onClick={() => setShowShare(clip)} style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, color: '#111' }}>↗</button>
+                <button className="act" onClick={() => setShowComments(showComments === clip.id ? null : clip.id)} style={{ filter: 'drop-shadow(0 2px 4px #000)', fontSize: 28 }}>💬</button>
+                <button className="act" onClick={() => setShowShare(clip)} style={{ filter: 'drop-shadow(0 2px 4px #000)', fontSize: 28 }}>↗</button>
               </div>
               {showComments === clip.id && (
                 <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: '#111', border: '1px solid #222', borderRadius: '20px 20px 0 0', padding: 14, maxHeight: '45%', overflowY: 'auto', zIndex: 20 }} onClick={e => e.stopPropagation()}>
@@ -1701,10 +1681,17 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
 
   const startLive = async () => {
     try {
-      // WISH 1 MATRAMAE — Front + Back okesari, okati fail ayina inkoti grey kaadu
-      const { front, back } = await getDualCameraStreams();
-      if (front) { setFrontStream(front); setIsLive(true); }
-      if (back) { setBackStream(back); setDualMode(true); }
+      const front = await getFrontCameraStream();
+      setFrontStream(front); setIsLive(true);
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const vids = devices.filter(d => d.kind === 'videoinput');
+      const backCam = vids.find(d => /back|rear|environment/i.test(d.label)) || vids[0];
+      if (backCam && backCam.deviceId !== front.getVideoTracks()[0]?.getSettings?.().deviceId) {
+        try {
+          const back = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: backCam.deviceId }, width: { ideal: 480 }, height: { ideal: 640 } }, audio: false });
+          setBackStream(back); setDualMode(true);
+        } catch {}
+      }
       showToast('Live Camera On', 'Front + Back Dual Ready — Real Time Only');
     } catch (e) { window.alert('Camera permission ivvu: ' + e.message); }
   };
@@ -1714,8 +1701,8 @@ function CaptureTab({ setTab, showToast, db, user, profile, startMode, onModeUse
     setFrontStream(null); setBackStream(null); setIsLive(false);
   };
 
-  useEffect(() => { if (frontVideoRef.current && frontStream) attachStream(frontVideoRef.current, frontStream); }, [frontStream]);
-  useEffect(() => { if (backVideoRef.current && backStream) attachStream(backVideoRef.current, backStream); }, [backStream]);
+  useEffect(() => { if (frontVideoRef.current && frontStream) frontVideoRef.current.srcObject = frontStream; }, [frontStream]);
+  useEffect(() => { if (backVideoRef.current && backStream) backVideoRef.current.srcObject = backStream; }, [backStream]);
 
   useEffect(() => {
     if (recording) {
