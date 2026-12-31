@@ -1351,15 +1351,100 @@ function RealMojiCamera({ emoji, onClose, onDone }) {
     </div>
   );
 }
-function ReactionBar({ postId, user, db, side, isStory, storyId }) {
+
+function RealMojiCamera({ emoji, onClose, onDone }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [stream, setStream] = useState(null);
+  const [preview, setPreview] = useState('');
+  useEffect(() => {
+    let s = null;
+    (async () => {
+      try {
+        s = await getFrontCameraStream();
+        setStream(s);
+        attachStream(videoRef.current, s);
+      } catch (e) { window.alert('Camera permission ivvu'); onClose(); }
+    })();
+    return () => { s?.getTracks().forEach(t => t.stop()); };
+  }, []);
+  const capture = () => {
+    const v = videoRef.current, c = canvasRef.current;
+    if (!v) return;
+    const size = 400;
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.clip();
+    const vw = v.videoWidth, vh = v.videoHeight;
+    const scale = Math.max(size / vw, size / vh);
+    const w = vw * scale, h = vh * scale;
+    ctx.drawImage(v, (size - w) / 2, (size - h) / 2, w, h);
+    ctx.restore();
+    setPreview(c.toDataURL('image/jpeg', 0.85));
+  };
+  const retake = () => { setPreview(''); };
+  const confirm = () => {
+    stream?.getTracks().forEach(t => t.stop());
+    onDone(preview);
+  };
+  const close = () => { stream?.getTracks().forEach(t => t.stop()); onClose(); };
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(20px)', zIndex: 300, display: 'flex', flexDirection: 'column', padding: '14px 20px 30px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={close} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 28 }}>⌄</button>
+        <b style={{ fontSize: 26, flex: 1, textAlign: 'center', marginRight: 28, color: '#fff' }}>RealMoji</b>
+      </div>
+      <p style={{ textAlign: 'center', color: '#ccc', fontSize: 15, lineHeight: 1.4, marginTop: 14, padding: '0 20px' }}>
+        It&apos;s simple, just capture your own representation of the following emoji with a picture
+      </p>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 'min(78vw, 340px)', aspectRatio: '1/1', borderRadius: '50%', overflow: 'hidden', border: '4px solid #fff', boxShadow: '0 0 0 2px rgba(255,255,255,.15)', background: '#111' }}>
+          {preview ? <img src={preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />}
+        </div>
+      </div>
+      {!preview ? (
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <button onClick={capture} style={{ width: 78, height: 78, borderRadius: '50%', border: '4px solid #fff', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ fontSize: 38 }}>{emoji}</span>
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={retake} style={{ flex: 1, background: '#1A1A1A', color: '#fff', border: 'none', padding: 15, borderRadius: 99, fontSize: 15, fontWeight: 700 }}>Retake</button>
+          <button onClick={confirm} style={{ flex: 1, background: '#fff', color: '#111', border: 'none', padding: 15, borderRadius: 99, fontSize: 15, fontWeight: 700 }}>Confirm ✓</button>
+        </div>
+      )}
+      <canvas ref={canvasRef} hidden />
+    </div>
+  );
+}
+async function sendReactionNotification(db, ownerId, actorId, actorName, postId, kind, emoji) {
+  if (!ownerId || ownerId === actorId) return;
+  try {
+    await push(ref(db, `notifications/${ownerId}`), {
+      type: kind, fromId: actorId, fromName: actorName || 'User', postId: postId || '',
+      emoji: emoji || '', text: kind === 'real' ? `${actorName || 'User'} sent a Real Reaction ${emoji || ''}` : `${actorName || 'User'} reacted ${emoji || ''}`,
+      createdAt: new Date().toISOString(), read: false
+    });
+  } catch (e) {}
+}
+async function reportReaction(db, basePath, uid, reason, reporterId) {
+  await push(ref(db, 'reports'), { basePath, targetUid: uid, reason: reason || 'Inappropriate', reporterId, createdAt: new Date().toISOString(), status: 'pending', type: 'reaction' });
+}
+function ReactionBar({ postId, user, profile, db, side, isStory, storyId, ownerId, post }) {
   const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
   const [showPicker, setShowPicker] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [realmojiEmoji, setRealmojiEmoji] = useState(null);
-  const [selectedEmoji, setSelectedEmoji] = useState('😍');
+  const [selectedEmoji, setSelectedEmoji] = useState('❤️');
+  const [reportUid, setReportUid] = useState(null);
   const basePath = isStory ? `stories/${storyId}` : `posts/${postId}`;
-  const EMOJIS = ['❤️', '🔥', '😂', '😮', '😢', '👏', '😍', '🤯'];
+  const EMOJIS = ['❤️', '😂', '😮', '😢', '🔥', '👍'];
+  const owner = ownerId || post?.userId || '';
   useEffect(() => {
     const u1 = onValue(ref(db, `${basePath}/reactions`), s => setReactions(s.val() || {}));
     const u2 = onValue(ref(db, `${basePath}/realmojis`), s => setRealmojis(s.val() || {}));
@@ -1367,8 +1452,18 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
   }, [postId, db, basePath]);
   const myReaction = reactions[user?.uid];
   const myRealmoji = realmojis[user?.uid];
+  const myEmoji = typeof myReaction === 'string' ? myReaction : myReaction?.emoji;
+  const totalEmoji = Object.keys(reactions).length;
+  const totalReal = Object.keys(realmojis).length;
+  const emojiCounts = {};
+  Object.values(reactions).forEach(r => { const e = typeof r === 'string' ? r : r?.emoji; if (e) emojiCounts[e] = (emojiCounts[e] || 0) + 1; });
   const doEmoji = async (e) => {
-    await set(ref(db, `${basePath}/reactions/${user.uid}`), e);
+    if (myEmoji === e) {
+      await remove(ref(db, `${basePath}/reactions/${user.uid}`));
+    } else {
+      await set(ref(db, `${basePath}/reactions/${user.uid}`), { emoji: e, username: profile?.username || profile?.name || 'User', userId: user.uid, createdAt: new Date().toISOString() });
+      await sendReactionNotification(db, owner, user.uid, profile?.name || profile?.username, postId, 'emoji', e);
+    }
     setShowPicker(false);
   };
   const doRealmoji = (emoji) => {
@@ -1377,24 +1472,43 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
     setShowPicker(false);
   };
   const saveRealmoji = async (image) => {
-    await set(ref(db, `${basePath}/realmojis/${user.uid}`), { emoji: realmojiEmoji || selectedEmoji, image, createdAt: new Date().toISOString() });
+    await set(ref(db, `${basePath}/realmojis/${user.uid}`), { emoji: realmojiEmoji || selectedEmoji, image, username: profile?.username || profile?.name || 'User', userId: user.uid, createdAt: new Date().toISOString() });
+    await sendReactionNotification(db, owner, user.uid, profile?.name || profile?.username, postId, 'real', realmojiEmoji || selectedEmoji);
     setRealmojiEmoji(null);
+  };
+  const removeRealmoji = async () => {
+    if (!window.confirm('Real Reaction remove cheyala?')) return;
+    await remove(ref(db, `${basePath}/realmojis/${user.uid}`));
+  };
+  const report = async (uid) => {
+    if (!window.confirm('Ee reaction report cheyala?')) return;
+    await reportReaction(db, basePath, uid, 'Inappropriate reaction', user.uid);
+    window.alert('Reported - Team review chesthundi');
+    setReportUid(null);
   };
   return (
     <div style={{ position: 'relative' }}>
       <button className="act" onClick={() => { setShowPicker(!showPicker); setShowAll(false); }} style={{ fontSize: myRealmoji ? 0 : 24 }}>
-        {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff' }} /> : (myReaction || '😊')}
+        {myRealmoji ? <img src={myRealmoji.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff' }} /> : (myEmoji || '😊')}
       </button>
       {showPicker && (
-        <div style={{ position: 'absolute', bottom: 44, right: 0, background: '#111', borderRadius: 16, padding: 10, zIndex: 30, width: 260, border: '1px solid #222' }}>
-          <div className="row-between"><b style={{ fontSize: 14 }}>Real Reaction</b><button onClick={() => setShowPicker(false)} style={{ background: 'none', border: 'none', color: '#fff' }}>X</button></div>
+        <div style={{ position: 'absolute', bottom: 44, right: 0, background: '#111', borderRadius: 16, padding: 10, zIndex: 30, width: 280, border: '1px solid #222' }}>
+          <div className="row-between"><b style={{ fontSize: 14 }}>Reaction</b><button onClick={() => setShowPicker(false)} style={{ background: 'none', border: 'none', color: '#fff' }}>X</button></div>
+          <p className="small" style={{ marginTop: 8 }}>Emoji Reaction — 1 per user • Tap again to remove</p>
           <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
             {EMOJIS.map(e => (
-              <button key={e} onClick={() => { setSelectedEmoji(e); doEmoji(e); }} style={{ fontSize: 24, background: myReaction === e || selectedEmoji === e ? '#1A1A1A' : 'transparent', border: selectedEmoji === e ? '2px solid #fff' : 'none', borderRadius: 10, width: 40, height: 40 }}>{e}</button>
+              <button key={e} onClick={() => { setSelectedEmoji(e); doEmoji(e); }} style={{ fontSize: 24, background: myEmoji === e ? '#fff' : '#1A1A1A', border: selectedEmoji === e ? '2px solid #fff' : 'none', borderRadius: 10, width: 40, height: 40 }}>{e}</button>
             ))}
           </div>
-          <p className="small" style={{ marginTop: 8 }}>Selected: <b style={{ color: '#fff', fontSize: 16 }}>{selectedEmoji}</b> — Ee emoji tho nee face selfie vastundi</p>
-          <button className="pill" style={{ width: '100%', marginTop: 8, background: '#fff', color: '#111' }} onClick={() => doRealmoji(selectedEmoji)}>{selectedEmoji} RealMoji — Face Selfie Teesko</button>
+          <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+            {EMOJIS.map(e => (<span key={e} style={{ fontSize: 12, background: '#1A1A1A', padding: '4px 8px', borderRadius: 99 }}>{e} {emojiCounts[e] || 0}</span>))}
+            <span style={{ fontSize: 12, background: '#1A1A1A', padding: '4px 8px', borderRadius: 99 }}>Total {totalEmoji}</span>
+            <span style={{ fontSize: 12, background: '#1A1A1A', padding: '4px 8px', borderRadius: 99 }}>Real {totalReal}</span>
+          </div>
+          <p className="small" style={{ marginTop: 8 }}>Real Reaction — Live Selfie • Selected: <b style={{ color: '#fff', fontSize: 16 }}>{selectedEmoji}</b></p>
+          <button className="pill" style={{ width: '100%', marginTop: 8, background: '#fff', color: '#111' }} onClick={() => doRealmoji(selectedEmoji)}>{selectedEmoji} Real Reaction — Live Selfie</button>
+          {myRealmoji && <button className="pill" style={{ width: '100%', marginTop: 6, background: '#1A1A1A', color: '#ff5a5a' }} onClick={removeRealmoji}>Remove My Real Reaction</button>}
+          {myEmoji && <button className="pill" style={{ width: '100%', marginTop: 6, background: '#1A1A1A', color: '#fff' }} onClick={() => doEmoji(myEmoji)}>Remove My Emoji Reaction</button>}
           <button className="pill" style={{ width: '100%', marginTop: 6, background: '#1A1A1A', color: '#fff' }} onClick={() => { setShowPicker(false); setShowAll(true); }}>See All Reactions →</button>
         </div>
       )}
@@ -1403,21 +1517,40 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
           <div className="sheet" onClick={e => e.stopPropagation()}>
             <div className="handle" />
             <div className="row-between"><b style={{ fontSize: 18 }}>All Reactions</b><button className="iconbtn" onClick={() => setShowAll(false)}>X</button></div>
-            {Object.entries(realmojis).length === 0 && Object.entries(reactions).length === 0 && <p className="small" style={{ marginTop: 12 }}>Inka reactions levu.</p>}
+            <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 12, background: '#1A1A1A', padding: '6px 10px', borderRadius: 99 }}>Emoji Total: {totalEmoji}</span>
+              <span style={{ fontSize: 12, background: '#1A1A1A', padding: '6px 10px', borderRadius: 99 }}>Real Total: {totalReal}</span>
+              {EMOJIS.map(e => (<span key={e} style={{ fontSize: 12, background: '#1A1A1A', padding: '6px 10px', borderRadius: 99 }}>{e} {emojiCounts[e] || 0}</span>))}
+            </div>
+            <p style={{ marginTop: 14 }}><b>Real Reactions — {totalReal}</b></p>
+            {Object.entries(realmojis).length === 0 && <p className="small">Inka Real Reactions levu.</p>}
             {Object.entries(realmojis).map(([uid, r]) => (
-              <div key={uid} className="card row" style={{ marginTop: 8 }}>
-                <div style={{ position: 'relative' }}>
-                  <img src={r.image} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} />
-                  <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 14, background: '#fff', borderRadius: '50%', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.emoji}</span>
+              <div key={uid} className="card row-between" style={{ marginTop: 8 }}>
+                <div className="row">
+                  <div style={{ position: 'relative' }}>
+                    <img src={r.image} alt="" style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover' }} />
+                    <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 16, background: '#fff', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.emoji}</span>
+                  </div>
+                  <div><b>{uid === user.uid ? 'You' : (r.username || 'Friend')}</b><div className="small">{r.emoji} • Real • {timeAgo(r.createdAt)} ago</div></div>
                 </div>
-                <div><b>{uid === user.uid ? 'You' : 'Friend'}</b><div className="small">{r.emoji} • RealMoji — Face Selfie</div></div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {uid !== user.uid && <button className="iconbtn" onClick={() => report(uid)}>🚩</button>}
+                  {uid === user.uid && <button className="pill" style={{ background: '#1A1A1A', color: '#fff' }} onClick={removeRealmoji}>Del</button>}
+                </div>
               </div>
             ))}
-            {Object.entries(reactions).map(([uid, e]) => (
-              <div key={uid} className="card row" style={{ marginTop: 8 }}>
-                <span style={{ fontSize: 26 }}>{e}</span><b>{uid === user.uid ? 'You' : 'Friend'}</b>
-              </div>
-            ))}
+            <p style={{ marginTop: 14 }}><b>Emoji Reactions — {totalEmoji}</b></p>
+            {Object.entries(reactions).length === 0 && <p className="small">Inka Emoji Reactions levu.</p>}
+            {Object.entries(reactions).map(([uid, r]) => {
+              const e = typeof r === 'string' ? r : r?.emoji;
+              const name = typeof r === 'string' ? 'Friend' : (r?.username || 'Friend');
+              return (
+                <div key={uid} className="card row-between" style={{ marginTop: 8 }}>
+                  <div className="row"><span style={{ fontSize: 26 }}>{e}</span><div><b>{uid === user.uid ? 'You' : name}</b><div className="small">{e} • {timeAgo(r?.createdAt)} ago</div></div></div>
+                  {uid !== user.uid && <button className="iconbtn" onClick={() => report(uid)}>🚩</button>}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1425,121 +1558,75 @@ function ReactionBar({ postId, user, db, side, isStory, storyId }) {
     </div>
   );
 }
-function PostCard({ p, user, profile, U, db, showToast, posts, onOpenMenu, savedIds, onToggleSave }) {
-  const [showComments, setShowComments] = useState(false);
-  const [showShare, setShowShare] = useState(false);
-  const [showUser, setShowUser] = useState(false);
-  const u = U(p.userId);
-  const saved = savedIds?.includes(p.id);
-  return (
-    <div className="post">
-      <div className="post-head">
-        <div className="av" style={{ background: `hsl(${u.hue} 55% 42%)` }} onClick={() => setShowUser(true)}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-        <div style={{ flex: 1 }} onClick={() => setShowUser(true)}>
-          <div><b>@{u.username}</b>{p.isLate && <span style={{ background: '#ff3b30', color: '#fff', fontSize: 10, padding: '2px 6px', borderRadius: 99, marginLeft: 6 }}>Late</span>}</div>
-          <div className="small">{timeAgo(p.createdAt)} ago</div>
-        </div>
-        <button className="iconbtn" onClick={() => onOpenMenu()}>⋯</button>
-      </div>
-      <div className="media" style={{ position: 'relative' }}>
-        <DualMedia p={p} />
-        {p.caption && <div className="media-cap">{p.caption}</div>}
-        <div style={{ position: 'absolute', left: 12, bottom: 12, zIndex: 10 }}><RealReactionsLeft postId={p.id} db={db} user={user} /></div>
-        <div style={{ position: 'absolute', right: 12, bottom: 12, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', zIndex: 10 }}>
-          <div style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReactionBar postId={p.id} user={user} db={db} side="right" /></div>
-          <button className="act" onClick={() => setShowComments(!showComments)} style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#111' }}>💬</button>
-          <button className="act" onClick={() => setShowShare(true)} style={{ background: '#fff', width: 44, height: 44, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#111' }}>↗</button>
-        </div>
-      </div>
-      <div className="post-stats">
-        <div className="row-between">
-          <span className="small">💬 <CommentsCount postId={p.id} db={db} /> comments</span>
-          <button onClick={() => onToggleSave(p.id)} style={{ background: 'none', border: 'none', fontSize: 22, opacity: saved ? 1 : 0.45 }} title={saved ? 'Saved - Click to Unsave' : 'Save'}>🔖</button>
-        </div>
-        {showComments && <NestedComments postId={p.id} user={user} profile={profile} db={db} />}
-      </div>
-      {showShare && <ShareSheet item={p} type="photo" user={user} profile={profile} db={db} onClose={() => setShowShare(false)} showToast={showToast} />}
-      {showUser && <UserProfileSheet userId={p.userId} U={U} posts={posts} onClose={() => setShowUser(false)} user={user} profile={profile} showToast={showToast} />}
-    </div>
-  );
-}
-function ClipsTab({ user, profile, posts, U, db, showToast, setTab }) {
-  const [showShare, setShowShare] = useState(null);
-  const [showComments, setShowComments] = useState(null);
-  const [activeId, setActiveId] = useState(null);
-  const listRef = useRef(null);
-  const clips = posts.filter(p => p.type === 'REEL' || p.type === 'reel' || p.type === 'CLIP');
+function RealReactionsLeft({ postId, db, user, isStory, storyId, ownerId, post }) {
+  const [realmojis, setRealmojis] = useState({});
+  const [reactions, setReactions] = useState({});
+  const [showAll, setShowAll] = useState(false);
+  const basePath = isStory ? `stories/${storyId}` : `posts/${postId}`;
+  const owner = ownerId || post?.userId || '';
   useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const onScroll = () => {
-      const children = [...el.children];
-      let best = null, bestDist = 99999;
-      children.forEach(c => {
-        const r = c.getBoundingClientRect();
-        const dist = Math.abs(r.top);
-        if (dist < bestDist) { bestDist = dist; best = c.dataset.id; }
-      });
-      if (best) setActiveId(best);
-    };
-    el.addEventListener('scroll', onScroll);
-    if (clips[0]) setActiveId(clips[0].id);
-    return () => el.removeEventListener('scroll', onScroll);
-  }, [clips.length]);
-  if (clips.length === 0) return (
-    <div className="center" style={{ paddingTop: 60 }}>
-      <div style={{ fontSize: 60 }}>🎬</div>
-      <h2 style={{ marginTop: 12 }}>No Clips Yet</h2>
-      <p className="small">First Clip — Nuvve Teesko! Live Camera tho</p>
-      <button className="pill large" style={{ width: '100%', background: '#fff', color: '#111', padding: 14, marginTop: 16 }} onClick={() => setTab('capture')}>Create Clip</button>
-    </div>
-  );
+    const u1 = onValue(ref(db, `${basePath}/realmojis`), s => setRealmojis(s.val() || {}));
+    const u2 = onValue(ref(db, `${basePath}/reactions`), s => setReactions(s.val() || {}));
+    return () => { u1(); u2(); };
+  }, [postId, db, basePath]);
+  const list = Object.entries(realmojis);
+  const totalEmoji = Object.keys(reactions).length;
+  const totalReal = list.length;
+  const emojiCounts = {};
+  Object.values(reactions).forEach(r => { const e = typeof r === 'string' ? r : r?.emoji; if (e) emojiCounts[e] = (emojiCounts[e] || 0) + 1; });
+  if (list.length === 0 && totalEmoji === 0) return null;
+  const first2 = list.slice(0, 2);
+  const rest = list.length - 2;
   return (
-    <div>
-      <div className="row-between" style={{ padding: '12px 0' }}>
-        <b style={{ fontSize: 24 }}>Clips</b>
-        <button className="pill" onClick={() => { setTab('capture'); }}>+ New Clip</button>
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={() => setShowAll(true)}>
+        {first2.map(([uid, r], i) => (
+          <img key={uid} src={r.image} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff', marginLeft: i === 0 ? 0 : -12, zIndex: 2 - i }} />
+        ))}
+        {rest > 0 && <div style={{ width: 38, height: 38, borderRadius: '50%', background: '#111', border: '2px solid #fff', marginLeft: -12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 900, color: '#fff', zIndex: 1 }}>+{rest >= 1000 ? (rest / 1000).toFixed(1) + 'k' : rest}</div>}
+        <span style={{ background: 'rgba(0,0,0,.65)', padding: '4px 10px', borderRadius: 99, fontSize: 12, fontWeight: 800, color: '#fff' }}>❤️ {totalEmoji} • 📸 {totalReal}</span>
       </div>
-      <div ref={listRef} className="clips-scroll">
-        {clips.map((clip, i) => {
-          const u = U(clip.userId);
-          const isActive = activeId === clip.id;
-          return (
-            <div key={clip.id} data-id={clip.id} className="clip-item">
-              <div style={{ position: 'absolute', inset: 0 }}>
-                {isVidUrl(clip.media)
-                  ? <video src={clip.media} autoPlay={isActive} loop playsInline muted={!isActive} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  : <DualMedia p={clip} style={{ width: '100%', height: '100%', borderRadius: 0 }} />}
-                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,.65) 0%, transparent 30%, transparent 70%, rgba(0,0,0,.35) 100%)' }} />
-              </div>
-              <div style={{ position: 'absolute', top: 14, left: 12, right: 12, display: 'flex', alignItems: 'center', gap: 10, zIndex: 10 }}>
-                <div className="av sm" style={{ background: `hsl(${u.hue} 55% 42%)` }}>{u.photo ? <img src={u.photo} alt="" /> : (u.name || 'U')[0]}</div>
-                <div style={{ flex: 1 }}><b style={{ textShadow: '0 1px 6px #000', color: '#fff' }}>@{u.username}</b><div className="small" style={{ color: '#ddd', textShadow: '0 1px 4px #000' }}>{timeAgo(clip.createdAt)} ago</div></div>
-                <span style={{ background: 'rgba(0,0,0,.5)', padding: '4px 10px', borderRadius: 99, fontSize: 12, color: '#fff' }}>{i + 1}/{clips.length}</span>
-              </div>
-              <div style={{ position: 'absolute', left: 12, right: 70, bottom: 18, zIndex: 10 }}>
-                <b style={{ textShadow: '0 1px 6px #000', color: '#fff' }}>@{u.username}</b>
-                {clip.caption && <p style={{ marginTop: 4, fontSize: 14, lineHeight: 1.4, textShadow: '0 1px 6px #000', color: '#fff' }}>{clip.caption}</p>}
-                {clip.musicName && <p className="small" style={{ color: '#fff', marginTop: 6 }}>🎵 {clip.musicName}</p>}
-                <div style={{ marginTop: 10 }}><RealReactionsLeft postId={clip.id} db={db} user={user} /></div>
-              </div>
-              <div style={{ position: 'absolute', right: 12, bottom: 18, display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'center', zIndex: 10 }}>
-                <div style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ReactionBar postId={clip.id} user={user} db={db} side="right" /></div>
-                <button className="act" onClick={() => setShowComments(showComments === clip.id ? null : clip.id)} style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, color: '#111' }}>💬</button>
-                <button className="act" onClick={() => setShowShare(clip)} style={{ background: '#fff', width: 48, height: 48, borderRadius: '50%', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, color: '#111' }}>↗</button>
-              </div>
-              {showComments === clip.id && (
-                <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, background: '#111', border: '1px solid #222', borderRadius: '20px 20px 0 0', padding: 14, maxHeight: '45%', overflowY: 'auto', zIndex: 20 }} onClick={e => e.stopPropagation()}>
-                  <div className="row-between"><b>Comments</b><button className="iconbtn" onClick={() => setShowComments(null)}>X</button></div>
-                  <NestedComments postId={clip.id} user={user} profile={profile} db={db} />
-                </div>
-              )}
+      {showAll && (
+        <div className="backdrop" onClick={() => setShowAll(false)}>
+          <div className="sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '70vh' }}>
+            <div className="handle" />
+            <div className="row-between">
+              <b style={{ fontSize: 18 }}>Reactions — Emoji {totalEmoji} • Real {totalReal}</b>
+              <button className="iconbtn" onClick={() => setShowAll(false)}>X</button>
             </div>
-          );
-        })}
-      </div>
-      {showShare && <ShareSheet item={showShare} type="reel" user={user} profile={profile} db={db} onClose={() => setShowShare(null)} showToast={showToast} />}
-    </div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+              {['❤️', '😂', '😮', '😢', '🔥', '👍'].map(e => (<span key={e} style={{ fontSize: 12, background: '#1A1A1A', padding: '6px 10px', borderRadius: 99 }}>{e} {emojiCounts[e] || 0}</span>))}
+            </div>
+            <p style={{ marginTop: 14 }}><b>Real Reactions</b></p>
+            {list.map(([uid, r]) => (
+              <div key={uid} className="card row-between" style={{ marginTop: 8 }}>
+                <div className="row">
+                  <div style={{ position: 'relative' }}>
+                    <img src={r.image} alt="" style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover' }} />
+                    <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 16, background: '#fff', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{r.emoji}</span>
+                  </div>
+                  <div><b>{uid === user.uid ? 'You' : (r.username || 'Friend')}</b><div className="small">{r.emoji} • RealMoji • {timeAgo(r.createdAt)} ago</div></div>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {uid !== user.uid && <button className="iconbtn" onClick={async () => { if (window.confirm('Report cheyala?')) { await reportReaction(db, basePath, uid, 'Inappropriate Real Reaction', user.uid); window.alert('Reported'); } }}>🚩</button>}
+                  {uid === user.uid && <button className="pill" style={{ background: '#1A1A1A', color: '#fff' }} onClick={async () => { if (window.confirm('RealMoji delete cheyala?')) await remove(ref(db, `${basePath}/realmojis/${uid}`)); }}>Del</button>}
+                </div>
+              </div>
+            ))}
+            <p style={{ marginTop: 14 }}><b>Emoji Reactions</b></p>
+            {Object.entries(reactions).map(([uid, r]) => {
+              const e = typeof r === 'string' ? r : r?.emoji;
+              return (
+                <div key={uid} className="card row-between" style={{ marginTop: 8 }}>
+                  <div className="row"><span style={{ fontSize: 26 }}>{e}</span><div><b>{uid === user.uid ? 'You' : (r?.username || 'Friend')}</b><div className="small">{e} • {timeAgo(r?.createdAt)} ago</div></div></div>
+                  {uid !== user.uid && <button className="iconbtn" onClick={async () => { if (window.confirm('Report cheyala?')) { await reportReaction(db, basePath, uid, 'Inappropriate Emoji Reaction', user.uid); window.alert('Reported'); } }}>🚩</button>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
