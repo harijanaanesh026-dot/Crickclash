@@ -1298,64 +1298,6 @@ function RealMojiCamera({ emoji, onClose, onDone }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [stream, setStream] = useState(null);
-  useEffect(() => {
-    let s = null;
-    (async () => {
-      try {
-        s = await getFrontCameraStream();
-        setStream(s);
-        attachStream(videoRef.current, s);
-      } catch (e) { window.alert('Camera permission ivvu'); onClose(); }
-    })();
-    return () => { s?.getTracks().forEach(t => t.stop()); };
-  }, []);
-  const capture = () => {
-    const v = videoRef.current, c = canvasRef.current;
-    if (!v) return;
-    const size = 400;
-    c.width = size; c.height = size;
-    const ctx = c.getContext('2d');
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-    ctx.clip();
-    const vw = v.videoWidth, vh = v.videoHeight;
-    const scale = Math.max(size / vw, size / vh);
-    const w = vw * scale, h = vh * scale;
-    ctx.drawImage(v, (size - w) / 2, (size - h) / 2, w, h);
-    ctx.restore();
-    const dataUrl = c.toDataURL('image/jpeg', 0.85);
-    stream?.getTracks().forEach(t => t.stop());
-    onDone(dataUrl);
-  };
-  return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(20px)', zIndex: 300, display: 'flex', flexDirection: 'column', padding: '14px 20px 30px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={() => { stream?.getTracks().forEach(t => t.stop()); onClose(); }} style={{ background: 'none', border: 'none', color: '#fff', fontSize: 28 }}>⌄</button>
-        <b style={{ fontSize: 26, flex: 1, textAlign: 'center', marginRight: 28, color: '#fff' }}>RealMoji</b>
-      </div>
-      <p style={{ textAlign: 'center', color: '#ccc', fontSize: 15, lineHeight: 1.4, marginTop: 14, padding: '0 20px' }}>
-        It&apos;s simple, just capture your own representation of the following emoji with a picture
-      </p>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: 'min(78vw, 340px)', aspectRatio: '1/1', borderRadius: '50%', overflow: 'hidden', border: '4px solid #fff', boxShadow: '0 0 0 2px rgba(255,255,255,.15)', background: '#111' }}>
-          <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
-        </div>
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'center' }}>
-        <button onClick={capture} style={{ width: 78, height: 78, borderRadius: '50%', border: '4px solid #fff', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontSize: 38 }}>{emoji}</span>
-        </button>
-      </div>
-      <canvas ref={canvasRef} hidden />
-    </div>
-  );
-}
-
-function RealMojiCamera({ emoji, onClose, onDone }) {
-  const videoRef = useRef(null);
-  const canvasRef = useRef(null);
-  const [stream, setStream] = useState(null);
   const [preview, setPreview] = useState('');
   useEffect(() => {
     let s = null;
@@ -1421,19 +1363,6 @@ function RealMojiCamera({ emoji, onClose, onDone }) {
     </div>
   );
 }
-async function sendReactionNotification(db, ownerId, actorId, actorName, postId, kind, emoji) {
-  if (!ownerId || ownerId === actorId) return;
-  try {
-    await push(ref(db, `notifications/${ownerId}`), {
-      type: kind, fromId: actorId, fromName: actorName || 'User', postId: postId || '',
-      emoji: emoji || '', text: kind === 'real' ? `${actorName || 'User'} sent a Real Reaction ${emoji || ''}` : `${actorName || 'User'} reacted ${emoji || ''}`,
-      createdAt: new Date().toISOString(), read: false
-    });
-  } catch (e) {}
-}
-async function reportReaction(db, basePath, uid, reason, reporterId) {
-  await push(ref(db, 'reports'), { basePath, targetUid: uid, reason: reason || 'Inappropriate', reporterId, createdAt: new Date().toISOString(), status: 'pending', type: 'reaction' });
-}
 function ReactionBar({ postId, user, profile, db, side, isStory, storyId, ownerId, post }) {
   const [reactions, setReactions] = useState({});
   const [realmojis, setRealmojis] = useState({});
@@ -1441,7 +1370,6 @@ function ReactionBar({ postId, user, profile, db, side, isStory, storyId, ownerI
   const [showAll, setShowAll] = useState(false);
   const [realmojiEmoji, setRealmojiEmoji] = useState(null);
   const [selectedEmoji, setSelectedEmoji] = useState('❤️');
-  const [reportUid, setReportUid] = useState(null);
   const basePath = isStory ? `stories/${storyId}` : `posts/${postId}`;
   const EMOJIS = ['❤️', '😂', '😮', '😢', '🔥', '👍'];
   const owner = ownerId || post?.userId || '';
@@ -1484,7 +1412,6 @@ function ReactionBar({ postId, user, profile, db, side, isStory, storyId, ownerI
     if (!window.confirm('Ee reaction report cheyala?')) return;
     await reportReaction(db, basePath, uid, 'Inappropriate reaction', user.uid);
     window.alert('Reported - Team review chesthundi');
-    setReportUid(null);
   };
   return (
     <div style={{ position: 'relative' }}>
@@ -1563,7 +1490,6 @@ function RealReactionsLeft({ postId, db, user, isStory, storyId, ownerId, post }
   const [reactions, setReactions] = useState({});
   const [showAll, setShowAll] = useState(false);
   const basePath = isStory ? `stories/${storyId}` : `posts/${postId}`;
-  const owner = ownerId || post?.userId || '';
   useEffect(() => {
     const u1 = onValue(ref(db, `${basePath}/realmojis`), s => setRealmojis(s.val() || {}));
     const u2 = onValue(ref(db, `${basePath}/reactions`), s => setReactions(s.val() || {}));
