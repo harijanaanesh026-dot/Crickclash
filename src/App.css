@@ -90,15 +90,12 @@ input::placeholder { color: #666; }
 .camera-seg { margin-top: 10px; }
 .camera-seg button { padding: 10px; }
 .rec-timer { background: #fff; color: #111; padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 700; }
-
-/* FLOATING PILL BOTTOM NAV — 1st Photo Style + 2nd Photo Labels */
 .bnav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 410px; background: rgba(28,28,30,.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.08); border-radius: 999px; display: flex; justify-content: space-between; padding: 6px; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
 .bnav button { flex: 1; background: transparent; border: none; color: #8E8E93; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 500; letter-spacing: .2px; }
 .bnav button.on { background: #3A3A3C; color: #fff; }
 .bnav-ico { font-size: 23px; line-height: 1; display: block; }
 .bnav-center { display: none; }
 .bnav-pill { display: none; }
-
 .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 430px; background: #111; color: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; }
 .handle { width: 40px; height: 5px; background: #333; border-radius: 99px; margin: 0 auto 14px; }
